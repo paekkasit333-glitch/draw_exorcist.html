@@ -275,6 +275,7 @@ function keyUI() {
 $('kform').onsubmit = e => {
   e.preventDefault(); const v = $('key').value.trim();
   if (!/^[\w-]{16,64}$/.test(v)) { $('kmsg').textContent = 'คีย์ไม่ครบหรือมีอักขระเกิน คัดลอกจากหน้า API keys แล้ววางใหม่'; return; }
+  $('kmsg').textContent = 'คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้ และส่งไปที่ Twelve Data เท่านั้น';
   key = v; cache = {}; hold = null; store.set('gold-key', key); store.set('gold-td', cache); $('key').value = ''; $('kf').open = false; $('ksum').textContent = 'กำลังเชื่อมต่อ Twelve Data…'; load();
 };
 $('kdel').onclick = () => { key = ''; cache = {}; store.set('gold-key', ''); store.set('gold-td', cache); $('kf').open = false; keyUI(); load(); };

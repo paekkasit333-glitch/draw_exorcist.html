@@ -12,3 +12,7 @@
 `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TWELVEDATA_KEY` ถ้ายังไม่รู้ Chat ID ให้กด Start ที่บอตแล้วรัน workflow หนึ่งครั้ง บอตจะส่งมาให้
 
 ทดสอบ: `node gold/bot.test.js`
+
+### ทดสอบย้อนหลัง
+
+`TWELVEDATA_KEY=... node gold/backtest.js fetch <โฟลเดอร์>` แล้ว `run <โฟลเดอร์> <1h|4h|1d|1w>` ทีละกรอบ จบด้วย `report <โฟลเดอร์>` เพื่ออัปเดตตารางบนเว็บ

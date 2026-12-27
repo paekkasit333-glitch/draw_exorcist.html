@@ -114,7 +114,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
 <div id="ms" hidden></div>
 <form id="sr" hidden><b id="srh"></b>
-  <label>แนวตั้งต้น<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label><label>ระยะห่าง<input id="srs" inputmode="decimal" autocomplete="off" placeholder="เช่น 50"></label>
+  <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
   <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
   <p id="srm" role="status"></p><a id="sre" href="#en" hidden></a></form>
 <div class="main">
@@ -365,23 +365,24 @@ function render() {
 const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR = store.get('gold-sr', {}); let srFor = '';
 const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, data['1h'].C.at(-1).c), ...s } : null; };
 function srText() {
-  const g = srNow(); if (g) $('srm').textContent = `ต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}\nแนวรองรอบราคา ${GoldEngine.minors(g.base, g.step, g.sup[0], g.res[0]).map(fmt).join(' / ')}`;
+  const g = srNow(); if (g) $('srm').textContent = `ระยะห่าง ${fmt(g.step)}\nต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}\nแนวรองรอบราคา ${GoldEngine.minors(g.base, g.step, g.sup[0], g.res[0]).map(fmt).join(' / ')}`;
   enUI();
 }
+const srFill = s => { $('srb').value = s ? s.base : ''; $('srt').value = s ? +(s.base + s.step).toFixed(4) : ''; };      // เก็บเป็นแนวรับกับระยะห่าง แนวต้าน = รับ + ระยะห่าง
 function srUI() {
   $('sr').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[LV(tf)];
   $('srx').hidden = $('srcl').hidden = !s; enUI(); if (s) $('src3').checked = s.center !== false;
   if (srFor !== tf) {                                            // เติมช่องเฉพาะตอนเปลี่ยนกรอบ ไม่ทับที่กำลังพิมพ์
-    srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${LV(tf) === '4h' ? '1 และ 4 ชั่วโมง (ใช้ชุดเดียวกัน)' : TF.find(t => t[0] === tf)[1]}`; $('srb').value = s?.base ?? ''; $('srs').value = s?.step ?? '';
-    $('srm').textContent = s ? '' : 'กรอกราคาแนวหนึ่งเส้นกับระยะห่าง ระบบจะต่อเส้นไปเรื่อย ๆ แล้วแสดงต้าน 2 รับ 2 ที่ใกล้ราคาที่สุด พร้อมแนวรอง 3 เส้นในแต่ละช่อง';
+    srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${LV(tf) === '4h' ? '1 และ 4 ชั่วโมง (ใช้ชุดเดียวกัน)' : TF.find(t => t[0] === tf)[1]}`; srFill(s);
+    $('srm').textContent = s ? '' : 'กรอกแนวต้านกับแนวรับที่อยู่ติดกัน เว็บจะคิดระยะห่างให้ แล้วต่อเส้นไปเรื่อย ๆ แสดงต้าน 2 รับ 2 ที่ใกล้ราคาที่สุด พร้อมแนวรอง 3 เส้นในแต่ละช่อง';
   }
   srText();
 }
 $('sr').onsubmit = e => {
-  e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), base = num('srb'), step = num('srs'), p = data['1h'].C.at(-1).c;
-  if (!(base > 0)) { $('srm').textContent = 'กรอกราคาแนวตั้งต้นเป็นตัวเลข เช่น 3600'; return; }
-  if (!(step >= .1 && step < p)) { $('srm').textContent = 'กรอกระยะห่างเป็นตัวเลขตั้งแต่ 0.1 ขึ้นไป เช่น 50'; return; }
-  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); document.activeElement?.blur(); if (view.b < data[tf].C.length - 1) fitView(); srUI(); draw();
+  e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), x = num('srt'), y = num('srb'), p = data['1h'].C.at(-1).c, base = Math.min(x, y), step = +Math.abs(x - y).toFixed(4);      // กรอกสลับช่องก็ได้
+  if (!(x > 0 && y > 0)) { $('srm').textContent = 'กรอกแนวต้านและแนวรับเป็นตัวเลขทั้งสองช่อง เช่น 3650 และ 3600'; return; }
+  if (!(step >= .1 && step < p)) { $('srm').textContent = step < .1 ? 'แนวต้านกับแนวรับต้องห่างกันอย่างน้อย 0.1' : 'แนวต้านกับแนวรับห่างกันเกินไป ตรวจตัวเลขอีกครั้ง'; return; }
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < data[tf].C.length - 1) fitView(); srUI(); draw();
 };
 $('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };

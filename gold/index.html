@@ -358,18 +358,18 @@ function render() {
   msUI(); srUI(); if (data[tf]) sig = signature();
   side(); draw();
 }
-/* ---- แนวรับแนวต้านที่กำหนดเอง แยกค่าแต่ละกรอบ ---- */
-const SRTF = ['4h', '1d', '1w'], SR = store.get('gold-sr', {}); let srFor = '';
-const srNow = () => { const s = SRTF.includes(tf) && SR[tf]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, data['1h'].C.at(-1).c), ...s } : null; };
+/* ---- แนวรับแนวต้านที่กำหนดเอง 1H กับ 4H ใช้ชุดเดียวกัน (เก็บที่ 4h) ---- */
+const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR = store.get('gold-sr', {}); let srFor = '';
+const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, data['1h'].C.at(-1).c), ...s } : null; };
 function srText() {
   const g = srNow(); if (g) $('srm').textContent = `ต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}\nแนวรองรอบราคา ${GoldEngine.minors(g.base, g.step, g.sup[0], g.res[0]).map(fmt).join(' / ')}`;
   enUI();
 }
 function srUI() {
-  $('sr').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[tf];
+  $('sr').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[LV(tf)];
   $('srx').hidden = $('srcl').hidden = !s; enUI(); if (s) $('src3').checked = s.center !== false;
   if (srFor !== tf) {                                            // เติมช่องเฉพาะตอนเปลี่ยนกรอบ ไม่ทับที่กำลังพิมพ์
-    srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${TF.find(t => t[0] === tf)[1]}`; $('srb').value = s?.base ?? ''; $('srs').value = s?.step ?? '';
+    srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${LV(tf) === '4h' ? '1 และ 4 ชั่วโมง (ใช้ชุดเดียวกัน)' : TF.find(t => t[0] === tf)[1]}`; $('srb').value = s?.base ?? ''; $('srs').value = s?.step ?? '';
     $('srm').textContent = s ? '' : 'กรอกราคาแนวหนึ่งเส้นกับระยะห่าง ระบบจะต่อเส้นไปเรื่อย ๆ แล้วแสดงต้าน 2 รับ 2 ที่ใกล้ราคาที่สุด พร้อมแนวรอง 3 เส้นในแต่ละช่อง';
   }
   srText();
@@ -378,18 +378,22 @@ $('sr').onsubmit = e => {
   e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), base = num('srb'), step = num('srs'), p = data['1h'].C.at(-1).c;
   if (!(base > 0)) { $('srm').textContent = 'กรอกราคาแนวตั้งต้นเป็นตัวเลข เช่น 3600'; return; }
   if (!(step >= .1 && step < p)) { $('srm').textContent = 'กรอกระยะห่างเป็นตัวเลขตั้งแต่ 0.1 ขึ้นไป เช่น 50'; return; }
-  SR[tf] = { base, step, center: SR[tf]?.center }; store.set('gold-sr', SR); document.activeElement?.blur(); if (view.b < data[tf].C.length - 1) fitView(); srUI(); draw();
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); document.activeElement?.blur(); if (view.b < data[tf].C.length - 1) fitView(); srUI(); draw();
 };
-$('srx').onclick = () => { delete SR[tf]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
-$('src3').onchange = () => { SR[tf].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
+$('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
+$('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 /* ---- สัญญาณรวม 3 วิธี และผลย้อนหลัง ---- */
 const EN = { from: store.get('gold-from', '2026-03-01'), H: {}, A: {} };
-const LONG = { '4h': '2024-01-01', '1d': '2018-01-01', '1w': '2000-01-01' };      // ช่วงยาวไว้เทียบ เพราะกรอบใหญ่มีสัญญาณน้อย
+const LONG = { '1h': '2025-06-01', '4h': '2024-01-01', '1d': '2018-01-01', '1w': '2000-01-01' };      // ช่วงยาวไว้เทียบ เพราะกรอบใหญ่มีสัญญาณน้อย
 function enBars() {                                              // แท่งที่ปิดแล้วทั้งหมดที่ใช้ทดสอบ
   const k = tf, m = TF.find(t => t[0] === k)[2] * 6e4, from = Math.min(Date.parse(EN.from) - (k === '1w' ? 410 : 620) * m, Date.parse(LONG[k])), now = RP ? RP.T : Date.now(), D = data[k].C.filter(c => c.t + m <= now);
   const td = RP ? RP.name === 'XAU/USD' : src === TD, id = [td, k, from].join('|');
   const h = EN.H[id] ??= (() => {
-    const o = { load: true }; (td ? histTD : histBN)(k, Math.max(0, from), Date.now()).then(C => { if (C.length < 2) throw Error('ไม่มีข้อมูลช่วงนี้'); o.C = C; })
+    const o = { load: true }, get = left => (td ? histTD : histBN)(k, Math.max(0, from), Date.now()).catch(e => {      // โควตาต่อนาทีเต็ม รอแล้วลองใหม่เอง
+      if (!td || !left || !/429|ถี่เกินไป/.test(e.message)) throw e;
+      o.wait = true; enUI(); return new Promise(r => setTimeout(r, 62000)).then(() => { o.wait = false; return get(left - 1); });
+    });
+    get(3).then(C => { if (C.length < 2) throw Error('ไม่มีข้อมูลช่วงนี้'); o.C = C; })
       .catch(e => { o.err = /HTTP|fetch|abort/i.test(e.message) ? 'โหลดข้อมูลย้อนหลังไม่ได้ ตรวจอินเทอร์เน็ต' : e.message.replace('กดเริ่มใหม่', 'กดคำนวณใหม่'); }).finally(() => { o.load = false; enUI(); }); return o;
   })();
   if (!h.C) return h;
@@ -397,7 +401,7 @@ function enBars() {                                              // แท่ง
 }
 // สถานะตอนนี้ของกรอบ k กติกาเดียวกับตอนทดสอบ: รีเทสผ่านแล้ว / กำลังแตะ / รอรีเทส / รอทะลุ
 function planNow(k) {
-  const s = SR[k], d = data[k]; if (!s || !d) return null;
+  const s = SR[LV(k)], d = data[k]; if (!s || !d) return null;
   const dir = d.dir, C = d.C, now = RP ? RP.T : Date.now(), m = TF.find(t => t[0] === k)[2] * 6e4, b = C.at(-1), open = b.t + m > now, D = open ? C.slice(0, -1) : C, c = D.at(-1), price = data['1h'].C.at(-1).c;
   if (!dir) return { dir, st: 'dir' };
   const pat = GoldCombo.match(d.found, dir)[0] || null, R = d.rt?.key === [c.t, c.c, s.base, s.step].join() ? d.rt.R : GoldCombo.retests(D, s.base, s.step); d.rt = { key: [c.t, c.c, s.base, s.step].join(), R };
@@ -427,7 +431,7 @@ function enStates(id, C) {
 }
 const pct = v => Math.round(v * 100) + '%', rr = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
 function enUI() {
-  const s = SRTF.includes(tf) && data[tf] ? SR[tf] : null, n = TF.find(t => t[0] === tf)[1]; $('en').hidden = $('sre').hidden = !s; if (!s) return;
+  const s = SRTF.includes(tf) && data[tf] ? SR[LV(tf)] : null, n = TF.find(t => t[0] === tf)[1]; $('en').hidden = $('sre').hidden = !s; if (!s) return;
   $('enh').textContent = `สัญญาณรวม 3 วิธี กรอบ ${n}`; if (document.activeElement !== $('end')) $('end').value = EN.from;
   for (const b of $('enf').querySelectorAll('[data-from]')) b.setAttribute('aria-pressed', b.dataset.from === EN.from);
   const B = enBars(), C = B.C, q = C && C.length > GoldCombo.MIN + 1 ? enStates(B.id, C) : null, day = t => when(t, '1d'); let A = null, Z = null;
@@ -447,7 +451,7 @@ function enUI() {
     <li class="${held ? 'y' : ''}"><b>3. ทะลุแนวของคุณแล้วรีเทส</b>${third}</li></ol>
     ${p.st === 'now' && p.pat ? `<div class="od"><div class="${p.dir > 0 ? '' : 'dn'}"><b class="d">${SIDE(p.dir)} แถว ${fmt(p.o.entry)}</b>เข้าตอนเปิดแท่งถัดจากแท่งรีเทส${p.open ? ` ราคาตอนนี้ ${fmt(p.price)}` : ''}<dl><div><dt>หยุดขาดทุน</dt><dd>${fmt(p.o.stop)}</dd></div><div><dt>เป้า RR 1:3</dt><dd>${fmt(p.o.target)}</dd></div></dl></div></div>` : ''}`);
   const out = t => put($('eno'), `<h3>ผลย้อนหลังเมื่อครบ 3 วิธี</h3>${t}`);
-  if (!C) return out(`<p>${B.load ? 'กำลังโหลดข้อมูลย้อนหลัง…' : B.err}</p>`);
+  if (!C) return out(`<p>${B.wait ? 'โควตา Twelve Data ต่อนาทีเต็ม กำลังรอ จะโหลดให้เองในราว 1 นาที…' : B.load ? 'กำลังโหลดข้อมูลย้อนหลัง…' : B.err}</p>`);
   if (!A) return out(q ? `<p>กำลังไล่ดูย้อนหลัง เหลือ ${q.miss} แท่ง…</p>` : '<p>ข้อมูลน้อยเกินไป</p>');
   const row = (t, a) => `<tr><td>${t}</td><td>${a.n}</td><td>${a.n ? pct(a.win) : '–'}</td><td>${a.n ? rr(a.r) : '–'}</td></tr>`, T = X.T, H = A.T.hold || T.hold;
   const V = { pass: ['ผ่านเกณฑ์ทดสอบ', 'ที่ผ่านมาได้กำไร แต่อดีตไม่รับประกันอนาคต'], weak: ['ยังไม่ชัดเจน', 'เฉลี่ยเป็นบวก แต่ยังแยกจากความบังเอิญไม่ได้'], fail: ['ขาดทุน ไม่ควรใช้เข้าจริง', 'เฉลี่ยแล้วติดลบบนแนวนี้'], few: ['ยังตัดสินไม่ได้', `เข้าไปแค่ ${X.all.n} ไม้ น้อยเกินไป`] }[X.grade];
@@ -500,10 +504,12 @@ const say = t => { $('rpm').textContent = t; $('rpc').hidden = false; $('rpc').f
 $('rpa').innerHTML = TF.map(([k, n]) => `<label><input type="checkbox" value="${k}" checked>${{ '1h': '1H', '4h': '4H', '1d': 'D', '1w': 'W' }[k]}</label>`).join('');
 const wants = k => $('rpa').querySelector(`[value="${k}"]`).checked;
 const SPAN = { '1h': 45, '4h': 130, '1d': 620, '1w': 2900 };           // ดึงย้อนก่อนจุดเริ่มกี่วันให้พอ 400 แท่ง
-async function histTD(k, a, b) {
+async function histTD(k, a, b, page = 1) {                       // ครั้งละไม่เกิน 5,000 แท่ง ถ้ายังไม่ถึงวันเริ่มให้ดึงต่อ สูงสุด 3 ครั้ง
   const j = await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${TDI[k]}&outputsize=5000&timezone=UTC&start_date=${encodeURIComponent(iso(a))}&end_date=${encodeURIComponent(iso(b))}&apikey=${encodeURIComponent(key)}`);
   if (j.status !== 'ok') throw Error(j.code === 429 ? 'ดึงข้อมูล Twelve Data ถี่เกินไป รอ 1 นาทีแล้วกดเริ่มใหม่' : j.code === 401 ? 'คีย์ Twelve Data ไม่ถูกต้อง' : 'Twelve Data ไม่มีข้อมูลช่วงนี้ ลองวันที่ใหม่กว่านี้');
-  return j.values.map(v => ({ t: Date.parse(v.datetime.replace(' ', 'T') + (v.datetime.length > 10 ? 'Z' : 'T00:00:00Z')), o: +v.open, h: +v.high, l: +v.low, c: +v.close })).reverse().filter(c => realBar(c.t, k));
+  const C = j.values.map(v => ({ t: Date.parse(v.datetime.replace(' ', 'T') + (v.datetime.length > 10 ? 'Z' : 'T00:00:00Z')), o: +v.open, h: +v.high, l: +v.low, c: +v.close })).reverse();
+  const old = j.values.length >= 5000 && page < 3 && C[0].t > a ? (await histTD(k, a, C[0].t - 1000, page + 1)) : [];
+  return [...old, ...C.filter(c => realBar(c.t, k))];
 }
 async function histBN(k, a, b) {
   const out = []; for (let t = a; t < b;) {

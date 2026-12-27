@@ -1,5 +1,5 @@
 /* สัญญาณรวม 3 วิธี: โครงสร้างตลาดบอกทิศ + แพทเทิร์นไปทางเดียวกัน + จังหวะเข้าจากแนวของผู้ใช้ เลือกได้ 2 แบบ
-   close  = พอทิศกับแพทเทิร์นครบ ล็อกแนวหลักถัดไปไว้ (Buy = แนวต้านข้างบน, Sell = แนวรับข้างล่าง) แล้วรอแท่งปิดเลยแนวนั้น
+   close  = รอแพทเทิร์นเบรกแล้วและโครงสร้างตลาดทางเดียวกันก่อน จึงหาแนวหลักถัดไปแล้วล็อกไว้ (Buy = แนวต้านข้างบน, Sell = แนวรับข้างล่าง) แล้วรอแท่งปิดเลยแนวนั้น
    retest = ปิดทะลุแนวหลักหรือแนวรอง แล้วกลับมาแตะเส้นและปิดยืนฝั่งที่ทะลุ
    ครบแล้วเข้าตอนเปิดแท่งถัดไป หยุดหลังแนวครึ่งช่อง เป้า RR 1:3 ทดสอบย้อนหลังด้วยกติกาเดียวกัน ถือทีละไม้ คิดสเปรดแล้ว
    ถ้าในแท่งเดียวไม่รู้ว่าอะไรเกิดก่อน ให้นับทางที่แย่กว่าเสมอ */
@@ -8,10 +8,11 @@
   const COST = 0.00012, HOLD = 60, WIN = 400, MIN = 60, WAIT = 10, SL = 0.5, RR = 3;   // สเปรดต่อราคา, ถือไม่เกินกี่แท่ง, แท่งที่ใช้มองรูป, รอรีเทสกี่แท่ง, จุดหยุดเป็นเท่าของระยะห่าง
   const G = () => root.GoldEngine;
   const match = (found, dir) => dir ? found.filter(o => o.status !== 'done' && (o.dir === dir || (o.both && o.status === 'forming'))) : [];
+  const broke = found => found.find(o => o.status === 'confirmed') || null;      // แพทเทิร์นที่เกิดแล้ว ไม่นับที่กำลังก่อตัว
   // สภาพหลังแท่งที่ i ปิด เห็นเฉพาะแท่งถึง i: ทิศ และแพทเทิร์นตามทิศ
   function state(C, i) {
     const W = C.slice(Math.max(0, i + 1 - WIN), i + 1), dir = G().structure(W).trend;
-    return { dir, pat: match(G().detect(W), dir)[0]?.id || null };
+    const M = match(G().detect(W), dir); return { dir, pat: M[0]?.id || null, hit: broke(M)?.id || null };
   }
   /* ไล่ดูการปิดทะลุและรีเทสของทุกแนว (หลัก+รอง) คืนรายแท่ง hit[i] = { 1: แนวที่รีเทสผ่านขาขึ้น, -1: ขาลง }
      และ open = แนวที่ทะลุแล้วยังรอรีเทสหลังแท่งสุดท้าย */
@@ -37,7 +38,8 @@
     const F = p => Math.floor((p - base) / step + 1e-9), at = l => Math.round((base + l * step) * 1e4) / 1e4;
     return C.map((b, i) => { if (!i) return {}; const a = F(C[i - 1].c), n = F(b.c); return n > a ? { 1: at(n) } : n < a ? { '-1': at(n + 1) } : {}; });
   }
-  /* แบบ close: S[i] = สภาพหลังแท่ง i ปิด (null = ยังไม่รู้) ล็อกจนกว่าจะปิดเลยแนว ทิศเปลี่ยน หรือแพทเทิร์นหมดอายุ
+  const born = S => S.map(s => s && { dir: s.dir, pat: s.hit });      // ใช้กับแบบ close: นับเฉพาะแพทเทิร์นที่เกิดแล้ว
+  /* แบบ close: S[i] = สภาพหลังแท่ง i ปิด จาก born (null = ยังไม่รู้) ล็อกจนกว่าจะปิดเลยแนว ทิศเปลี่ยน หรือแพทเทิร์นหมดอายุ
      ถ้าราคาถอยห่างออกไป แนวที่ล็อกเลื่อนตามให้ไม่เกินเส้นที่สองจากราคา (ต้าน 2 / รับ 2)
      คืน hit รายแท่ง และ lock = แนวที่ล็อกอยู่หลังแท่งสุดท้าย */
   function locks(C, S, base, step) {
@@ -83,5 +85,5 @@
   // แพ้ชนะทีละไม้: จำนวนชนะ แพ้ ผลรวมเป็น R และแพ้ติดกันมากสุด
   function tally(T) { let win = 0, sum = 0, run = 0, streak = 0; for (const t of T) { sum += t.r; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); } return { win, lose: T.length - win, sum, streak }; }
   const grade = a => a.n < 20 ? 'few' : a.r <= 0 ? 'fail' : a.r - 1.64 * a.se > 0 ? 'pass' : 'weak';
-  root.GoldCombo = { MIN, WAIT, match, state, retests, closes, locks, before, order, sim, stat, tally, grade };
+  root.GoldCombo = { MIN, WAIT, match, broke, born, state, retests, closes, locks, before, order, sim, stat, tally, grade };
 })(typeof window === 'undefined' ? globalThis : window);

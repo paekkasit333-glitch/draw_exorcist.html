@@ -1,0 +1,46 @@
+// รัน: node gold/engine.test.js — สร้างกราฟจำลองทีละรูปแล้วเช็กว่าตรวจเจอถูกตัว
+require('./engine.js'); const { detect } = globalThis.GoldEngine;
+let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+// เส้นหักเป็นจุด [แท่ง, ราคา] -> แท่งเทียน
+function make(kn, noise = 1) {
+  const C = []; let prev = kn[0][1];
+  for (let s = 0; s < kn.length - 1; s++) { const [i0, p0] = kn[s], [i1, p1] = kn[s + 1];
+    for (let i = i0; i < i1; i++) { const c = p0 + (p1 - p0) * (i + 1 - i0) / (i1 - i0) + (rnd() - .5) * noise;
+      C.push({ t: C.length, o: prev, c, h: Math.max(prev, c) + rnd() * noise * .5, l: Math.min(prev, c) - rnd() * noise * .5 }); prev = c; } }
+  return C;
+}
+const flip = k => k.map(([i, p]) => [i, 200 - p]);
+const cup = [[0, 130], [30, 122]]; for (let j = 0; j <= 30; j++) { const u = j / 15 - 1; cup.push([32 + j * 2, 96 + 24 * u * u]); }
+const dt = [[0, 70], [30, 110], [40, 95], [50, 110.5]], tt = [[0, 70], [30, 110], [40, 97], [50, 110.5], [60, 97.3], [70, 110]], hs = [[0, 70], [30, 108], [40, 96], [52, 120], [64, 96.5], [74, 108]];
+const cases = {
+  dt: [dt, [54, 103], [60, 90]], tt: [tt, [74, 104], [80, 92]], hs: [hs, [78, 101], [84, 91]],
+  db: [flip(dt), [54, 97], [60, 110]], tb: [flip(tt), [74, 96], [80, 108]], ihs: [flip(hs), [78, 99], [84, 109]],
+  fw: [[[0, 150], [30, 120], [38, 100], [46, 112], [54, 95], [62, 104], [70, 91]], [73, 95], [80, 107]],
+  rb: [cup, null, [100, 128]],
+  bump: [[[0, 78], [20, 80], [30, 90], [40, 86], [48, 95], [56, 91], [68, 128]], [78, 105], [86, 88]],
+  rw: [[[0, 60], [30, 90], [38, 110], [46, 98], [54, 115], [62, 106], [70, 119]], [73, 115], [80, 102]],
+  diamond: [[[0, 60], [30, 104], [36, 97], [46, 114], [56, 84], [66, 107], [74, 94], [80, 101]], [82, 99], [88, 86]],
+  abcd: [[[0, 115], [15, 130], [35, 90], [50, 114.7], [67, 74.8]], [71, 83], null],
+  pennant: [[[0, 60], [20, 62], [32, 110], [38, 96], [44, 107], [50, 98.5], [56, 105.5]], [60, 101.8], [66, 115]],
+  sym: [[[0, 95], [25, 98], [30, 118], [38, 90], [46, 112], [54, 96], [62, 107]], [65, 102], [72, 115]],
+  rect: [[[0, 70], [28, 110], [36, 98], [44, 110.3], [52, 98.2], [60, 110], [66, 98]], [69, 103], [76, 116]],
+  flag: [[[0, 60], [15, 62], [28, 110], [35, 98], [42, 106], [49, 94], [56, 102], [62, 90.5]], [64, 94], [74, 108]],
+  desc: [[[0, 150], [28, 122], [36, 95], [44, 113], [52, 95.4], [60, 105], [67, 95]], [70, 99], [77, 87]],
+  asc: [[[0, 50], [28, 78], [36, 105], [44, 87], [52, 104.6], [60, 95], [67, 105]], [70, 101], [77, 113]],
+};
+let fail = 0;
+for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, tail] of [['forming', form ? [form] : []], ['confirmed', id === 'abcd' ? [form] : id === 'rb' ? [brk] : [form, brk]]]) {
+  if (id === 'abcd' && want === 'forming') continue;
+  let ok = 0; const seen = {}; const T = 40;
+  for (let r = 0; r < T; r++) { seed = 1000 + r * 77; const k = [...base, ...tail], R = detect(make(k)); const m = R.find(o => o.id === id);
+    if (m && (m.status === want || (want === 'confirmed' && m.status === 'done'))) ok++; R.forEach(o => { if (o.id !== id) seen[o.id] = (seen[o.id] || 0) + 1; }); }
+  if (ok < T * .8) fail++;
+  console.log(ok < T * .8 ? 'FAIL' : 'ok  ', id.padEnd(8), want.padEnd(10), `${ok}/${T}`, 'อื่นที่เจอร่วม', JSON.stringify(seen));
+}
+// ราคาสุ่มล้วน: ดูว่าเจอเกินจริงแค่ไหน
+seed = 42; let hits = 0; const by = {}; const R = 400;
+for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 300; i++) { const o = p; let h = o, l = o; for (let k = 0; k < 8; k++) { p += (rnd() + rnd() + rnd() - 1.5) * 2; h = Math.max(h, p); l = Math.min(l, p); } C.push({ t: i, o, h, l, c: p }); }
+  for (const o of detect(C)) { hits++; by[o.id] = (by[o.id] || 0) + 1; for (const v of [o.level, o.stop, o.target]) if (!Number.isFinite(v)) { fail++; console.log('NaN', o.id); }
+    if (o.status !== 'done' && (Math.sign(o.target - o.level) !== o.dir || Math.sign(o.stop - o.level) !== -o.dir)) { fail++; console.log('FAIL stop/target ผิดฝั่ง', o.id, o.dir, o.level, o.stop, o.target); } } }
+console.log('ราคาสุ่ม: เฉลี่ย', (hits / R).toFixed(2), 'แพทเทิร์น/กราฟ', JSON.stringify(by));
+console.log(fail ? `ไม่ผ่าน ${fail}` : 'ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

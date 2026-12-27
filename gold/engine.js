@@ -168,7 +168,7 @@
         if (!f) continue;
         if (f.status === 'forming' ? n - 1 > apex : f.breakIdx > apex) continue;
         const end = clamp(f.breakIdx ?? n - 1, z, Number.isFinite(apex) ? Math.floor(apex) : Infinity);
-        out.push({ id, dir, both: both && f.status === 'forming', ...f, pts: W, res: [{ i: Hs[0].i, p: U(Hs[0].i) }, { i: end, p: U(end) }], sup: [{ i: Ls[0].i, p: L(Ls[0].i) }, { i: end, p: L(end) }],
+        out.push({ id, dir, both: both && f.status === 'forming', alt: dir > 0 ? L(n - 1) : U(n - 1), ...f, pts: W, res: [{ i: Hs[0].i, p: U(Hs[0].i) }, { i: end, p: U(end) }], sup: [{ i: Ls[0].i, p: L(Ls[0].i) }, { i: end, p: L(end) }],
           q: clamp(0.8 * (1 - err) + 0.12 * (k - 4), 0, 1), size: h0 / A });
       }
   }
@@ -272,6 +272,7 @@
       o.score = Math.round(clamp(45 + 40 * clamp(o.q, 0, 1) + 15 * clamp((o.size - 2.5) / 6, 0, 1), 0, 99));
       const xs = [...o.pts, ...(o.curve || [])].map(p => p.i); o.start = Math.floor(Math.min(...xs)); o.end = Math.ceil(Math.max(...xs));
     }
+    for (const o of all) o.atr = A;
     // เหลือแพทเทิร์นละหนึ่งรายการ: ที่ยังไม่จบมาก่อน แล้วดูความชัดเจน
     const best = {}, rank = o => (o.status === 'done' ? 0 : 100) + o.score;
     for (const o of all) if (!best[o.id] || rank(o) > rank(best[o.id])) best[o.id] = o;
@@ -281,5 +282,14 @@
     }
     return Object.values(best).sort((a, b) => rank(b) - rank(a));
   }
-  root.GoldEngine = { detect, zigzag, avgRange };
+  /* ใกล้เกิดหรือยัง เทียบราคาล่าสุดกับเส้นที่ต้องทะลุ (หรือโซน D)
+     near = เหลือไม่เกิน 1 ATR, touch = ราคาเลยเส้นแล้วแต่แท่งยังไม่ปิด */
+  function proximity(o, price) {
+    if (o.status !== 'forming') return null;
+    const side = (level, dir) => ({ level, dir, gap: dir * (level - price) });
+    let s = o.id === 'abcd' ? { level: o.level, dir: o.dir, gap: o.dir * (price - o.level) } : side(o.level, o.dir);
+    if (o.both) { const t = side(o.alt, -o.dir); if (t.gap < s.gap) s = t; }
+    return s.gap > o.atr ? null : { ...s, stage: s.gap <= 0 ? 'touch' : 'near' };
+  }
+  root.GoldEngine = { proximity, detect, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>สแกนแพทเทิร์นกราฟทอง</title>
-<meta name="claude:search" content="Thai gold chart pattern scanner. Loads live gold candles on four timeframes and checks for 18 reversal and continuation patterns such as double top, head and shoulders, wedges, triangles, flags and ABCD, drawing each one found on the chart with break level, target and stop. Navy page with pale chart panels.">
+<meta name="claude:search" content="Thai gold chart pattern scanner. Loads live gold candles on four timeframes (1 hour to 1 week) and checks for 18 reversal and continuation patterns such as double top, head and shoulders, wedges, triangles, flags and ABCD, drawing each one found on the chart with break level, target and stop, and alerting when a breakout is near. Navy page with pale chart panels.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&display=swap">
@@ -22,7 +22,13 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 #err{background:#ffdfe3;color:#6d0716;border-radius:10px;padding:12px 16px;margin-top:16px}
 #err button{background:#6d0716;color:#fff;border:0;border-radius:8px;min-height:44px;padding:0 18px;margin-top:8px;display:block}
 [hidden]{display:none!important}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 12px;max-width:640px}
+#near{margin-top:18px;background:#ffd3d9;color:#3d0510;border-radius:14px;padding:14px 16px}
+#near h2{font-size:20px;line-height:1.35}#near ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+#near li button{width:100%;min-height:52px;text-align:left;border:0;border-radius:10px;background:#fff;color:#0b1a45;padding:8px 12px;line-height:1.4}#near li b{display:block}
+.al{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}.al button{min-height:44px;border-radius:10px;border:1px solid var(--gold);background:none;color:var(--gold);padding:4px 16px;font-weight:500}.al [aria-pressed=true]{background:var(--gold);color:var(--pink)}
+#toast{position:fixed;z-index:5;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:460px;margin:auto;background:#fff;color:#0b1a45;border:3px solid var(--red);border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px #0008;display:flex;gap:12px;align-items:start;white-space:pre-line}
+#toast button{margin-left:auto;flex:none;min-height:44px;border:0;border-radius:8px;background:var(--pink);color:#fff;padding:0 14px}
+.st.near{background:#a3480a}.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 12px;max-width:640px}
 .tabs button{min-height:56px;border:1px solid var(--line);background:var(--deep);border-radius:10px;line-height:1.25;padding:6px 4px}
 .tabs small{display:block;font-size:13px;color:var(--soft)}
 .tabs [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold);font-weight:700}
@@ -65,6 +71,8 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <div><div id="price">–</div><p class="sub" id="src"></p></div>
 </header>
 <div id="err" role="alert" hidden><span></span><button id="retry">ลองโหลดใหม่</button></div>
+<div class="al"><button id="bell" aria-pressed="false">เปิดเสียงและแจ้งเตือน</button><span class="sub" id="bellnote">เตือนก่อนเมื่อราคาเข้าใกล้เส้น และเตือนอีกครั้งเมื่อเบรก</span></div>
+<div id="near" hidden><h2>ใกล้เกิด เตรียมจับตา</h2><ul></ul></div>
 <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
 <div class="main">
@@ -76,16 +84,17 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
 <div class="note">
-  <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก</p>
+  <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
   <p id="srcnote"></p>
 </div>
 </div>
+<div id="toast" role="alert" hidden><span></span><button>รับทราบ</button></div>
 <script src="engine.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
-const TF = [['15m', '15 นาที', 15], ['1h', '1 ชั่วโมง', 60], ['4h', '4 ชั่วโมง', 240], ['1d', '1 วัน', 1440]];
+const TF = [['1h', '1 ชั่วโมง', 60], ['4h', '4 ชั่วโมง', 240], ['1d', '1 วัน', 1440], ['1w', '1 สัปดาห์', 10080]];
 // d = รูปย่อ, h/l = เส้นแนวต้าน/แนวรับ บนกรอบ 100x54
 const PAT = [
  ['dt','ยอดเขาสองยอด',0,'ราคาขึ้นไปชนแนวต้านเดิมสองครั้งแล้วไม่ผ่าน หลุดแนวรับตรงกลางเมื่อไรมีโอกาสกลับตัวลง','10,50 32,12 48,34 64,12 88,50','26,12 70,12','20,34 84,34'],
@@ -108,8 +117,8 @@ const PAT = [
  ['asc','สามเหลี่ยมขาขึ้น',1,'แนวต้านราบแต่ก้นสูงขึ้นเรื่อย ๆ ผ่านแนวต้านมีโอกาสไปต่อขึ้น','10,50 26,16 38,39 50,16 60,29 70,16 76,22 90,2','16,16 86,16','10,50 86,16']];
 const BY = Object.fromEntries(PAT.map(p => [p[0], p]));
 const fmt = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const when = (t, tf) => new Date(t).toLocaleString('th-TH', tf === '1d' ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const stName = o => o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
+const when = (t, tf) => new Date(t).toLocaleString('th-TH', tf === '1d' || tf === '1w' ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const stName = o => o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
 
 /* ---- ข้อมูลราคา: ลองทีละแหล่ง ---- */
 async function getJSON(url) {
@@ -118,7 +127,6 @@ async function getJSON(url) {
 }
 const rows = a => { const C = a.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4] })); if (C.length < 40 || C.some(c => !(c.l > 0 && c.h >= c.l && c.t > 0))) throw Error('ข้อมูลไม่ครบ'); return C; };
 const SOURCES = [
-  { name: 'XAUUSDT (Binance Futures)', note: 'สัญญาทองคำ XAUUSDT บน Binance Futures', get: tf => getJSON(`https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=${tf}&limit=400`).then(rows) },
   { name: 'PAXG/USDT (Binance)', note: 'PAXG ซึ่งเป็นโทเคนที่หนุนด้วยทองคำแท่ง 1 ออนซ์', get: tf => getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=400`).then(rows) },
   { name: 'PAXG/USD (Kraken)', note: 'PAXG ซึ่งเป็นโทเคนที่หนุนด้วยทองคำแท่ง 1 ออนซ์', get: (tf, m) => getJSON(`https://api.kraken.com/0/public/OHLC?pair=PAXGUSD&interval=${m}`).then(j => { if (j.error && j.error.length) throw Error(j.error[0]); const k = Object.keys(j.result).find(x => x !== 'last'); return rows(j.result[k].slice(-400).map(r => [r[0] * 1000, ...r.slice(1, 5)])); }) }];
 
@@ -133,35 +141,68 @@ async function load() {
   const err = $('err'); err.hidden = !!got;
   if (!got) {
     const old = Object.keys(data).length;
-    err.firstElementChild.textContent = old ? 'โหลดราคาล่าสุดไม่ได้ ผลที่เห็นเป็นของรอบก่อน' : 'โหลดราคาทองไม่ได้จากทั้ง 3 แหล่ง ตรวจอินเทอร์เน็ต หรือเครือข่ายอาจบล็อก Binance และ Kraken';
+    err.firstElementChild.textContent = old ? 'โหลดราคาล่าสุดไม่ได้ ผลที่เห็นเป็นของรอบก่อน' : 'โหลดราคาทองไม่ได้จากทั้ง 2 แหล่ง ตรวจอินเทอร์เน็ต หรือเครือข่ายอาจบล็อก Binance และ Kraken';
     if (!old) { $('head').textContent = 'ยังไม่มีข้อมูลราคา'; $('info').textContent = ''; }
     return;
   }
   const first = !Object.keys(data).length;
   TF.forEach(([k, , m], i) => {
     const C = got[i], closed = C.filter(c => c.t + m * 6e4 <= Date.now());
-    data[k] = { C, found: GoldEngine.detect(closed), n: closed.length };
+    const found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
+    data[k] = { C, found };
   });
-  if (first) { const b = TF.map(t => t[0]).filter(k => data[k].found.some(o => o.status !== 'done')); if (b.length && !b.includes(tf)) tf = b[0]; }
+  if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
   if (!data[tf].found.some(o => o.id === sel)) sel = data[tf].found[0]?.id ?? null;
   $('src').textContent = `${src.name} อัปเดต ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย หน้านี้โหลดใหม่เองทุก 1 นาที`;
   if (first) fitView(); else if (view.b >= view.last) { const d = data[tf].C.length - 1 - view.last; view.a += d; view.b += d; view.last += d; }
-  render();
+  render(); alerts();
 }
+
+/* ---- แจ้งเตือน: เรื่องเดิมที่ยังอยู่ต่อเนื่องเตือนครั้งเดียว ---- */
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let seen = store.get('gold-seen', {}), bell = false, ac = null;
+function alerts() {
+  const msg = [], now = Date.now();
+  for (const [k, n, m] of TF) for (const o of data[k].found) {
+    const stage = o.px ? 'near' : o.status === 'confirmed' ? 'hit' : null; if (!stage) continue;
+    const key = [k, o.id, stage].join('|'), fresh = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now;
+    if (fresh) msg.push({ near: !!o.px, text: `${BY[o.id][1]} กรอบ ${n}: ${stName(o)}${o.px ? ` ที่ ${fmt(o.px.level)}` : ''}` });
+  }
+  store.set('gold-seen', seen);
+  if (!msg.length || !bell) return;
+  msg.sort((a, b) => b.near - a.near); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
+}
+function beep() { if (!ac) return; [0, .22, .44].forEach((t, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = [660, 880, 1100][i]; g.gain.setValueAtTime(.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .2); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .21); }); }
+function notify(text) {
+  $('toast').firstElementChild.textContent = text; $('toast').hidden = false; beep(); navigator.vibrate?.([200, 100, 200]);
+  try { if (window.Notification?.permission === 'granted') new Notification('กราฟทอง', { body: text, tag: 'gold' }); } catch { /* Chrome บน Android ไม่ให้หน้าเว็บสร้างเอง ใช้เสียงกับป้ายแทน */ }
+}
+$('toast').lastElementChild.onclick = () => { $('toast').hidden = true; };
+$('bell').onclick = async () => {
+  bell = !bell; $('bell').setAttribute('aria-pressed', bell); $('bell').textContent = bell ? 'แจ้งเตือนเปิดอยู่' : 'เปิดเสียงและแจ้งเตือน';
+  if (!bell) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); await ac.resume(); } catch {}
+  beep(); try { await window.Notification?.requestPermission(); } catch {}
+  $('bellnote').textContent = 'ต้องเปิดหน้านี้ค้างไว้ ถ้าปิดหน้าหรือล็อกจอมือถือ การเตือนจะหยุด';
+};
 
 /* ---- หน้าเว็บ ---- */
 const poly = (pts, col, w, x = '') => pts ? `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>` : '';
 function render() {
   const live = k => data[k] ? data[k].found.filter(o => o.status !== 'done') : [];
   if (data[tf]) {
-    const ids = new Set(TF.flatMap(([k]) => live(k).map(o => o.id))), br = new Set(TF.flatMap(([k]) => live(k).filter(o => o.status === 'confirmed').map(o => o.id)));
-    $('head').textContent = ids.size ? `ตอนนี้ทองเกิด ${ids.size} จาก 18 แพทเทิร์น` : 'ตอนนี้ทองยังไม่เกิดแพทเทิร์นใด';
-    $('subhead').textContent = ids.size ? `สัญญาณมาแล้ว ${br.size} แบบ นับรวม 4 กรอบเวลา แตะรูปด้านล่างเพื่อดูบนกราฟ` : 'ตรวจครบ 18 แบบใน 4 กรอบเวลาแล้ว';
+    const all = TF.flatMap(([k, n]) => live(k).map(o => ({ k, n, o }))), cnt = f => new Set(all.filter(x => f(x.o)).map(x => x.o.id)).size;
+    const hit = cnt(o => o.status === 'confirmed'), nr = cnt(o => o.px), fm = cnt(o => o.status === 'forming' && !o.px);
+    $('head').textContent = (hit ? `ทองเกิดแล้ว ${hit} แพทเทิร์น` : 'ทองยังไม่เกิดแพทเทิร์นใด') + (nr ? ` ใกล้เกิด ${nr}` : '');
+    $('subhead').textContent = `ตรวจ 18 แบบใน 4 กรอบเวลา${fm ? ` มีอีก ${fm} แบบกำลังก่อตัวแต่ยังไกลเส้น` : ''}`;
+    const N = all.filter(x => x.o.px).sort((a, b) => a.o.px.gap / a.o.atr - b.o.px.gap / b.o.atr);
+    $('near').hidden = !N.length;
+    $('near').lastElementChild.innerHTML = N.map(({ k, n, o }) => `<li><button data-tf="${k}" data-id="${o.id}"><b>${BY[o.id][1]} กรอบ ${n}</b>${stName(o)} ${o.px.gap > 0 ? `อีก ${fmt(o.px.gap)} ถึง ${fmt(o.px.level)}` : `ที่ ${fmt(o.px.level)}`}</button></li>`).join('');
     const d = new Date(), h = d.getUTCHours(), wd = d.getUTCDay(), shut = wd === 6 || (wd === 5 && h >= 22) || (wd === 0 && h < 22);
     const dirs = new Set(live(tf).filter(o => o.status === 'confirmed').map(o => o.dir));
-    $('warn').textContent = [shut && 'ตอนนี้ตลาดทองหลักปิดช่วงสุดสัปดาห์ ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง', dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
-    $('price').textContent = '$' + fmt(data['15m'].C.at(-1).c);
+    $('warn').textContent = [shut && (tf === '1h' || tf === '4h') && 'ตอนนี้ตลาดทองหลักปิดช่วงสุดสัปดาห์ ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง', dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
+    $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
   }
   $('tabs').innerHTML = TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : 'ไม่พบ') : '–'}</small></button>`).join('');
   for (const g of [0, 1]) $('g' + g).innerHTML = PAT.filter(p => p[2] === g).map(p => {
@@ -178,7 +219,7 @@ function side() {
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
   const C = data[tf].C, form = o.status === 'forming', ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
   const way = o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2><span class="st ${o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2><span class="st ${o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>
   <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `เส้นที่ต้องปิดทะลุ${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
   ${form ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd>${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
@@ -189,7 +230,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
   if (b.dataset.tf) tf = b.dataset.tf;
   sel = b.dataset.id || (data[tf].found[0]?.id ?? null);
-  const card = b.closest('.card'), box = b.closest('.tabs,#picks,.card')?.id; hover = null; fitView(); render();
+  const card = b.closest('.card,#near'), box = b.closest('.tabs,#picks,.card')?.id; hover = null; fitView(); render();
   if (card) document.querySelector('.main').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   else document.querySelector(box === 'tabs' ? `#tabs [data-tf="${tf}"]` : `#picks [data-id="${sel}"]`)?.focus();
 });
@@ -228,7 +269,7 @@ function draw() {
   cx.textAlign = 'center'; cx.fillStyle = '#4e5878';
   const every = Math.ceil(100 / sx);
   for (let i = Math.ceil(view.a); i <= view.b; i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40)
-    cx.fillText(tf === '1d' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
+    cx.fillText(tf === '1d' || tf === '1w' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
   cx.save(); cx.beginPath(); cx.rect(0, 0, W - R, H - B); cx.clip();
   if (o) { cx.fillStyle = '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? Math.max(o.end, C.length - 1)) - X(o.start) + sx, H - T - B); }
   const bw = Math.max(1, Math.min(14, sx * .66));
@@ -268,7 +309,7 @@ cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.
 function at(e) { if (!G) return; hover = Math.max(0, Math.min(data[tf].C.length - 1, Math.round(view.a + (e.clientX - cv.getBoundingClientRect().left) / G.sx - .5))); draw(); }
 const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
 render(); load();
-setInterval(() => { if (!document.hidden) load(); }, 60000);
+setInterval(() => { if (!document.hidden || bell) load(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 }
 </script>

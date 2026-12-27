@@ -63,7 +63,8 @@
     const tr = trends(C), cut = WARM + Math.round((C.length - WARM) * 0.7), all = FORMULAS.map(f => {
       const T = sim(C, tr, base, step, f); return { f, T, all: stat(T), train: stat(T.filter(t => t.j < cut)), test: stat(T.filter(t => t.i >= cut)) };
     });
-    const score = x => x.train.r - x.train.se, can = all.filter(x => x.train.n >= 12).sort((a, b) => score(b) - score(a));
+    // สูตรที่ช่วงเลือกได้กำไรมาก่อนเสมอ ถ้าไม่มีเลยจึงเหลือสูตรที่ขาดทุนน้อยสุด
+    const score = x => x.train.r > 0 ? 1e6 + x.train.r - x.train.se : x.train.r, can = all.filter(x => x.train.n >= 12).sort((a, b) => score(b) - score(a));
     if (!can.length) return { few: true, bars: C.length, trades: Math.max(...all.map(x => x.all.n)) };
     const best = can[0], shift = []; for (let k = 1; k < 40; k++) shift.push(stat(sim(C, tr, base + step * k / 40, step, best.f)).r);
     const m = shift.reduce((a, b) => a + b, 0) / shift.length, a = best.all, t = best.test;

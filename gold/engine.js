@@ -373,7 +373,7 @@
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const stName = o => o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
   // สัญญาณจากแพทเทิร์น 1H/4H: ฝั่ง และทิศโครงสร้างของทั้งสองกรอบ (t1, t4 = 1 ขาขึ้น, -1 ขาลง, 0 ยังไม่ชัด)
-  const side = o => (o.px ? 'เตรียม ' : '') + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');
+  const side = o => 'รอ ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // แพทเทิร์นอย่างเดียวยังไม่ใช่สัญญาณเข้า ต้องรอปิดเลยแนวก่อน
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
   root.GoldEngine = { side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };

@@ -54,7 +54,7 @@ function detail({ k, n, o }, { price, t1, t4 }) {
   if (o.px) L.push(o.px.gap > 0 ? `เหลืออีก ${fmt(o.px.gap)} ถึงเส้น ${fmt(o.px.level)}` : `ราคาเลยเส้น ${fmt(o.px.level)} แล้ว`);
   else L.push(`${o.id === 'abcd' ? 'จุด D' : 'เบรกที่'} ${fmt(o.level)}`);
   if (!o.px || o.px.dir === o.dir) L.push(`เป้าหมายตามรูป ${fmt(o.target)}`, `จุดหยุดขาดทุน ${fmt(o.stop)}`);
-  if (two) L.push(trends(o.px ? o.px.dir : o.dir, t1, t4));
+  if (two) L.push(`ยังไม่เข้า รอแท่งปิด${(o.px ? o.px.dir : o.dir) > 0 ? 'เหนือแนวต้านข้างบน' : 'ต่ำกว่าแนวรับข้างล่าง'}ของคุณก่อน`, trends(o.px ? o.px.dir : o.dir, t1, t4));
   return [...L, `ราคาตอนนี้ ${fmt(price)}`, `ความชัดเจนของรูป ${o.score}%`].join('\n');
 }
 function summary({ price, out, ms }, st, now, err) {

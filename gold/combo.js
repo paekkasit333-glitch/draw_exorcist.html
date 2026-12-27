@@ -1,5 +1,5 @@
 /* สัญญาณรวม 3 วิธี: โครงสร้างตลาดบอกทิศ + แพทเทิร์นไปทางเดียวกัน + จังหวะเข้าจากแนวของผู้ใช้ เลือกได้ 2 แบบ
-   close  = มีทิศกับแพทเทิร์นอยู่ก่อนแล้ว จากนั้นแท่งปิดทะลุแนวหลัก
+   close  = พอทิศกับแพทเทิร์นครบ ล็อกแนวหลักถัดไปไว้ (Buy = แนวต้านข้างบน, Sell = แนวรับข้างล่าง) แล้วรอแท่งปิดเลยแนวนั้น
    retest = ปิดทะลุแนวหลักหรือแนวรอง แล้วกลับมาแตะเส้นและปิดยืนฝั่งที่ทะลุ
    ครบแล้วเข้าตอนเปิดแท่งถัดไป หยุดหลังแนวครึ่งช่อง เป้า RR 1:3 ทดสอบย้อนหลังด้วยกติกาเดียวกัน ถือทีละไม้ คิดสเปรดแล้ว
    ถ้าในแท่งเดียวไม่รู้ว่าอะไรเกิดก่อน ให้นับทางที่แย่กว่าเสมอ */
@@ -37,6 +37,21 @@
     const F = p => Math.floor((p - base) / step + 1e-9), at = l => Math.round((base + l * step) * 1e4) / 1e4;
     return C.map((b, i) => { if (!i) return {}; const a = F(C[i - 1].c), n = F(b.c); return n > a ? { 1: at(n) } : n < a ? { '-1': at(n + 1) } : {}; });
   }
+  /* แบบ close: S[i] = สภาพหลังแท่ง i ปิด (null = ยังไม่รู้) ล็อกจนกว่าจะปิดเลยแนว ทิศเปลี่ยน หรือแพทเทิร์นหมดอายุ
+     ถ้าราคาถอยห่างออกไป แนวที่ล็อกเลื่อนตามให้ไม่เกินเส้นที่สองจากราคา (ต้าน 2 / รับ 2)
+     คืน hit รายแท่ง และ lock = แนวที่ล็อกอยู่หลังแท่งสุดท้าย */
+  function locks(C, S, base, step) {
+    const F = p => Math.floor((p - base) / step + 1e-9), at = l => Math.round((base + l * step) * 1e4) / 1e4, hit = C.map(() => ({})); let L = null;
+    for (let i = 0; i < C.length; i++) {
+      const s = S[i], n = F(C[i].c); if (!s) { L = null; continue; }
+      if (L && s.dir !== L.dir) L = null;
+      if (L && L.dir * (C[i].c - L.level) > 0) { hit[i][L.dir] = at(L.dir > 0 ? n : n + 1); L = null; }      // เลยหลายเส้น ใช้เส้นที่ใกล้ราคาปิดที่สุด
+      if (!s.pat) { L = null; continue; }
+      const next = s.dir > 0 ? n + 1 : F(C[i].c - 1e-6 * step), far = at(next + s.dir);      // เส้นที่หนึ่งและสองจากราคา
+      if (!L) L = { dir: s.dir, level: at(next) }; else if (L.dir * (L.level - far) > 0) L.level = far;
+    }
+    return { hit, lock: L };
+  }
   // แบบ close นับเฉพาะเมื่อทิศและแพทเทิร์นมีตั้งแต่แท่งก่อนที่จะปิดทะลุ และทิศยังเหมือนเดิม
   const before = S => S.map((s, i) => { const q = S[i - 1], ok = s && q && s.dir === q.dir && q.pat; return { dir: s?.dir || 0, pat: ok ? q.pat : null }; });
   function order(dir, level, step, entry) {
@@ -68,5 +83,5 @@
   // แพ้ชนะทีละไม้: จำนวนชนะ แพ้ ผลรวมเป็น R และแพ้ติดกันมากสุด
   function tally(T) { let win = 0, sum = 0, run = 0, streak = 0; for (const t of T) { sum += t.r; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); } return { win, lose: T.length - win, sum, streak }; }
   const grade = a => a.n < 20 ? 'few' : a.r <= 0 ? 'fail' : a.r - 1.64 * a.se > 0 ? 'pass' : 'weak';
-  root.GoldCombo = { MIN, WAIT, match, state, retests, closes, before, order, sim, stat, tally, grade };
+  root.GoldCombo = { MIN, WAIT, match, state, retests, closes, locks, before, order, sim, stat, tally, grade };
 })(typeof window === 'undefined' ? globalThis : window);

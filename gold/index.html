@@ -291,13 +291,16 @@ setInterval(() => {
 
 /* ---- แจ้งเตือน: เรื่องเดิมที่ยังอยู่ต่อเนื่องเตือนครั้งเดียว ---- */
 let seen = store.get('gold-seen', {}), bell = false, ac = null;
+// ข้อความเตือนแพทเทิร์นของ 1H และ 4H
+const patText = (o, n) => { const d = o.px ? o.px.dir : o.dir;
+  return `${GoldEngine.side(o)} กรอบ ${n}: ${BY[o.id][1]} ${stName(o)} ที่ ${fmt(o.px ? o.px.level : o.level)}${d === o.dir ? ` หยุด ${fmt(o.stop)} เป้า ${fmt(o.target)}` : ''} (${GoldEngine.trends(d, data['1h'].dir, data['4h'].dir)})`; };
 // เรื่องใหม่เทียบกับที่เคยเห็น ใช้กติกาเดียวกันทั้งราคาสดและตอนเล่นย้อนหลัง
 function fresh(seen, now) {
   const msg = [];
   for (const [k, n, m] of TF) for (const o of data[k].found) {
     const stage = o.px ? 'near' : o.status === 'confirmed' ? 'hit' : null; if (!stage) continue;
     const key = [k, o.id, stage].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now;
-    if (isNew) msg.push({ k, id: o.id, stage, dir: o.px ? o.px.dir : o.dir, near: !!o.px, st: stName(o), level: o.px ? o.px.level : o.level, text: `${BY[o.id][1]} กรอบ ${n}: ${stName(o)}${o.px ? ` ที่ ${fmt(o.px.level)}` : ''}` });
+    if (isNew) msg.push({ k, id: o.id, stage, dir: o.px ? o.px.dir : o.dir, near: !!o.px, st: stName(o), level: o.px ? o.px.level : o.level, text: LV(k) === '4h' ? patText(o, n) : `${BY[o.id][1]} กรอบ ${n}: ${stName(o)}${o.px ? ` ที่ ${fmt(o.px.level)}` : ''}` });
   }
   for (const [k, n] of TF) for (const a of msNow(k)) {
     const id = [k, 'ms', a.key].join('|'), isNew = !seen[id]; seen[id] = now;
@@ -315,7 +318,7 @@ function alerts() {
   const msg = fresh(seen, Date.now());
   store.set('gold-seen', seen);
   if (!msg.length || !bell) return;
-  msg.sort((a, b) => b.near - a.near); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
+  const rank = x => (x.near ? 2 : 0) + (LV(x.k) === '4h' && BY[x.id] ? 0 : 1); msg.sort((a, b) => rank(a) - rank(b)); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
 }
 function beep() { if (!ac) return; [0, .22, .44].forEach((t, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = [660, 880, 1100][i]; g.gain.setValueAtTime(.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .2); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .21); }); }
 function notify(text) {

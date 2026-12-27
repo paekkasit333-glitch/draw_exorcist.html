@@ -4,7 +4,7 @@
    ตัวแปร: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TWELVEDATA_KEY (ไม่ใส่จะใช้ราคา PAXG) */
 'use strict';
 const fs = require('fs'); require('./engine.js');
-const { detect, proximity, structure, msAlerts, msName, stName, isShut, realBar } = globalThis.GoldEngine;
+const { detect, proximity, side, trends, structure, msAlerts, msName, stName, isShut, realBar } = globalThis.GoldEngine;
 const { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT, TWELVEDATA_KEY: KEY } = process.env;
 const TG = process.env.TELEGRAM_API || 'https://api.telegram.org', FILE = process.env.STATE_FILE || 'state/gold.json';
 const TF = [['1h', '1H', 60, '1h'], ['4h', '4H', 240, '4h'], ['1d', 'D', 1440, '1day'], ['1w', 'W', 10080, '1week']];
@@ -46,13 +46,15 @@ function scan(st, now) {
     if (o.status === 'done') continue; o.px = proximity(o, price); out.push({ k, n, m, o });
   }
   const ms = [['4h', '4H', 240], ['1d', 'D', 1440]].map(([k, n, m]) => { const s = structure(st.cache[k].C.filter(c => c.t + m * 6e4 <= now)); return { k, n, s, al: msAlerts(s, price) }; });
-  return { price, out, ms };
+  const dir = k => structure(st.cache[k].C.filter(c => c.t + (k === '1h' ? 60 : 240) * 6e4 <= now)).trend;
+  return { price, out, ms, t1: dir('1h'), t4: dir('4h') };
 }
-function detail({ n, o }, price) {
-  const L = [`<b>${NAME[o.id]}</b> กรอบ ${n}`, `${stName(o)}`];
+function detail({ k, n, o }, { price, t1, t4 }) {
+  const two = k === '1h' || k === '4h', L = [`${two ? `<b>${side(o)}</b> ` : ''}<b>${NAME[o.id]}</b> กรอบ ${n}`, `${stName(o)}`];
   if (o.px) L.push(o.px.gap > 0 ? `เหลืออีก ${fmt(o.px.gap)} ถึงเส้น ${fmt(o.px.level)}` : `ราคาเลยเส้น ${fmt(o.px.level)} แล้ว`);
   else L.push(`${o.id === 'abcd' ? 'จุด D' : 'เบรกที่'} ${fmt(o.level)}`);
   if (!o.px || o.px.dir === o.dir) L.push(`เป้าหมายตามรูป ${fmt(o.target)}`, `จุดหยุดขาดทุน ${fmt(o.stop)}`);
+  if (two) L.push(trends(o.px ? o.px.dir : o.dir, t1, t4));
   return [...L, `ราคาตอนนี้ ${fmt(price)}`, `ความชัดเจนของรูป ${o.score}%`].join('\n');
 }
 function summary({ price, out, ms }, st, now, err) {
@@ -78,7 +80,7 @@ async function main(now = Date.now()) {
   for (const x of res.out) {
     const stage = x.o.px ? 'near' : x.o.status === 'confirmed' ? 'hit' : null; if (!stage) continue;
     const key = [x.k, x.o.id, stage].join('|'), fresh = !st.seen[key] || now - st.seen[key] > Math.max(3 * x.m * 6e4, 108e5);
-    if (fresh && st.started) await tg('sendMessage', { chat_id: CHAT, parse_mode: 'HTML', text: (stage === 'near' ? 'เตือนล่วงหน้า ใกล้เกิด\n' : 'เกิดแล้ว\n') + detail(x, res.price) });
+    if (fresh && st.started) await tg('sendMessage', { chat_id: CHAT, parse_mode: 'HTML', text: (stage === 'near' ? 'เตือนล่วงหน้า ใกล้เกิด\n' : 'เกิดแล้ว\n') + detail(x, res) });
     st.seen[key] = now; save();
   }
   for (const { k, n, al } of res.ms) for (const a of al) {

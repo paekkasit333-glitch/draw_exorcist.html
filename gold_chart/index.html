@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>กราฟทอง MT5</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#131722;--panel:#131722;--line:#2a2e39;--text:#d1d4dc;--dim:#868b98;--hover:#2a2e39;--active:#2962ff;--up:#089981;--down:#f23645;--grid:#1e222d;color-scheme:dark}
+[data-theme=light]{--bg:#fff;--panel:#fff;--line:#e0e3eb;--text:#131722;--dim:#6a6d78;--hover:#f0f3fa;--grid:#f0f3fa;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto auto 1fr auto/48px minmax(0,1fr);background:var(--bg);color:var(--text);font:13px/1.4 -apple-system,"Segoe UI","Leelawadee UI","Noto Sans Thai",Thonburi,sans-serif;overflow:hidden}
+button,select{font:inherit;color:inherit;background:none;border:0;border-radius:4px;height:32px;padding:0 9px;cursor:pointer;white-space:nowrap}
+select{background:var(--panel)}
+button:hover,select:hover{background:var(--hover)}
+button[aria-pressed=true]{color:#fff;background:var(--active)}
+:focus-visible{outline:2px solid var(--active);outline-offset:-2px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:2px;padding:3px 8px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+header>*{flex:none}
+.sep{width:1px;height:22px;background:var(--line);margin:0 6px}
+.grow{flex:1 0 0}
+#symbol{font-weight:600;font-size:14px}
+#banner{grid-column:1/-1;padding:7px 14px;background:#7a4b00;color:#fff}
+#banner.err{background:#a61b2b}
+nav{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;overflow-y:auto;scrollbar-width:none}
+nav button{width:36px;height:36px;padding:0;display:grid;place-items:center;flex:none}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+main{position:relative;min-width:0;min-height:0}
+#chart{position:absolute;inset:0;touch-action:none}
+#chart.draw{cursor:crosshair}
+.legend{position:absolute;left:10px;z-index:3;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 0 3px var(--bg),0 0 3px var(--bg)}
+.legend div{display:flex;flex-wrap:wrap;column-gap:9px}
+#legend{top:7px;right:80px}
+#legend b{font-size:15px;font-weight:600}
+.quote{display:inline-block;margin-top:5px;padding:2px 8px;border:1px solid;border-radius:4px;background:var(--bg);text-shadow:none}
+.bid{color:var(--down)}.ask{color:var(--active)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;z-index:2}
+footer{grid-column:1/-1;border-top:1px solid var(--line);padding:4px 12px;display:flex;gap:16px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.dot::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:6px}
+.dot.ok::before{background:var(--up)}.dot.bad::before{background:var(--down)}
+@media(max-width:600px){body{grid-template-columns:40px minmax(0,1fr)}nav button{width:34px}#legend{right:66px}}
+</style>
+</head>
+<body>
+<header>
+  <select id="symbol" aria-label="สัญลักษณ์"></select>
+  <span class="sep"></span>
+  <span id="tfs" role="group" aria-label="ไทม์เฟรม"></span>
+  <span class="sep"></span>
+  <select id="type" aria-label="รูปแบบกราฟ">
+    <option value="candle">แท่งเทียน</option><option value="heikin">Heikin Ashi</option>
+    <option value="bar">แท่ง OHLC</option><option value="line">เส้น</option><option value="area">พื้นที่</option>
+  </select>
+  <span class="sep"></span>
+  <span id="inds" role="group" aria-label="อินดิเคเตอร์"></span>
+  <span class="grow"></span>
+  <button id="theme">ธีม</button>
+  <button id="shot">บันทึกภาพ</button>
+  <button id="full">เต็มจอ</button>
+</header>
+<div id="banner" role="status" hidden></div>
+<nav id="tools" aria-label="เครื่องมือวาด"></nav>
+<main>
+  <div id="chart"></div>
+  <div id="legend" class="legend"><div id="lTitle"></div><div id="lOhlc"></div><div id="lInd"></div><span class="quote bid" id="bid"></span> <span class="quote ask" id="ask"></span></div>
+  <div id="lRsi" class="legend" hidden></div>
+  <div id="lMacd" class="legend" hidden></div>
+  <div id="loading">กำลังโหลด…</div>
+</main>
+<footer><span id="status" class="dot">กำลังเชื่อมต่อ</span><span id="count"></span><span id="clock"></span></footer>
+
+<script src="lightweight-charts.standalone.production.js"></script>
+<script>
+'use strict';
+const L = LightweightCharts, $ = id => document.getElementById(id);
+const TF = {M1:[60,'1m'],M5:[300,'5m'],M15:[900,'15m'],M30:[1800,'30m'],H1:[3600,'1H'],H4:[14400,'4H'],D1:[86400,'1D'],W1:[604800,'1W'],MN1:[2592000,'1M']};
+const INDS = {vol:'Volume',ema:'EMA',bb:'BB',rsi:'RSI',macd:'MACD'};
+const EMAS = [[20,'#f7a600'],[50,'#2196f3'],[200,'#ab47bc']];
+const UP = '#089981', DOWN = '#f23645', PAGE = 1000;
+
+/* ---------- ค่าที่จำไว้ ---------- */
+const store = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem('gold.'+k)) ?? d } catch { return d } },
+  set(k, v){ try { localStorage.setItem('gold.'+k, JSON.stringify(v)) } catch {} }
+};
+const cfg = Object.assign({symbol:null, tf:'H1', type:'candle', theme:'dark', ind:{vol:true, ema:true}}, store.get('cfg', {}));
+if (!TF[cfg.tf]) cfg.tf = 'H1';
+const save = () => store.set('cfg', cfg);
+
+let symbols = [], digits = 2, bars = [], gen = 0, moreBusy = false, noMore = false, loaded = false;
+let main, askLine, S = {}, vals = {}, tick = null, tickAt = 0, prevClose = null, hover = null;
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = v => v == null || !isFinite(v) ? '–' : v.toLocaleString('en-US', {minimumFractionDigits:digits, maximumFractionDigits:digits});
+const pad = n => String(n).padStart(2, '0');
+function stamp(t, sec){ const d = new Date(t*1000);
+  return `${pad(d.getUTCDate())}/${pad(d.getUTCMonth()+1)}/${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}${sec ? ':'+pad(d.getUTCSeconds()) : ''}`; }
+
+/* ---------- กราฟ ---------- */
+const chart = L.createChart($('chart'), {
+  autoSize:true, crosshair:{mode:L.CrosshairMode.Normal},
+  timeScale:{timeVisible:true, rightOffset:8, barSpacing:8, minBarSpacing:0.5},
+  localization:{timeFormatter:t => stamp(t)}
+});
+function applyTheme(){
+  document.documentElement.dataset.theme = cfg.theme;
+  const line = css('--line'), grid = css('--grid');
+  chart.applyOptions({
+    layout:{background:{color:css('--bg')}, textColor:css('--text'), fontFamily:getComputedStyle(document.body).fontFamily, panes:{separatorColor:line}},
+    grid:{vertLines:{color:grid}, horzLines:{color:grid}},
+    rightPriceScale:{borderColor:line}, timeScale:{borderColor:line}
+  });
+}
+
+/* ---------- อินดิเคเตอร์ (null = ข้อมูลยังไม่พอ) ---------- */
+function ema(src, n){
+  const out = Array(src.length).fill(null); let sum = 0, cnt = 0, prev = null;
+  src.forEach((v, i) => {
+    if (v == null) return;
+    if (prev == null){ sum += v; if (++cnt === n) out[i] = prev = sum/n; }
+    else out[i] = prev = prev + (v - prev)*2/(n+1);
+  });
+  return out;
+}
+function bollinger(src, n, k){
+  const mid = [], up = [], lo = [];
+  src.forEach((_, i) => {
+    if (i < n-1){ mid.push(null); up.push(null); lo.push(null); return; }
+    let m = 0, s = 0;
+    for (let j = i-n+1; j <= i; j++) m += src[j];
+    m /= n;
+    for (let j = i-n+1; j <= i; j++) s += (src[j]-m)**2;
+    s = Math.sqrt(s/n)*k; mid.push(m); up.push(m+s); lo.push(m-s);
+  });
+  return {mid, up, lo};
+}
+function rsi(src, n){
+  const out = Array(src.length).fill(null); let g = 0, l = 0;
+  for (let i = 1; i < src.length; i++){
+    const d = src[i]-src[i-1], a = Math.max(d, 0), b = Math.max(-d, 0);
+    if (i <= n){ g += a/n; l += b/n; } else { g = (g*(n-1)+a)/n; l = (l*(n-1)+b)/n; }
+    if (i >= n) out[i] = g+l === 0 ? 50 : 100*g/(g+l);
+  }
+  return out;
+}
+function heikin(){
+  let po, pc;
+  return bars.map(b => {
+    const close = (b.open+b.high+b.low+b.close)/4, open = po == null ? (b.open+b.close)/2 : (po+pc)/2;
+    po = open; pc = close;
+    return {time:b.time, open, high:Math.max(b.high, open, close), low:Math.min(b.low, open, close), close};
+  });
+}
+function compute(){
+  const c = bars.map(b => b.close), on = cfg.ind; vals = {};
+  if (on.ema) EMAS.forEach(([n]) => vals['ema'+n] = ema(c, n));
+  if (on.bb){ const b = bollinger(c, 20, 2); vals.bbMid = b.mid; vals.bbUp = b.up; vals.bbLo = b.lo; }
+  if (on.rsi) vals.rsi = rsi(c, 14);
+  if (on.macd){
+    const f = ema(c, 12), s = ema(c, 26);
+    vals.macd = c.map((_, i) => s[i] == null ? null : f[i]-s[i]);
+    vals.signal = ema(vals.macd, 9);
+    vals.hist = vals.macd.map((v, i) => vals.signal[i] == null ? null : v-vals.signal[i]);
+  }
+}
+
+/* ---------- สร้างซีรีส์ ---------- */
+function buildSeries(){
+  if (main) main.detachPrimitive(drawLayer);
+  Object.values(S).forEach(s => chart.removeSeries(s));
+  if (main) chart.removeSeries(main);
+  S = {};
+  const priceFormat = {type:'price', precision:digits, minMove:10**-digits};
+  const ohlc = {upColor:UP, downColor:DOWN, priceFormat};
+  const make = {
+    candle:() => chart.addSeries(L.CandlestickSeries, {...ohlc, borderVisible:false, wickUpColor:UP, wickDownColor:DOWN}),
+    bar:() => chart.addSeries(L.BarSeries, ohlc),
+    line:() => chart.addSeries(L.LineSeries, {color:'#2962ff', lineWidth:2, priceFormat}),
+    area:() => chart.addSeries(L.AreaSeries, {lineColor:'#2962ff', topColor:'rgba(41,98,255,.35)', bottomColor:'rgba(41,98,255,0)', lineWidth:2, priceFormat})
+  };
+  make.heikin = make.candle;
+  main = (make[cfg.type] || make.candle)();
+  askLine = null;
+  main.attachPrimitive(drawLayer);
+
+  const line = (color, pane = 0, o = {}) => chart.addSeries(L.LineSeries, {color, lineWidth:1, priceLineVisible:false, lastValueVisible:false, crosshairMarkerVisible:false, priceFormat, ...o}, pane);
+  if (cfg.ind.vol){
+    S.vol = chart.addSeries(L.HistogramSeries, {priceScaleId:'vol', priceFormat:{type:'volume'}, priceLineVisible:false, lastValueVisible:false});
+    S.vol.priceScale().applyOptions({scaleMargins:{top:.82, bottom:0}});
+  }
+  if (cfg.ind.ema) EMAS.forEach(([n, c]) => S['ema'+n] = line(c));
+  if (cfg.ind.bb){ S.bbMid = line('#ec407a'); S.bbUp = line('#26a5c4'); S.bbLo = line('#26a5c4'); }
+  let pane = 1;
+  if (cfg.ind.rsi){
+    S.rsi = line('#9575cd', pane++, {lastValueVisible:true, priceFormat:{type:'price', precision:1, minMove:.1},
+      autoscaleInfoProvider:() => ({priceRange:{minValue:10, maxValue:90}})});
+    [70, 30].forEach(price => S.rsi.createPriceLine({price, color:'#787b86', lineWidth:1, lineStyle:2, axisLabelVisible:false}));
+  }
+  if (cfg.ind.macd){
+    S.hist = chart.addSeries(L.HistogramSeries, {priceFormat, priceLineVisible:false, lastValueVisible:false}, pane);
+    S.macd = line('#2962ff', pane); S.signal = line('#ff6d00', pane);
+  }
+  chart.panes().forEach((p, i) => p.setStretchFactor(i ? 1 : 4));
+  $('lRsi').hidden = !cfg.ind.rsi; $('lMacd').hidden = !cfg.ind.macd;
+  render();
+  requestAnimationFrame(placeLegends);
+}
+
+/* from = ดัชนีแท่งแรกที่ต้องอัปเดต ไม่ระบุคือวาดใหม่ทั้งหมด */
+function render(from){
+  compute();
+  const src = cfg.type === 'heikin' ? heikin() : bars, single = cfg.type === 'line' || cfg.type === 'area';
+  const point = (key, i) => {
+    const time = bars[i].time;
+    if (key === 'main') return single ? {time, value:bars[i].close} : {time, open:src[i].open, high:src[i].high, low:src[i].low, close:src[i].close};
+    if (key === 'vol') return {time, value:bars[i].volume, color:bars[i].close >= bars[i].open ? 'rgba(8,153,129,.45)' : 'rgba(242,54,69,.45)'};
+    const v = vals[key][i];
+    if (v == null) return {time};
+    if (key === 'hist') return {time, value:v, color:v >= 0 ? 'rgba(8,153,129,.6)' : 'rgba(242,54,69,.6)'};
+    return {time, value:v};
+  };
+  for (const [key, s] of [['main', main], ...Object.entries(S)]){
+    if (from == null) s.setData(bars.map((_, i) => point(key, i)));
+    else for (let i = from; i < bars.length; i++) s.update(point(key, i));
+  }
+  updateAsk(); updateLegend();
+}
+
+/* ---------- ข้อความบนกราฟ ---------- */
+function span(text, color){ const s = document.createElement('span'); s.textContent = text; if (color) s.style.color = color; return s; }
+function updateLegend(){
+  const last = bars.length-1;
+  let i = hover == null ? last : hover;
+  if (i < 0 || i > last) i = last;
+  const b = bars[i];
+  if (!b){ $('lOhlc').replaceChildren(); $('lInd').replaceChildren(); return; }
+  const at = k => vals[k]?.[i], ref = i ? bars[i-1].close : b.open, d = b.close-ref, col = d >= 0 ? 'var(--up)' : 'var(--down)';
+  $('lOhlc').replaceChildren(...[['O',b.open],['H',b.high],['L',b.low],['C',b.close]].map(([k, v]) => span(`${k} ${fmt(v)}`, col)),
+    span(`${d >= 0 ? '+' : ''}${fmt(d)} (${(d/ref*100).toFixed(2)}%)`, col), span('Vol '+b.volume.toLocaleString('en-US'), 'var(--dim)'));
+  const ind = [];
+  if (cfg.ind.ema) EMAS.forEach(([n, c]) => ind.push(span(`EMA ${n} ${fmt(at('ema'+n))}`, c)));
+  if (cfg.ind.bb) ind.push(span(`BB 20,2 ${fmt(at('bbUp'))} / ${fmt(at('bbMid'))} / ${fmt(at('bbLo'))}`, '#26a5c4'));
+  $('lInd').replaceChildren(...ind);
+  if (cfg.ind.rsi) $('lRsi').replaceChildren(span(`RSI 14  ${at('rsi') == null ? '–' : at('rsi').toFixed(1)}`, '#9575cd'));
+  if (cfg.ind.macd){
+    const d = document.createElement('div');
+    d.append(span('MACD 12,26,9', 'var(--dim)'), span(fmt(at('macd')), '#2962ff'), span(fmt(at('signal')), '#ff6d00'), span(fmt(at('hist')), at('hist') >= 0 ? 'var(--up)' : 'var(--down)'));
+    $('lMacd').replaceChildren(d);
+  }
+}
+function placeLegends(){
+  let top = 0; const h = chart.panes().map(p => { const t = top; top += p.getHeight()+1; return t; });
+  if (cfg.ind.rsi) $('lRsi').style.top = (h[1]||0)+5+'px';
+  if (cfg.ind.macd) $('lMacd').style.top = (h[cfg.ind.rsi ? 2 : 1]||0)+5+'px';
+}
+function updateAsk(){
+  if (!tick || !main || !bars.length) return;
+  const o = {price:tick.ask, color:'#2962ff', lineWidth:1, lineStyle:1, axisLabelVisible:true, title:''};
+  if (askLine) askLine.applyOptions(o); else askLine = main.createPriceLine(o);
+}
+function updateTitle(){
+  const t = $('lTitle'), name = document.createElement('b'); name.textContent = `${cfg.symbol} · ${TF[cfg.tf][1]}`;
+  t.replaceChildren(name);
+  if (!tick) { $('bid').textContent = $('ask').textContent = ''; document.title = 'กราฟทอง MT5'; return; }
+  if (prevClose){
+    const d = tick.bid-prevClose;
+    t.append(span(`วันนี้ ${d >= 0 ? '+' : ''}${fmt(d)} (${(d/prevClose*100).toFixed(2)}%)`, d >= 0 ? 'var(--up)' : 'var(--down)'));
+  }
+  $('bid').textContent = 'Bid '+fmt(tick.bid); $('ask').textContent = 'Ask '+fmt(tick.ask);
+  document.title = `${fmt(tick.bid)} ${cfg.symbol}`;
+}
+chart.subscribeCrosshairMove(p => { hover = p.time == null ? null : p.logical; updateLegend(); });
+new ResizeObserver(placeLegends).observe($('chart'));
+$('chart').addEventListener('pointerup', () => requestAnimationFrame(placeLegends));
+$('chart').addEventListener('pointermove', e => { if (e.buttons) requestAnimationFrame(placeLegends); });
+
+/* ---------- ดึงข้อมูล ---------- */
+async function api(name, q = {}){
+  let r;
+  try { r = await fetch(`api/${name}?${new URLSearchParams(q)}`, {signal:AbortSignal.timeout(20000)}); }
+  catch { throw new Error('ติดต่อตัวเชื่อม MT5 ไม่ได้ เปิด start.bat ค้างไว้แล้วเข้าที่ http://localhost:8000'); }
+  let d;
+  try { d = await r.json(); } catch { throw new Error('หน้านี้ต้องเปิดผ่าน start.bat ที่ http://localhost:8000'); }
+  if (!r.ok) throw new Error(d.error || 'เกิดข้อผิดพลาด');
+  return d;
+}
+const toBar = b => ({time:b[0], open:b[1], high:b[2], low:b[3], close:b[4], volume:b[5]});
+let demo = false;
+function setError(msg){
+  const el = $('banner');
+  el.className = msg ? 'err' : '';
+  el.textContent = msg || (demo ? 'ข้อมูลจำลองสำหรับทดลองหน้าเว็บ ไม่ใช่ราคาทองจริง' : '');
+  el.hidden = !el.textContent;
+  if (msg){ $('status').className = 'dot bad'; $('status').textContent = 'ไม่ได้เชื่อมต่อ'; }
+}
+async function init(){
+  const d = await api('info');
+  demo = d.demo; symbols = d.symbols;
+  $('symbol').replaceChildren(...symbols.map(s => { const o = new Option(s.name, s.name); o.title = s.description; return o; }));
+  if (!symbols.some(s => s.name === cfg.symbol)) cfg.symbol = symbols[0].name;
+  $('symbol').value = cfg.symbol;
+}
+async function load(){
+  const g = ++gen;
+  loaded = false; noMore = false; moreBusy = false; bars = []; tick = null; prevClose = null; hover = null;
+  digits = symbols.find(s => s.name === cfg.symbol).digits;
+  drawings = store.get('draw.'+cfg.symbol, []); selected = null; draft = null; drag = null; syncScroll();
+  buildSeries(); updateTitle();
+  $('loading').hidden = false;
+  const d = await api('bars', {symbol:cfg.symbol, tf:cfg.tf, count:PAGE});
+  if (g !== gen) return;
+  bars = d.bars.map(toBar);
+  render();
+  chart.priceScale('right').applyOptions({autoScale:true});
+  chart.timeScale().applyOptions({barSpacing:8}); chart.timeScale().scrollToPosition(8, false);
+  $('loading').hidden = true; loaded = true;
+}
+async function live(){
+  const g = gen, last = bars[bars.length-1].time;
+  const d = await api('live', {symbol:cfg.symbol, tf:cfg.tf, since:last});
+  if (g !== gen) return;
+  if (d.gap) return load();
+  const from = bars.length-1;
+  for (const b of d.bars.map(toBar)){
+    const end = bars.length-1;
+    if (b.time === bars[end].time) bars[end] = b; else if (b.time > bars[end].time) bars.push(b);
+  }
+  if (!tick || d.tick.time !== tick.time || d.tick.bid !== tick.bid) tickAt = Date.now();
+  tick = d.tick; prevClose = d.prevClose;
+  render(from); updateTitle(); setError('');
+}
+async function more(){
+  if (!loaded || moreBusy || noMore) return;
+  moreBusy = true; const g = gen;
+  try {
+    const d = await api('bars', {symbol:cfg.symbol, tf:cfg.tf, start:bars.length, count:PAGE});
+    if (g !== gen) return;
+    const old = d.bars.map(toBar).filter(b => b.time < bars[0].time);
+    if (!old.length){ noMore = true; return; }
+    const range = chart.timeScale().getVisibleLogicalRange();
+    bars = old.concat(bars); hover = null;
+    render();
+    if (range) chart.timeScale().setVisibleLogicalRange({from:range.from+old.length, to:range.to+old.length});
+  } catch {} finally { if (g === gen) moreBusy = false; }
+}
+chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && r.from < 50) more(); });
+
+async function loop(){
+  try {
+    if (!symbols.length) await init();
+    if (!loaded) await load();
+    if (loaded && !document.hidden) await live();
+  } catch (e){ $('loading').hidden = true; setError(e.message); }
+  setTimeout(loop, 1000);
+}
+function reload(){ if (symbols.length) load().catch(e => { $('loading').hidden = true; setError(e.message); }); }
+
+setInterval(() => {
+  if (!tick) return;
+  const idle = (Date.now()-tickAt)/1000, now = tick.time+idle, st = $('status');
+  if ($('banner').className !== 'err'){
+    st.className = 'dot '+(!tick.connected ? 'bad' : idle > 60 ? '' : 'ok');
+    st.textContent = !tick.connected ? 'MT5 หลุดจากโบรกเกอร์' : idle > 60 ? 'ไม่มีราคาใหม่ (ตลาดอาจปิด)' : 'เรียลไทม์';
+  }
+  $('count').textContent = '';
+  if (bars.length && idle <= 60 && cfg.tf !== 'MN1'){
+    const s = Math.floor(bars[bars.length-1].time+TF[cfg.tf][0]-now);
+    if (s >= 0) $('count').textContent = `ปิดแท่งใน ${s >= 86400 ? Math.floor(s/86400)+' วัน ' : ''}${s >= 3600 ? pad(Math.floor(s%86400/3600))+':' : ''}${pad(Math.floor(s%3600/60))}:${pad(s%60)}`;
+  }
+  $('clock').textContent = `เวลาโบรกเกอร์ ${stamp(tick.time, true)}`;
+}, 500);
+
+/* ---------- เครื่องมือวาด: เก็บจุดเป็นเวลา+ราคา จึงอยู่ที่เดิมเมื่อเปลี่ยนไทม์เฟรม ---------- */
+const TOOLS = {
+  cursor:['เลือก/เลื่อน','<path d="M6 3l12 9-6 1-3 6z"/>'],
+  trend:['เส้นแนวโน้ม','<path d="M5 19L19 5"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/>'],
+  ray:['เส้นแนวโน้มต่อขวา','<path d="M4 18L21 7"/><circle cx="4" cy="18" r="2"/><circle cx="12" cy="12.8" r="2"/>'],
+  hline:['เส้นแนวนอน','<path d="M3 12h18"/><circle cx="12" cy="12" r="2"/>'],
+  rect:['กรอบโซนราคา','<rect x="4" y="6" width="16" height="12"/>'],
+  fib:['Fibonacci','<path d="M4 5h16M4 10h16M4 14h16M4 19h16"/>'],
+  measure:['วัดระยะ','<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>']
+};
+const FIB = [[0,'#787b86'],[.236,'#f23645'],[.382,'#ff9800'],[.5,'#4caf50'],[.618,'#089981'],[.786,'#00bcd4'],[1,'#787b86']];
+let drawings = [], selected = null, draft = null, drag = null, tool = 'cursor';
+const saveDraw = () => store.set('draw.'+cfg.symbol, drawings);
+
+function timeToLogical(t){
+  const n = bars.length, step = TF[cfg.tf][0];
+  if (!n) return 0;
+  if (t >= bars[n-1].time) return n-1+(t-bars[n-1].time)/step;
+  if (t < bars[0].time) return (t-bars[0].time)/step;
+  let a = 0, b = n-1;
+  while (b-a > 1){ const m = (a+b)>>1; if (bars[m].time <= t) a = m; else b = m; }
+  return a+(t-bars[a].time)/(bars[b].time-bars[a].time);
+}
+function logicalToTime(l){
+  const n = bars.length, step = TF[cfg.tf][0];
+  if (l > n-1) return bars[n-1].time+(l-n+1)*step;
+  if (l < 0) return bars[0].time+l*step;
+  return bars[Math.round(l)].time;
+}
+function toXY(p){
+  const ts = chart.timeScale(), x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1), y = main.priceToCoordinate(p.price);
+  return x0 == null || y == null ? null : {x:x0+timeToLogical(p.time)*(x1-x0), y};
+}
+function toPoint(x, y){
+  const l = chart.timeScale().coordinateToLogical(x), price = main.coordinateToPrice(y);
+  return l == null || price == null ? null : {time:logicalToTime(l), price:+price.toFixed(digits)};
+}
+function rayEnd(a, b, w){
+  if (b.x === a.x) return {x:a.x, y:b.y >= a.y ? 1e4 : -1e4};
+  const x = b.x > a.x ? Math.max(w, b.x) : Math.min(0, b.x);
+  return {x, y:a.y+(b.y-a.y)*(x-a.x)/(b.x-a.x)};
+}
+function paint(c, w, d){
+  const a = toXY(d.a), b = toXY(d.b); if (!a || !b) return;
+  const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), dw = Math.abs(a.x-b.x), dh = Math.abs(a.y-b.y);
+  const seg = (x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+  c.lineWidth = d === selected ? 2.5 : 1.5; c.strokeStyle = c.fillStyle = '#2962ff';
+  c.font = '12px sans-serif'; c.textBaseline = 'bottom'; c.textAlign = 'left';
+  if (d.type === 'trend') seg(a.x, a.y, b.x, b.y);
+  else if (d.type === 'ray'){ const e = rayEnd(a, b, w); seg(a.x, a.y, e.x, e.y); }
+  else if (d.type === 'hline'){ seg(0, a.y, w, a.y); c.textAlign = 'right'; c.fillText(fmt(d.a.price), w-6, a.y-3); }
+  else if (d.type === 'rect'){ c.globalAlpha = .15; c.fillRect(x, y, dw, dh); c.globalAlpha = 1; c.strokeRect(x, y, dw, dh); }
+  else if (d.type === 'fib'){
+    c.save(); c.lineWidth = 1; c.setLineDash([4, 4]); c.strokeStyle = '#787b86'; seg(a.x, a.y, b.x, b.y); c.restore();
+    for (const [r, col] of FIB){
+      const price = d.b.price+(d.a.price-d.b.price)*r, fy = b.y+(a.y-b.y)*r;
+      c.strokeStyle = c.fillStyle = col; seg(x, fy, x+dw, fy); c.fillText(`${r} (${fmt(price)})`, x+4, fy-2);
+    }
+  } else if (d.type === 'measure'){
+    const diff = d.b.price-d.a.price, col = diff >= 0 ? '#2962ff' : DOWN, n = Math.round(timeToLogical(d.b.time)-timeToLogical(d.a.time));
+    c.fillStyle = c.strokeStyle = col; c.globalAlpha = .18; c.fillRect(x, y, dw, dh); c.globalAlpha = 1;
+    const mx = (a.x+b.x)/2; seg(mx, a.y, mx, b.y); seg(a.x, (a.y+b.y)/2, b.x, (a.y+b.y)/2);
+    const s = `${diff >= 0 ? '+' : ''}${fmt(diff)} (${(diff/d.a.price*100).toFixed(2)}%)  ${n} แท่ง`, tw = c.measureText(s).width+16;
+    const ty = diff >= 0 ? b.y-28 : b.y+6;
+    c.fillRect(mx-tw/2, ty, tw, 22); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, mx, ty+11);
+  }
+  if (d === selected || d === draft) for (const p of d.type === 'hline' ? [{x:w/2, y:a.y}] : [a, b]){
+    c.beginPath(); c.arc(p.x, p.y, 5, 0, 7); c.fillStyle = css('--bg'); c.strokeStyle = '#2962ff'; c.lineWidth = 2; c.fill(); c.stroke();
+  }
+}
+let redraw = () => {};
+const view = {zOrder:() => 'top', renderer:() => ({draw:t => t.useMediaCoordinateSpace(({context, mediaSize}) => {
+  if (!bars.length) return;
+  for (const d of drawings) paint(context, mediaSize.width, d);
+  if (draft) paint(context, mediaSize.width, draft);
+})})};
+const drawLayer = {attached(p){ redraw = p.requestUpdate; }, detached(){ redraw = () => {}; }, paneViews:() => [view], updateAllViews(){}};
+
+const dist = (p, a, b) => {
+  const dx = b.x-a.x, dy = b.y-a.y, q = dx*dx+dy*dy, t = q ? Math.max(0, Math.min(1, ((p.x-a.x)*dx+(p.y-a.y)*dy)/q)) : 0;
+  return Math.hypot(p.x-a.x-t*dx, p.y-a.y-t*dy);
+};
+function hit(p){
+  const w = chart.timeScale().width();
+  for (let i = drawings.length-1; i >= 0; i--){
+    const d = drawings[i], a = toXY(d.a), b = toXY(d.b); if (!a || !b) continue;
+    if (d.type === 'hline'){ if (Math.abs(p.y-a.y) < 7) return {d, part:'all'}; continue; }
+    if (Math.hypot(p.x-a.x, p.y-a.y) < 10) return {d, part:'a'};
+    if (Math.hypot(p.x-b.x, p.y-b.y) < 10) return {d, part:'b'};
+    const tl = {x:Math.min(a.x, b.x), y:Math.min(a.y, b.y)}, br = {x:Math.max(a.x, b.x), y:Math.max(a.y, b.y)};
+    let on;
+    if (d.type === 'trend') on = dist(p, a, b) < 7;
+    else if (d.type === 'ray') on = dist(p, a, rayEnd(a, b, w)) < 7;
+    else if (d.type === 'fib') on = p.x >= tl.x && p.x <= br.x && FIB.some(([r]) => Math.abs(p.y-(b.y+(a.y-b.y)*r)) < 6);
+    else { const tr = {x:br.x, y:tl.y}, bl = {x:tl.x, y:br.y}; on = Math.min(dist(p, tl, tr), dist(p, tr, br), dist(p, br, bl), dist(p, bl, tl)) < 7; }
+    if (on) return {d, part:'all'};
+  }
+  return null;
+}
+function syncScroll(){ const on = tool === 'cursor' && !drag; chart.applyOptions({handleScroll:on, handleScale:on}); }
+function setTool(t){
+  tool = t; draft = null;
+  if (t !== 'cursor') selected = null;
+  $('chart').classList.toggle('draw', t !== 'cursor');
+  document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+  syncScroll(); redraw();
+}
+function finish(){ drawings.push(draft); selected = draft; draft = null; saveDraw(); const s = selected; setTool('cursor'); selected = s; redraw(); }
+function remove(){ if (!selected) return; drawings = drawings.filter(d => d !== selected); selected = null; saveDraw(); redraw(); }
+
+const box = $('chart');
+const pos = e => { const r = box.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; };
+const inPane = p => p.x >= 0 && p.x < chart.timeScale().width() && p.y >= 0 && p.y < chart.panes()[0].getHeight();
+let downAt = null;
+box.addEventListener('pointerdown', e => {
+  const p = pos(e); if (e.button || !e.isPrimary || !loaded || !inPane(p)) return;
+  if (tool !== 'cursor'){
+    const pt = toPoint(p.x, p.y); if (!pt) return;
+    if (draft){ draft.b = pt; finish(); return; }
+    draft = {type:tool, a:pt, b:{...pt}};
+    if (tool === 'hline') finish(); else { downAt = p; redraw(); }
+    return;
+  }
+  const h = hit(p); selected = h && h.d;
+  if (h){ drag = {...h, x:p.x, y:p.y, a:toXY(h.d.a), b:toXY(h.d.b)}; syncScroll(); }
+  redraw();
+}, true);
+window.addEventListener('pointermove', e => {
+  if (!loaded) return;
+  const p = pos(e);
+  if (draft){ const pt = toPoint(p.x, p.y); if (pt){ draft.b = pt; redraw(); } return; }
+  if (drag){
+    const dx = p.x-drag.x, dy = p.y-drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+    drag.moved = true;
+    const at = {};
+    for (const k of drag.part === 'all' ? ['a', 'b'] : [drag.part]){ at[k] = toPoint(drag[k].x+dx, drag[k].y+dy); if (!at[k]) return; }
+    Object.assign(drag.d, at); redraw(); return;
+  }
+  if (tool === 'cursor' && e.pointerType === 'mouse' && !e.buttons) box.style.cursor = inPane(p) && hit(p) ? 'pointer' : '';
+}, true);
+function up(e){
+  if (drag){ if (drag.moved) saveDraw(); drag = null; syncScroll(); }
+  if (draft && downAt){ const p = pos(e), far = Math.hypot(p.x-downAt.x, p.y-downAt.y) > 6; downAt = null; if (far) finish(); }
+}
+window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ selected = null; setTool('cursor'); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected){ e.preventDefault(); remove(); }
+});
+
+/* ---------- ปุ่ม ---------- */
+function button(parent, text, on){ const b = document.createElement('button'); b.textContent = text; b.onclick = () => on(b); parent.append(b); return b; }
+for (const [k, [, label]] of Object.entries(TF)){
+  const b = button($('tfs'), label, () => { if (k === cfg.tf) return; cfg.tf = k; save(); sync(); reload(); }); b.dataset.tf = k;
+}
+for (const [k, label] of Object.entries(INDS)){
+  const b = button($('inds'), label, () => { cfg.ind[k] = !cfg.ind[k]; save(); sync(); if (main) buildSeries(); }); b.dataset.ind = k;
+}
+const icon = (b, title, svg) => { b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`; b.title = title; b.setAttribute('aria-label', title); };
+for (const [k, [title, svg]] of Object.entries(TOOLS)){ const b = button($('tools'), '', () => setTool(k)); icon(b, title, svg); b.dataset.tool = k; }
+icon(button($('tools'), '', remove), 'ลบเส้นที่เลือก (Delete)', '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>');
+icon(button($('tools'), '', () => { if (drawings.length && confirm('ลบเส้นที่วาดทั้งหมดของสัญลักษณ์นี้?')){ drawings = []; selected = null; saveDraw(); redraw(); } }), 'ลบทั้งหมด', '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11l4 5M14 11l-4 5"/>');
+function sync(){
+  document.querySelectorAll('[data-tf]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tf === cfg.tf));
+  document.querySelectorAll('[data-ind]').forEach(b => b.setAttribute('aria-pressed', !!cfg.ind[b.dataset.ind]));
+  $('type').value = cfg.type;
+}
+$('symbol').onchange = e => { cfg.symbol = e.target.value; save(); reload(); };
+$('type').onchange = e => { cfg.type = e.target.value; save(); if (main) buildSeries(); };
+$('theme').onclick = () => { cfg.theme = cfg.theme === 'dark' ? 'light' : 'dark'; save(); applyTheme(); redraw(); };
+$('full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+$('shot').onclick = () => { const a = document.createElement('a'); a.download = `${cfg.symbol || 'gold'}-${cfg.tf}.png`; a.href = chart.takeScreenshot(true).toDataURL(); a.click(); };
+
+applyTheme(); sync(); setTool('cursor'); loop();
+</script>
+</body>
+</html>

@@ -43,6 +43,7 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
 .key{display:inline-flex;gap:6px;align-items:center}.key i{width:22px;border-top:3px solid}
+.bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .zoom{margin-left:auto;display:flex;gap:6px}.zoom button{width:44px;height:44px;border:1px solid #b4bbce;border-radius:8px;background:#fff;font-size:20px;line-height:1}
 aside{background:#fff;padding:18px}
 aside h2{font-size:22px;line-height:1.35}
@@ -89,6 +90,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div class="main">
   <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span>
+      <label><input type="checkbox" id="old" checked>รูปที่เกิดไปแล้ว (เส้นบาง)</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
@@ -191,7 +193,7 @@ async function load() {
   TF.forEach(([k, , m], i) => {
     const C = got[i], closed = C.filter(c => c.t + m * 6e4 <= Date.now());
     const found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
-    data[k] = { C, found };
+    const mark = src.name + closed.at(-1).t, h = data[k]?.hist; data[k] = { C, found, closed, mark, hist: h?.mark === mark ? h : null };
   });
   if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
   if (!data[tf].found.some(o => o.id === sel)) sel = data[tf].found[0]?.id ?? null;
@@ -295,8 +297,30 @@ function render() {
     return `<article class="card ${f.some(x => x.o.status !== 'done') ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join('');
   if (data[tf]) sig = signature();
-  side(); draw();
+  side(); draw(); history1();
 }
+/* ---- รูปที่เกิดไปแล้ว: คำนวณเฉพาะกรอบที่เปิดดู แบ่งทำทีละช่วงสั้น ---- */
+let job = 0;
+$('old').checked = store.get('gold-old', true);
+$('old').onchange = () => { store.set('gold-old', $('old').checked); history1(); draw(); };
+function history1() {
+  const D = data[tf], me = ++job; if (!D || !$('old').checked) return;
+  if (D.hist) { const l = D.hist.list.at(-1); if (l && !sel && !view.moved) { const a = Math.max(0, Math.min(view.a, Math.max(l.start - 6, view.b - 200))); if (a !== view.a) { view.a = a; draw(); } } return; }
+  const g = GoldEngine.past(D.closed);
+  (function step() {
+    if (me !== job) return; const t = performance.now(); let r;
+    do r = g.next(); while (!r.done && performance.now() - t < 12);
+    if (!r.done) return setTimeout(step, 0);
+    // รูปที่กินช่วงเวลาเดียวกันเกินครึ่ง เก็บไว้เฉพาะรูปที่ชัดที่สุด
+    const keep = []; for (const o of r.value.sort((a, b) => b.score - a.score)) {
+      const len = x => x.breakIdx - x.start; if (keep.every(p => Math.min(p.breakIdx, o.breakIdx) - Math.max(p.start, o.start) < .5 * Math.min(len(p), len(o)))) keep.push(o);
+    }
+    D.hist = { mark: D.mark, list: keep.sort((a, b) => a.breakIdx - b.breakIdx) };
+    if (!sel && !view.moved && keep.length) view.a = Math.max(0, Math.min(view.a, Math.max(keep.at(-1).start - 6, view.b - 200)));
+    draw();
+  })();
+}
+
 /* ---- ผลทดสอบย้อนหลัง ---- */
 const BT = window.GOLD_BACKTEST, pct = v => Math.round(v * 100) + '%', R = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2), yr = t => new Date(t).getFullYear() + 543;
 const verdict = s => s.lo > 0 ? '<span class="good">ดีกว่าสุ่ม</span>' : s.hi < 0 ? '<span class="bad">แย่กว่าสุ่ม</span>' : 'ไม่ต่างชัดเจน';
@@ -393,6 +417,22 @@ function draw() {
     cx.strokeStyle = cx.fillStyle = '#69738f'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, Y(c.h)); cx.lineTo(x, Y(c.l)); cx.stroke();
     if (up && bw >= 3) { cx.fillStyle = '#eceef4'; cx.fillRect(x - bw / 2, t, bw, b - t); cx.strokeRect(x - bw / 2 + .5, t + .5, bw - 1, Math.max(0, b - t - 1)); } else cx.fillRect(x - bw / 2, t, bw, b - t);
   }
+  const busyLab = [];
+  if ($('old').checked) for (const q of (data[tf].hist?.list || []).slice().reverse()) {
+    if (q.breakIdx < view.a || q.start > view.b || (o && q.id === o.id && q.start <= o.end && o.start <= q.breakIdx)) continue;
+    const thin = (p, col, dash = []) => { if (!p || p.length < 2) return; cx.beginPath(); p.forEach((z, j) => cx[j ? 'lineTo' : 'moveTo'](X(z.i), Y(z.p))); cx.strokeStyle = col; cx.lineWidth = 1; cx.setLineDash(dash); cx.stroke(); cx.setLineDash([]); };
+    const end = { i: q.breakIdx, p: C[q.breakIdx].c }; cx.globalAlpha = .5;
+    thin(q.curve || (q.id === 'abcd' ? q.pts : [...q.pts, end]), '#0b1a45'); thin(q.res, '#c81e35', [5, 4]); thin(q.sup, '#1f4fd8');
+    const x = X(q.breakIdx), up = q.dir > 0, y = up ? Y(C[q.breakIdx].h) - 4 : Y(C[q.breakIdx].l) + 4, d = up ? -1 : 1;
+    cx.globalAlpha = .75; cx.fillStyle = up ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 4, y); cx.lineTo(x + 4, y); cx.lineTo(x, y + d * 7); cx.fill(); cx.globalAlpha = 1;
+    const text = BY[q.id][1] + { target: ' ถึงเป้า', stop: ' โดนหยุด', open: ' ยังไม่จบ' }[q.result]; cx.font = '12px ' + font; cx.textAlign = 'center';
+    const w = cx.measureText(text).width / 2 + 3, tx = Math.max(w, Math.min(W - R - w, x));
+    for (let k = 0, ty = y + d * 16; k < 4; k++, ty += d * 15) {                    // ป้ายชนกันให้ขยับออก ถ้าไม่มีที่ก็ไม่เขียน
+      if (ty < T + 8 || ty > H - B - 8) break;
+      if (busyLab.some(b => Math.abs(b[0] - tx) < b[2] + w && Math.abs(b[1] - ty) < 15)) continue;
+      busyLab.push([tx, ty, w]); cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(text, tx, ty); cx.fillStyle = '#4e5878'; cx.fillText(text, tx, ty); break;
+    }
+  }
   const path = (p, col, w, dash = []) => { if (!p || p.length < 2) return; cx.beginPath(); p.forEach((q, j) => cx[j ? 'lineTo' : 'moveTo'](X(q.i), Y(q.p))); cx.strokeStyle = col; cx.lineWidth = w; cx.setLineDash(dash); cx.lineJoin = 'round'; cx.stroke(); cx.setLineDash([]); };
   if (o) {
     const P = [...o.pts]; if (o.projected) { const d = P.pop(); path([P.at(-1), d], '#0b1a45', 2, [5, 5]); }
@@ -413,14 +453,14 @@ function draw() {
   }
   const c = C[hover ?? C.length - 1]; $('tip').textContent = c ? `${when(c.t, tf)}  เปิด ${fmt(c.o)}  สูง ${fmt(c.h)}  ต่ำ ${fmt(c.l)}  ปิด ${fmt(c.c)}` : '';
 }
-function zoom(k) { if (!view) return; const n = data[tf].C.length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); draw(); }
+function zoom(k) { if (!view) return; const n = data[tf].C.length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); view.moved = true; draw(); }
 $('zi').onclick = () => zoom(.7); $('zo').onclick = () => zoom(1.4);
 cv.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : .89); }, { passive: false });
 let drag = null;
 cv.onpointerdown = e => { if (view) { drag = { x: e.clientX, a: view.a, b: view.b }; cv.setPointerCapture(e.pointerId); at(e); } };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 cv.onpointerleave = () => { if (!drag) { hover = null; draw(); } };
-cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = data[tf].C.length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; } at(e); };
+cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = data[tf].C.length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; view.moved = true; } at(e); };
 function at(e) { if (!G) return; hover = Math.max(0, Math.min(data[tf].C.length - 1, Math.round(view.a + (e.clientX - cv.getBoundingClientRect().left) / G.sx - .5))); draw(); }
 const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
 render(); load();

@@ -121,10 +121,10 @@ const PAT = [
  ['flag','ธง',1,'พักตัวเป็นช่องขนานสวนแนวโน้ม เบรกตามแนวโน้มเดิมมีโอกาสไปต่อ','6,52 26,8 36,28 46,14 56,36 66,22 74,42 94,8','26,8 80,28','28,24 80,45'],
  ['desc','สามเหลี่ยมขาลง',1,'แนวรับราบแต่ยอดต่ำลงเรื่อย ๆ หลุดแนวรับมีโอกาสไปต่อลง','10,4 26,38 38,15 50,38 60,25 70,38 76,32 90,52','10,4 86,38','16,38 86,38'],
  ['asc','สามเหลี่ยมขาขึ้น',1,'แนวต้านราบแต่ก้นสูงขึ้นเรื่อย ๆ ผ่านแนวต้านมีโอกาสไปต่อขึ้น','10,50 26,16 38,39 50,16 60,29 70,16 76,22 90,2','16,16 86,16','10,50 86,16']];
+const { stName, isShut, realBar } = GoldEngine;
 const BY = Object.fromEntries(PAT.map(p => [p[0], p]));
 const fmt = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const when = (t, tf) => new Date(t).toLocaleString('th-TH', tf === '1d' || tf === '1w' ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const stName = o => o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
 
 /* ---- ข้อมูลราคา: ลองทีละแหล่ง ---- */
 async function getJSON(url) {
@@ -136,10 +136,6 @@ const rows = a => { const C = a.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let key = store.get('gold-key', ''), cache = store.get('gold-td', {}), keyErr = '', hold = null;   // hold = พักการเรียกหลังคีย์ผิดหรือโควตาหมด
 const TDI = { '1h': '1h', '4h': '4h', '1d': '1day', '1w': '1week' };
-// ตลาดทองปิด ศุกร์ 22:00 ถึง อาทิตย์ 22:00 UTC
-const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
-// ช่วงปิด Twelve Data เติมแท่งราคานิ่งมาให้ ต้องตัดออกก่อนหาแพทเทิร์น
-const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
 async function tdGet(k, m) {
   const now = Date.now(), c = cache[k], ms = m * 6e4, age = c ? now - c.at : Infinity;
   const ttl = k === '1h' && !isShut(now) ? 175e3 : 36e5, newBar = c && !isShut(now) && k !== '1w' && Math.floor(now / ms) > Math.floor(c.at / ms);

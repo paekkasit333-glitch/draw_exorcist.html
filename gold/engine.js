@@ -291,5 +291,12 @@
     if (o.both) { const t = side(o.alt, -o.dir); if (t.gap < s.gap) s = t; }
     return s.gap > o.atr ? null : { ...s, stage: s.gap <= 0 ? 'touch' : 'near' };
   }
-  root.GoldEngine = { proximity, detect, zigzag, avgRange };
+
+  /* ---- ส่วนที่หน้าเว็บกับบอตใช้ร่วมกัน ---- */
+  // ตลาดทองปิด ศุกร์ 22:00 ถึง อาทิตย์ 22:00 UTC
+  const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
+  // ช่วงปิด Twelve Data เติมแท่งราคานิ่งมาให้ ต้องตัดออกก่อนหาแพทเทิร์น
+  const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
+  const stName = o => o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
+  root.GoldEngine = { stName, isShut, realBar, proximity, detect, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

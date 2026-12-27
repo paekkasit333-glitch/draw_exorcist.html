@@ -56,6 +56,9 @@
   }
   // แบบ close นับเฉพาะเมื่อทิศและแพทเทิร์นมีตั้งแต่แท่งก่อนที่จะปิดทะลุ และทิศยังเหมือนเดิม
   const before = S => S.map((s, i) => { const q = S[i - 1], ok = s && q && s.dir === q.dir && q.pat; return { dir: s?.dir || 0, pat: ok ? q.pat : null }; });
+  // volume ของแท่ง i เป็นกี่เท่าของค่าเฉลี่ย 20 แท่งก่อนหน้า (null = ข้อมูลไม่พอ) มากกว่า 1 จึงนับว่ามี volume
+  function surge(v, i) { const w = v.slice(Math.max(0, i - 20), i).filter(x => x != null); return v[i] == null || w.length < 10 ? null : v[i] * w.length / w.reduce((a, b) => a + b, 0); }
+  const withVol = (U, v) => U.map((s, i) => s.pat && !(surge(v, i) > 1) ? { dir: s.dir, pat: null } : s);
   function order(dir, level, step, entry) {
     const stop = level - dir * SL * step, risk = dir * (entry - stop);
     return risk > 0.05 * step ? { dir, level, stop, entry, risk, target: entry + dir * RR * risk } : null;
@@ -85,5 +88,5 @@
   // แพ้ชนะทีละไม้: จำนวนชนะ แพ้ ผลรวมเป็น R และแพ้ติดกันมากสุด
   function tally(T) { let win = 0, sum = 0, run = 0, streak = 0; for (const t of T) { sum += t.r; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); } return { win, lose: T.length - win, sum, streak }; }
   const grade = a => a.n < 20 ? 'few' : a.r <= 0 ? 'fail' : a.r - 1.64 * a.se > 0 ? 'pass' : 'weak';
-  root.GoldCombo = { MIN, WAIT, match, broke, born, state, retests, closes, locks, before, order, sim, stat, tally, grade };
+  root.GoldCombo = { MIN, WAIT, match, broke, born, state, retests, closes, locks, before, surge, withVol, order, sim, stat, tally, grade };
 })(typeof window === 'undefined' ? globalThis : window);

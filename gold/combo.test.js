@@ -18,6 +18,8 @@ const st = (dir, pat) => ({ dir, pat }); A.deepEqual(E.before([null, st(1, 'flag
   const D = mk([350, 170, 110, 165, 185].map(c => [c, c + 1, c - 1, c])); q = E.locks(D, D.map(() => up), 100, 80); A.equal(q.hit[4][1], undefined); A.equal(q.lock.level, 260);      // ล็อก 420 ราคาลงมา 110 แนวเลื่อนมาเป็น 260
   q = E.locks(C, [up, up, up, st(1, null), up, up, up], 100, 80); A.equal(q.hit[4][1], undefined); A.equal(q.lock.level, 260); }      // แพทเทิร์นหาย ล็อกใหม่
 A.deepEqual(E.born([null, { dir: 1, pat: 'flag', hit: null }, { dir: 1, pat: 'flag', hit: 'asc' }]), [null, st(1, null), st(1, 'asc')]); A.equal(E.broke([{ status: 'forming' }]), null);
+{ const v = [...Array(20).fill(10), 15, 5, null]; A.equal(E.surge(v, 20), 1.5); A(E.surge(v, 21) < 1); A.equal(E.surge(v, 22), null); A.equal(E.surge(v, 5), null);
+  A.deepEqual(E.withVol(v.map(() => st(1, 'flag')), v).slice(20).map(s => s.pat), ['flag', null, null]); }
 A.deepEqual(E.tally([{ r: 3 }, { r: -1 }, { r: -1 }, { r: 2 }, { r: -1 }]), { win: 2, lose: 3, sum: 2, streak: 2 }); console.log('ok   ปิดทะลุแนวหลัก และนับแพ้ชนะ');
 const walk = n => { let p = 3600; return Array.from({ length: n }, (_, i) => { const o = p; let h = p, l = p; for (let j = 0; j < 40; j++) { p += (r() - .5) * 2; h = Math.max(h, p); l = Math.min(l, p); } return bar(o, h, l, p, i); }); };
 const all = []; for (let k = 0; k < 8; k++) {

@@ -48,6 +48,9 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #rpf,.rw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}:is(#rp,#rpc) :is(button,select,input[type=datetime-local]){min-height:44px;font:inherit;border:1px solid var(--pink);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 :is(#rp,#rpc) button.p{background:var(--pink);color:#fff;font-weight:500;padding:0 16px}#rpt{font-weight:700}#rpm{margin-top:4px;font-size:14px;line-height:1.4;min-height:1.4em}#rp label{display:inline-flex;gap:6px;align-items:center;min-height:40px}#rp input[type=checkbox]{width:20px;height:20px;accent-color:var(--pink);margin:0}
 #rpc select{flex:1 1 96px;max-width:190px;padding:0 4px}
+#sr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+#sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
+#sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
 #ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin-bottom:12px}
 #ms button{text-align:left;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:10px 14px;line-height:1.45;font-size:15px}#ms button.near{background:#ffd3d9;color:#3d0510;border-color:#ffd3d9}#ms b{font-size:16px}#ms small{display:block;font-size:14px;color:var(--soft)}#ms .near small{color:inherit}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar label input{width:20px;height:20px;accent-color:var(--pink);margin:0}
@@ -104,6 +107,10 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
 <div id="ms" hidden></div>
+<form id="sr" hidden><b id="srh"></b>
+  <label>แนวตั้งต้น<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label><label>ระยะห่าง<input id="srs" inputmode="decimal" autocomplete="off" placeholder="เช่น 50"></label>
+  <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
+  <p id="srm" role="status"></p></form>
 <div class="main">
   <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span>
@@ -253,7 +260,7 @@ function tick(p) {
   if (now < nextPaint) return; nextPaint = now + 250; paint(p);
 }
 function paint(p) {
-  $('price').textContent = '$' + fmt(p); liveUI();
+  $('price').textContent = '$' + fmt(p); liveUI(); srText();
   if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
   document.querySelectorAll('#near li button').forEach(b => { const o = data[b.dataset.tf].found.find(x => x.id === b.dataset.id); if (o?.px) b.lastElementChild.textContent = nearText(o); });
   const o = data[tf].view.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
@@ -332,9 +339,32 @@ function render() {
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
     return `<article class="card ${f.some(x => x.o.status !== 'done' && !x.o.held) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join(''));
-  msUI(); if (data[tf]) sig = signature();
+  msUI(); srUI(); if (data[tf]) sig = signature();
   side(); draw();
 }
+/* ---- แนวรับแนวต้านที่กำหนดเอง แยกค่าแต่ละกรอบ ---- */
+const SRTF = ['4h', '1d', '1w'], SR = store.get('gold-sr', {}); let srFor = '';
+const srNow = () => { const s = SRTF.includes(tf) && SR[tf]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, data['1h'].C.at(-1).c), ...s } : null; };
+function srText() {
+  const g = srNow(); if (g) $('srm').textContent = `ต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}`;
+}
+function srUI() {
+  $('sr').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[tf];
+  $('srx').hidden = $('srcl').hidden = !s; if (s) $('src3').checked = s.center !== false;
+  if (srFor !== tf) {                                            // เติมช่องเฉพาะตอนเปลี่ยนกรอบ ไม่ทับที่กำลังพิมพ์
+    srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${TF.find(t => t[0] === tf)[1]}`; $('srb').value = s?.base ?? ''; $('srs').value = s?.step ?? '';
+    $('srm').textContent = s ? '' : 'กรอกราคาแนวหนึ่งเส้นกับระยะห่าง ระบบจะวางต้าน 3 รับ 3 รอบราคาปัจจุบัน';
+  }
+  srText();
+}
+$('sr').onsubmit = e => {
+  e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), base = num('srb'), step = num('srs'), p = data['1h'].C.at(-1).c;
+  if (!(base > 0)) { $('srm').textContent = 'กรอกราคาแนวตั้งต้นเป็นตัวเลข เช่น 3600'; return; }
+  if (!(step >= .1 && step < p)) { $('srm').textContent = 'กรอกระยะห่างเป็นตัวเลขตั้งแต่ 0.1 ขึ้นไป เช่น 50'; return; }
+  SR[tf] = { base, step, center: SR[tf]?.center }; store.set('gold-sr', SR); document.activeElement?.blur(); if (view.b < data[tf].C.length - 1) fitView(); srUI(); draw();
+};
+$('srx').onclick = () => { delete SR[tf]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
+$('src3').onchange = () => { SR[tf].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 function msUI() {
   const ok = data['1d']?.ms; $('ms').hidden = !ok; $('msl').hidden = !MSTF.includes(tf); if (!ok) return;
   put($('ms'), MSTF.map(k => {
@@ -497,6 +527,7 @@ function draw() {
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
+  const G6 = srNow(), mid = G6 && G6.center !== false && atEnd; if (mid) { const c = data['1h'].C.at(-1).c; lo = c - G6.step * 3.15; hi = c + G6.step * 3.15; }
   const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R };
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
@@ -514,7 +545,7 @@ function draw() {
   const every = Math.ceil(100 / sx);
   for (let i = Math.ceil(view.a); i <= view.b; i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40)
     cx.fillText(tf === '1d' || tf === '1w' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
-  cx.save(); cx.beginPath(); cx.rect(0, 0, W - R, H - B); cx.clip();
+  cx.save(); cx.beginPath(); cx.rect(0, mid ? T - 4 : 0, W - R, H - B - (mid ? T - 4 : 0)); cx.clip();
   if (o) { cx.fillStyle = o.held ? '#69738f26' : '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? (o.held ? o.end : Math.max(o.end, C.length - 1))) - X(o.start) + sx, H - T - B); }
   const bw = Math.max(1, Math.min(14, sx * .66));
   for (let i = Math.max(0, Math.floor(view.a)); i <= view.b; i++) {
@@ -544,6 +575,12 @@ function draw() {
     if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill(); }
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
+  if (G6) for (const [a, name, col] of [[G6.res, 'ต้าน', '#c81e35'], [G6.sup, 'รับ', '#1f4fd8']]) a.forEach((v, j) => {
+    const y = Y(v); if (y < T - 4 || y > H - B) return;
+    cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke();
+    const t = `${name} ${j + 1}  ${fmt(v)}`; cx.font = '500 12px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 12, ty = Math.max(T + 5, Math.min(H - B - 9, y));
+    cx.fillStyle = col; cx.fillRect(4, ty - 9, w, 18); cx.fillStyle = '#fff'; cx.fillText(t, 10, ty);
+  });
   if (hover != null && C[hover]) { cx.strokeStyle = '#0b1a45'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); cx.stroke(); }
   cx.restore(); cx.textAlign = 'left';
   for (const l of lab) {

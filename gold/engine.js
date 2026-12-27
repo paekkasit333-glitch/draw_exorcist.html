@@ -349,6 +349,13 @@
     return out;
   }
 
+  /* แนวรับแนวต้านระยะเท่ากันจากราคาตั้งต้น คืนต้าน 3 เส้นเหนือราคา และรับ 3 เส้นใต้ราคา (ใกล้ไปไกล)
+     ราคาข้ามแนวไหน แนวนั้นสลับหน้าที่เอง ราคาเท่ากับแนวพอดีนับเป็นรับ */
+  function grid(base, step, price) {
+    const n = Math.floor((price - base) / step + 1e-9), at = k => Math.round((base + k * step) * 1e4) / 1e4;
+    return { res: [1, 2, 3].map(k => at(n + k)), sup: [0, 1, 2].map(k => at(n - k)).filter(v => v > 0) };
+  }
+
   /* ---- ส่วนที่หน้าเว็บกับบอตใช้ร่วมกัน ---- */
   // ตลาดทองปิด ศุกร์ 22:00 ถึง อาทิตย์ 22:00 UTC
   const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
@@ -357,5 +364,5 @@
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const stName = o => o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
-  root.GoldEngine = { structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };
+  root.GoldEngine = { grid, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

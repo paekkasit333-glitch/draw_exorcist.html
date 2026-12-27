@@ -47,6 +47,11 @@ for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, t
   const ok = !now.length && h?.held && ['stop', 'target', 'open', 'void'].includes(h.result) && s.start === h.start - 5 && s.when === h.when && s.result === h.result && E.hold(h, C, 200) === null;
   seed = 9; const D = make([...cases.dt[0], [60, 76], [64, 76]]), d = detect(D).find(o => o.id === 'dt'), r = d && E.hold(d, D).result;
   if (!ok || r !== 'target') fail++; console.log(ok && r === 'target' ? 'ok  ' : 'FAIL', 'ค้างรูปล่าสุด', now.length, h?.id, h?.result, r); }
+// โครงสร้างตลาด: ขึ้นเป็นขั้น แล้วหลุดสวิงล่าสุดลงมา
+{ const E = globalThis.GoldEngine; seed = 5; const C = make([[0, 100], [20, 130], [30, 115], [50, 150], [60, 135], [80, 170], [90, 155], [100, 166], [120, 125], [130, 140], [150, 110]]), m = E.structure(C), s = m.events.map(e => e.type + e.dir).join(' ');
+  let same = true; for (let i = 60; i < C.length; i += 7) { const q = E.structure(C.slice(0, i)).events; same &&= JSON.stringify(q) === JSON.stringify(m.events.filter(e => e.i < i)); }
+  const first = m.events.find(e => e.type === 'CHoCH'), al = E.msAlerts(E.structure(C.slice(0, first.i + 1)), C[first.i].c), nr = E.msAlerts({ ...m, events: [], hi: { p: 100, tm: 1 }, lo: null, atr: 4, trend: -1 }, 98.5);
+  const ok = /^BOS1 BOS1 CHoCH-1 BOS-1$/.test(s) && same && m.trend === -1 && al.some(a => a.stage === 'hit' && a.type === 'CHoCH') && nr[0]?.st === 'ใกล้เกิด CHoCH ขึ้น'; if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'โครงสร้างตลาด', s, m.swings.map(x => x.label).join(' '), same); }
 // ราคาสุ่มล้วน: ดูว่าเจอเกินจริงแค่ไหน
 seed = 42; let hits = 0; const by = {}; const R = 400;
 for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 300; i++) { const o = p; let h = o, l = o; for (let k = 0; k < 8; k++) { p += (rnd() + rnd() + rnd() - 1.5) * 2; h = Math.max(h, p); l = Math.min(l, p); } C.push({ t: i, o, h, l, c: p }); }

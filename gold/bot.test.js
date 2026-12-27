@@ -31,6 +31,10 @@ const { main } = require('./bot.js'), run = async t => { calls = []; const n = t
   fail = 401; await assert.rejects(run(T0 + 92 * 6e4), /คีย์/); fail = null; console.log('ok   คีย์ผิดแจ้งชัด');
   lost = true; r = await run(T0 + 107 * 6e4); assert(r.sent.length === 1 && r.sent[0].disable_notification); console.log('ok   ข้อความสถานะถูกลบ สร้างใหม่');
   r = await run(Date.UTC(2026, 11, 26, 12)); assert(r.td === 0 && /ตลาดปิด/.test(r.edit[0].text)); console.log('ok   วันหยุดไม่ใช้โควตา');
+  { const seq = [[0, 100], [20, 130], [30, 115], [50, 150], [60, 135], [80, 170], [90, 156], [98, 164]], zz = []; for (let s = 0; s < seq.length - 1; s++) for (let i = seq[s][0]; i < seq[s + 1][0]; i++) zz.push(seq[s][1] + (seq[s + 1][1] - seq[s][1]) * (i + 1 - seq[s][0]) / (seq[s + 1][0] - seq[s][0]));
+    const T = Date.UTC(2026, 11, 22), put = (ps, now) => { const st = JSON.parse(fs.readFileSync(process.env.STATE_FILE)); st.cache['4h'] = { at: now, C: ps.map((c, i) => ({ t: now - (ps.length - i) * 4 * H, o: i ? ps[i - 1] : c, c, h: Math.max(c, i ? ps[i - 1] : c) + .3, l: Math.min(c, i ? ps[i - 1] : c) - .3 })) }; fs.writeFileSync(process.env.STATE_FILE, JSON.stringify(st)); };
+    put(zz, T); await run(T + 1000); put([...zz, 158, 150], T + 8 * H); r = await run(T + 8 * H + 1000); const m = r.sent.filter(s => /โครงสร้างตลาด/.test(s.text)); assert(m.some(s => /CHoCH ลง/.test(s.text) && /^เกิดแล้ว/.test(s.text)), JSON.stringify(r.sent)); console.log('ok   โครงสร้างตลาด\n' + m[0].text);
+    r = await run(T + 8 * H + 9e5); assert(!r.sent.some(s => /CHoCH/.test(s.text)) && /4H: ขาลง/.test(r.edit[0].text)); console.log('ok   ไม่เตือนโครงสร้างซ้ำ'); }
   delete process.env.TELEGRAM_CHAT_ID; delete require.cache[require.resolve('./bot.js')]; calls = [];
   await assert.rejects(require('./bot.js').main(), /ส่ง Chat ID/); assert(calls[1].chat_id === 77); console.log('ok   บอก Chat ID ทาง Telegram'); console.log('ผ่านทั้งหมด');
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

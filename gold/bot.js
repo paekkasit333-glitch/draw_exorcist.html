@@ -4,7 +4,7 @@
    ตัวแปร: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TWELVEDATA_KEY (ไม่ใส่จะใช้ราคา PAXG) */
 'use strict';
 const fs = require('fs'); require('./engine.js');
-const { detect, proximity, stName, isShut, realBar } = globalThis.GoldEngine;
+const { detect, proximity, structure, msAlerts, msName, stName, isShut, realBar } = globalThis.GoldEngine;
 const { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT, TWELVEDATA_KEY: KEY } = process.env;
 const TG = process.env.TELEGRAM_API || 'https://api.telegram.org', FILE = process.env.STATE_FILE || 'state/gold.json';
 const TF = [['1h', '1H', 60, '1h'], ['4h', '4H', 240, '4h'], ['1d', 'D', 1440, '1day'], ['1w', 'W', 10080, '1week']];
@@ -45,7 +45,8 @@ function scan(st, now) {
   for (const [k, n, m] of TF) for (const o of detect(st.cache[k].C.filter(c => c.t + m * 6e4 <= now))) {
     if (o.status === 'done') continue; o.px = proximity(o, price); out.push({ k, n, m, o });
   }
-  return { price, out };
+  const ms = [['4h', '4H', 240], ['1d', 'D', 1440]].map(([k, n, m]) => { const s = structure(st.cache[k].C.filter(c => c.t + m * 6e4 <= now)); return { k, n, s, al: msAlerts(s, price) }; });
+  return { price, out, ms };
 }
 function detail({ n, o }, price) {
   const L = [`<b>${NAME[o.id]}</b> กรอบ ${n}`, `${stName(o)}`];
@@ -54,11 +55,12 @@ function detail({ n, o }, price) {
   if (!o.px || o.px.dir === o.dir) L.push(`เป้าหมายตามรูป ${fmt(o.target)}`, `จุดหยุดขาดทุน ${fmt(o.stop)}`);
   return [...L, `ราคาตอนนี้ ${fmt(price)}`, `ความชัดเจนของรูป ${o.score}%`].join('\n');
 }
-function summary({ price, out }, st, now, err) {
+function summary({ price, out, ms }, st, now, err) {
   const row = x => `• ${NAME[x.o.id]} ${x.n}: ${stName(x.o)}${x.o.px || x.o.status === 'forming' ? ` (เส้น ${fmt((x.o.px || x.o).level)})` : ''}`;
   const part = (t, a) => a.length ? `\n<b>${t}</b>\n${a.map(row).join('\n')}\n` : '';
   const near = out.filter(x => x.o.px), hit = out.filter(x => x.o.status === 'confirmed'), form = out.filter(x => !x.o.px && x.o.status === 'forming');
   return `<b>ทอง ${st.src} ${fmt(price)}</b>\nตรวจล่าสุด ${clock(now)} น.\n${KEY && isShut(now) ? 'ตลาดปิดช่วงสุดสัปดาห์\n' : ''}${err ? `${err} ใช้ข้อมูลรอบก่อน\n` : ''}`
+    + `\n<b>โครงสร้างตลาด</b>\n${ms.map(({ n, s, al }) => { const e = s.events.at(-1), nr = al.find(a => a.stage === 'near'); return `• ${n}: ${s.trend > 0 ? 'ขาขึ้น' : s.trend < 0 ? 'ขาลง' : 'ยังไม่ชัด'}${e ? ` (ล่าสุด ${msName(e.type, e.dir)} ${fmt(e.level)})` : ''}${nr ? `\n   ${nr.st} ที่ ${fmt(nr.level)}` : ''}`; }).join('\n')}\n`
     + (part('ใกล้เกิด', near) + part('เกิดแล้ว', hit) + part('กำลังก่อตัว ยังไกลเส้น', form) || '\nยังไม่พบแพทเทิร์นใน 1H 4H D W\n') + '\nใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน';
 }
 
@@ -79,6 +81,12 @@ async function main(now = Date.now()) {
     if (fresh && st.started) await tg('sendMessage', { chat_id: CHAT, parse_mode: 'HTML', text: (stage === 'near' ? 'เตือนล่วงหน้า ใกล้เกิด\n' : 'เกิดแล้ว\n') + detail(x, res.price) });
     st.seen[key] = now; save();
   }
+  for (const { k, n, al } of res.ms) for (const a of al) {
+    const key = [k, 'ms', a.key].join('|');
+    if (!st.seen[key] && st.started) await tg('sendMessage', { chat_id: CHAT, parse_mode: 'HTML', text: `${a.stage === 'near' ? 'เตือนล่วงหน้า' : 'เกิดแล้ว'}\n<b>โครงสร้างตลาด</b> กรอบ ${n}\n${a.st}\nแนว ${fmt(a.level)}\nราคาตอนนี้ ${fmt(res.price)}` });
+    st.seen[key] = now; save();
+  }
+  for (const key in st.seen) if (now - st.seen[key] > 120 * 864e5) delete st.seen[key];
   const text = summary(res, st, now, err);
   let edited = false;
   if (st.msg) try { await tg('editMessageText', { chat_id: CHAT, message_id: st.msg, parse_mode: 'HTML', text }); edited = true; }

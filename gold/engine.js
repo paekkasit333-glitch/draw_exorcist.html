@@ -310,6 +310,45 @@
     return h;
   }
 
+  /* ---- โครงสร้างตลาด ----
+     สวิงนับเมื่อราคากลับตัวเกิน 2 ATR ใช้ข้อมูลถึงแท่งนั้นเท่านั้น จึงไม่ย้อนมาแก้เหตุการณ์เดิม
+     BOS = ปิดทะลุสวิงตามแนวโน้ม, CHoCH = ปิดทะลุสวิงล่าสุดฝั่งตรงข้าม แนวโน้มเปลี่ยน */
+  function structure(C, mult = 2) {
+    const n = C.length, swings = [], events = [], prev = { 1: null, '-1': null }, tr = [];
+    let trend = 0, hi = null, lo = null, d = 0, H = 0, L = 0, sum = 0, atr = 0;
+    const pivot = (i, t) => {
+      const p = t > 0 ? C[i].h : C[i].l, q = prev[t], s = { i, p, t, tm: C[i].t, label: !q ? '' : t > 0 ? (p > q.p ? 'HH' : 'LH') : (p < q.p ? 'LL' : 'HL') };
+      prev[t] = s; swings.push(s);
+      if (t > 0) hi = trend > 0 && hi && hi.p > p ? hi : s; else lo = trend < 0 && lo && lo.p < p ? lo : s;
+    };
+    for (let i = 0; i < n; i++) {
+      const c = C[i], pc = i ? C[i - 1].c : c.o; tr.push(Math.max(c.h, pc) - Math.min(c.l, pc)); sum += tr[i] - (i >= 50 ? tr[i - 50] : 0); atr = sum / Math.min(i + 1, 50);
+      if (d >= 0 && c.h > C[H].h) H = i; if (d <= 0 && c.l < C[L].l) L = i;
+      if (i >= 14) {
+        if (d >= 0 && H < i && C[H].h - c.l >= mult * atr) { pivot(H, 1); d = -1; L = i; }
+        else if (d <= 0 && L < i && c.h - C[L].l >= mult * atr) { pivot(L, -1); d = 1; H = i; }
+      }
+      for (const dir of [1, -1]) {
+        const s = dir > 0 ? hi : lo; if (!s || s.i >= i || dir * (c.c - s.p) <= 0) continue;
+        events.push({ i, tm: c.t, dir, type: trend === -dir ? 'CHoCH' : 'BOS', level: s.p, from: s.i }); 
+        if (trend === -dir) { if (dir > 0) lo = prev[-1]; else hi = prev[1]; }      // แนวโน้มเปลี่ยน ฝั่งตรงข้ามใช้สวิงล่าสุด
+        trend = dir; if (dir > 0) hi = null; else lo = null;
+      }
+    }
+    return { trend, swings, events, hi, lo, atr, n };
+  }
+  const msName = (type, dir) => `${type} ${dir > 0 ? 'ขึ้น' : 'ลง'}`;
+  // เรื่องที่ควรเตือน: เกิดใน 3 แท่งล่าสุด หรือราคาห่างสวิงไม่เกินครึ่ง ATR
+  function msAlerts(m, price) {
+    const out = m.events.filter(e => e.i >= m.n - 3).map(e => ({ stage: 'hit', dir: e.dir, type: e.type, level: e.level, key: `${e.type}${e.dir}|${e.tm}`,
+      st: `${msName(e.type, e.dir)} ${e.type === 'BOS' ? 'ไปต่อตามแนวโน้ม' : `โครงสร้างเปลี่ยนเป็นขา${e.dir > 0 ? 'ขึ้น' : 'ลง'}`}` }));
+    for (const [s, dir] of [[m.hi, 1], [m.lo, -1]]) {
+      const gap = s && dir * (s.p - price); if (!s || gap > 0.5 * m.atr) continue;
+      const type = m.trend === -dir ? 'CHoCH' : 'BOS'; out.push({ stage: 'near', dir, type, level: s.p, key: `near${dir}|${s.tm}`, st: gap > 0 ? `ใกล้เกิด ${msName(type, dir)}` : `แตะแนว ${msName(type, dir)} แล้ว รอแท่งปิด` });
+    }
+    return out;
+  }
+
   /* ---- ส่วนที่หน้าเว็บกับบอตใช้ร่วมกัน ---- */
   // ตลาดทองปิด ศุกร์ 22:00 ถึง อาทิตย์ 22:00 UTC
   const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
@@ -318,5 +357,5 @@
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const stName = o => o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
-  root.GoldEngine = { last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };
+  root.GoldEngine = { structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

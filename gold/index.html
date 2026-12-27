@@ -52,7 +52,7 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 #sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
 #sre{color:var(--gold);min-height:44px;display:inline-flex;align-items:center}
-#enw{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin-top:12px}#enw button{min-height:44px;font:inherit;border-radius:8px;border:1px solid var(--gold);background:none;color:var(--gold)}#enw [aria-pressed=true]{background:var(--gold);color:var(--pink)}#ena button{min-height:44px;font:inherit;border:1px solid #b4bbce;background:#fff;color:var(--pink);border-radius:8px;padding:0 14px}.enb .w{color:#08614a;font-weight:700}.enb .l{color:#a5142b;font-weight:700}.enb .tw{overflow-x:auto}.enb .big{font-size:20px;font-weight:700}
+#enw{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin-top:12px}#enw button{min-height:44px;font:inherit;border-radius:8px;border:1px solid var(--gold);background:none;color:var(--gold)}#enw button{padding:6px 4px;line-height:1.3}#enw small{display:block;font-size:13px}#enw [aria-pressed=true]{background:var(--gold);color:var(--pink)}#ena button{min-height:44px;font:inherit;border:1px solid #b4bbce;background:#fff;color:var(--pink);border-radius:8px;padding:0 14px}.enb .w{color:#08614a;font-weight:700}.enb .l{color:#a5142b;font-weight:700}.enb .tw{overflow-x:auto}.enb .big{font-size:20px;font-weight:700}
 #enf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}#enf label{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center}#enf :is(input,button){min-height:44px;font:inherit;border-radius:8px;padding:0 12px}#enf input{border:1px solid var(--soft);background:#fff;color:var(--pink);color-scheme:light}#enf button{border:1px solid var(--gold);background:none;color:var(--gold)}#enf [aria-pressed=true]{background:var(--gold);color:var(--pink)}
 .enb{background:var(--paper);color:var(--pink);border-radius:14px;padding:16px;line-height:1.5}.enb h3{font-size:18px;margin:18px 0 6px}.enb .v{border-radius:10px;padding:10px 14px;background:#ffe9b8;color:#4a2c00}.enb .v.pass{background:#cdeedd;color:#063f2b}.enb .v:is(.fail,.none){background:#ffd3d9;color:#5b0716}.enb p+p{margin-top:6px}.enb .mut{color:var(--pmute);font-size:14px}
 .enb{margin-top:12px}.enb h3:first-child{margin-top:0}.stp{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.stp li{padding:4px 0 4px 34px;position:relative}.stp li::before{content:'รอ';position:absolute;left:0;top:7px;width:26px;height:20px;line-height:20px;text-align:center;font-size:12px;border-radius:5px;background:#cfd5e4}.stp li.y::before{content:'✓';background:var(--up);color:#fff}.stp b{display:block}.stp button{min-height:44px;font:inherit;border:1px solid #b4bbce;background:#fff;color:var(--pink);border-radius:8px;padding:0 12px;margin-left:6px}
@@ -126,7 +126,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
 <section id="en" hidden><h2 class="t" id="enh"></h2><p class="sub">ทิศจากโครงสร้างตลาด แพทเทิร์นทางเดียวกัน และจังหวะเข้าจากแนวของคุณ</p>
-  <div id="enw" role="group" aria-label="จังหวะเข้า"><button type="button" data-way="close">ปิดเลยแนวหลัก</button><button type="button" data-way="retest">ทะลุแล้วรีเทส</button></div>
+  <div id="enw" role="group" aria-label="จังหวะเข้า"><button type="button" data-way="retest">ทะลุแล้วรีเทส<small>แนะนำ ใช้กับ 4H</small></button><button type="button" data-way="close">ปิดเลยแนวหลัก<small>ไม่รอราคาย้อนกลับ</small></button></div>
   <div id="enp" class="enb" aria-live="polite"></div>
   <form id="enf"><label>ทดสอบย้อนหลังตั้งแต่<input type="date" id="end" min="1970-01-01" required></label><button>คำนวณ</button><button type="button" data-from="2026-03-01">ตั้งแต่ มี.ค. 2569</button></form>
   <div id="eno" class="enb"></div>
@@ -398,7 +398,7 @@ $('sr').onsubmit = e => {
 $('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 /* ---- สัญญาณรวม 3 วิธี และผลย้อนหลัง ---- */
-const EN = { from: store.get('gold-from', '2026-03-01'), H: {}, A: {}, way: store.get('gold-way', 'close'), all: false };      // way = จังหวะเข้า, all = เปิดตารางเทียบทุกกรอบ
+const EN = { from: store.get('gold-from', '2026-03-01'), H: {}, A: {}, way: store.get('gold-way2', 'retest'), all: false };      // way = จังหวะเข้า, all = เปิดตารางเทียบทุกกรอบ
 const LONG = { '1h': '2025-06-01', '4h': '2024-01-01', '1d': '2018-01-01', '1w': '2000-01-01' };      // ช่วงยาวไว้เทียบ เพราะกรอบใหญ่มีสัญญาณน้อย
 function enBars(k) {                                              // แท่งที่ปิดแล้วทั้งหมดที่ใช้ทดสอบ
   const m = TF.find(t => t[0] === k)[2] * 6e4, from = Math.min(Date.parse(EN.from) - (k === '1w' ? 410 : 620) * m, Date.parse(LONG[k])), now = RP ? RP.T : Date.now(), D = data[k].C.filter(c => c.t + m <= now);
@@ -518,7 +518,7 @@ function enAll() {
   }).join('')}</tbody></table>`);
 }
 $('ena').onclick = e => { if (e.target.closest('[data-all]')) { EN.all = true; enUI(); } };
-$('enw').onclick = e => { const w = e.target.closest('[data-way]')?.dataset.way; if (!w || w === EN.way) return; EN.way = w; store.set('gold-way', w); enUI(); sig = signature(); draw(); };
+$('enw').onclick = e => { const w = e.target.closest('[data-way]')?.dataset.way; if (!w || w === EN.way) return; EN.way = w; store.set('gold-way2', w); enUI(); sig = signature(); draw(); };
 $('enp').onclick = e => { const b = e.target.closest('[data-pat]'); if (!b) return; sel = b.dataset.pat; hover = null; fitView(); render(); document.querySelector('.main').scrollIntoView({ block: 'start' }); };
 const enGo = v => { if (!Number.isFinite(Date.parse(v))) return; EN.from = v; store.set('gold-from', v); for (const k in EN.H) if (EN.H[k].err) delete EN.H[k]; $('end').blur(); enUI(); };
 $('enf').onsubmit = e => { e.preventDefault(); enGo($('end').value); };

@@ -1,0 +1,18 @@
+// รัน: node gold/combo.test.js
+require('./engine.js'); require('./combo.js'); const A = require('assert'), E = globalThis.GoldCombo;
+let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, bar = (o, h, l, c, i) => ({ t: i * 36e5, o, h, l, c }), mk = x => x.map((v, i) => bar(...v, i));
+// แนวรองห่าง 20 (แนวหลักห่าง 80) เส้นที่ 100, 120, 140
+let R = E.retests(mk([[110, 111, 109, 110], [110, 126, 109, 125], [125, 128, 119, 124], [124, 125, 118, 119]]), 100, 80);
+A.deepEqual(R.hit, [{}, {}, { 1: 120 }, {}]); A.equal(R.open[1].length, 0);                         // แท่ง 2 แตะแล้วยืน แท่ง 3 ปิดหลุด แนวเลิกใช้
+R = E.retests(mk([[110, 111, 109, 110], [110, 126, 109, 125]]), 100, 80); A.deepEqual(R.open[1], [{ level: 120, left: 10 }]);
+R = E.retests(mk([[110, 111, 109, 110], [110, 111, 97, 98], [98, 101, 95, 96]]), 100, 80); A.equal(R.hit[2][-1], 100);
+R = E.retests(mk([[110, 111, 109, 110], [110, 126, 109, 125], ...Array(11).fill([125, 128, 122, 125]), [125, 126, 119, 124]]), 100, 80); A.deepEqual(R.hit[13], {});   // เกิน 10 แท่ง
+const C0 = mk([[110, 111, 109, 110], [110, 126, 109, 125], [125, 128, 119, 124], [124, 126, 122, 125], [125, 260, 124, 255]]), sim = (st, any) => E.sim(C0, C0.map(() => st), E.retests(C0, 100, 80).hit, 1, 80, any);
+let t = sim({ dir: 1, pat: 'flag' })[0]; A(t.i === 3 && t.entry === 124 && t.stop === 80 && t.target === 256 && t.why === 'target' && Math.abs(t.r - (132 - 124 * .00012) / 44) < 1e-9);
+A.equal(sim({ dir: 1, pat: null }).length, 0); A.equal(sim({ dir: -1, pat: 'flag' }).length, 0); A.equal(sim({ dir: 0, pat: null }, true).length, 1); console.log('ok   ทะลุ รีเทส และกติกาเข้าออก');
+const walk = n => { let p = 3600; return Array.from({ length: n }, (_, i) => { const o = p; let h = p, l = p; for (let j = 0; j < 40; j++) { p += (r() - .5) * 2; h = Math.max(h, p); l = Math.min(l, p); } return bar(o, h, l, p, i); }); };
+const all = []; for (let k = 0; k < 8; k++) {
+  const C = walk(900), f = D => E.sim(D, D.map((_, i) => i < 59 ? null : E.state(D, i)), E.retests(D, 3600, 25).hit, 60, 25), T = f(C); all.push(...T);
+  if (!k) { A.deepEqual(f(C.slice(0, 600)), T.filter(x => x.j < 600)); console.log('ok   ไม่เห็นอนาคต'); }
+}
+const q = E.stat(all); console.log('     ราคาสุ่ม', q.n, 'ไม้', q.r.toFixed(3) + 'R ±' + q.se.toFixed(2)); A(q.n > 20 && Math.abs(q.r) < 2.5 * q.se + .05); console.log('ผ่านทั้งหมด');

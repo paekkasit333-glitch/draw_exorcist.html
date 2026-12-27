@@ -11,6 +11,7 @@
 :root{color-scheme:dark;--bg:#0a1a4a;--deep:#061237;--line:#2c4696;--ink:#f3f5fc;--soft:#b9c5ea;--gold:#ffd45e;
 --paper:#eceef4;--pink:#0b1a45;--pmute:#4e5878;--red:#c81e35;--blue:#1f4fd8;--up:#08714c}
 *{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:0}.tabs,.main{scroll-margin-top:165px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Anuphan,"Noto Sans Thai",Thonburi,"Leelawadee UI",sans-serif;font-variant-numeric:tabular-nums}
 h1,h2,h3,p,dl,dd{margin:0}button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -43,6 +44,13 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
 .key{display:inline-flex;gap:6px;align-items:center}.key i{width:22px;border-top:3px solid}
+#rp,#rpc{background:var(--gold);color:var(--pink);border-radius:12px;padding:8px 10px;margin-top:12px}#rpc{position:sticky;top:0;z-index:3}
+#rpf,.rw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}:is(#rp,#rpc) :is(button,select,input[type=datetime-local]){min-height:44px;font:inherit;border:1px solid var(--pink);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
+:is(#rp,#rpc) button.p{background:var(--pink);color:#fff;font-weight:500;padding:0 16px}#rpt{font-weight:700}#rpm{margin-top:4px;font-size:14px;line-height:1.4;min-height:1.4em}#rp label{display:inline-flex;gap:6px;align-items:center;min-height:40px}#rp input[type=checkbox]{width:20px;height:20px;accent-color:var(--pink);margin:0}
+#rpc select{flex:1 1 96px;max-width:190px;padding:0 4px}
+.fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}#rpx{margin-left:auto}
+#log ol{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow:auto;background:var(--paper);color:var(--pink);border-radius:12px}#log li button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:48px;text-align:left;border:0;border-bottom:1px solid #cfd5e4;background:none;padding:8px 12px;align-items:center}
+#log li b{font-weight:700}#log li span:last-child{text-align:right}#log .near{color:#8a3a06}#log .hit{color:#08614a}#log .hit.dn{color:#a5142b}#log .e{padding:14px 12px;color:var(--pmute)}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .zoom{margin-left:auto;display:flex;gap:6px}.zoom button{width:44px;height:44px;border:1px solid #b4bbce;border-radius:8px;background:#fff;font-size:20px;line-height:1}
 aside{background:#fff;padding:18px}
@@ -63,10 +71,6 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 .card div{padding:8px;display:grid;gap:6px;font-size:14px;color:var(--soft)}
 .card div button{min-height:44px;border:0;border-radius:8px;background:var(--gold);color:var(--pink);font-weight:500;padding:4px 8px;text-align:left;line-height:1.3}
 .card div button.done{background:#33467f;color:#fff}
-#bt table{width:100%;border-collapse:collapse;margin-top:14px;background:var(--paper);color:var(--pink);border-radius:12px;overflow:hidden;font-size:15px}
-#bt th,#bt td{padding:10px 12px;text-align:right;border-top:1px solid #cfd5e4}#bt th{border:0;background:var(--deep);color:var(--ink);font-weight:500}#bt :is(th,td):first-child{text-align:left}
-#bt .good{color:#08614a;font-weight:700}#bt .bad{color:#a5142b;font-weight:700}#bt p{max-width:75ch}#bt summary{min-height:44px;display:flex;align-items:center;cursor:pointer;text-decoration:underline;text-underline-offset:4px;margin-top:8px}
-@media(max-width:560px){#bt table{font-size:14px}#bt th,#bt td{padding:9px 7px}}
 .note{margin-top:30px;border-top:1px solid var(--line);padding-top:16px;color:var(--soft);font-size:15px;max-width:75ch}.note p+p{margin-top:8px}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}canvas{height:340px}}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -80,23 +84,31 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <div><div id="price">–</div><p class="sub"><span id="src"></span> <span id="live"></span></p></div>
 </header>
 <div id="err" role="alert" hidden><span></span><button id="retry">ลองโหลดใหม่</button></div>
-<div class="al"><button id="bell" aria-pressed="false">เปิดเสียงและแจ้งเตือน</button><span class="sub" id="bellnote">เตือนก่อนเมื่อราคาเข้าใกล้เส้น และเตือนอีกครั้งเมื่อเบรก</span></div>
+<div class="al"><button id="bell" aria-pressed="false">เปิดเสียงและแจ้งเตือน</button><button id="rpo" aria-pressed="false">เล่นย้อนหลัง</button><span class="sub" id="bellnote">เตือนก่อนเมื่อราคาเข้าใกล้เส้น และเตือนอีกครั้งเมื่อเบรก</span></div>
 <details id="kf"><summary id="ksum">ใช้ราคา XAU/USD จาก Twelve Data</summary>
 <form id="kform"><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง API key ที่นี่" aria-label="Twelve Data API key"><button>บันทึก</button><button type="button" id="kdel">ลบคีย์</button></form>
 <p id="kmsg" role="status">คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้ และส่งไปที่ Twelve Data เท่านั้น</p></details>
 <div id="near" hidden><h2>ใกล้เกิด เตรียมจับตา</h2><ul></ul></div>
+<div id="rp" hidden>
+  <form id="rpf"><label for="rpd">เริ่มเล่นจาก</label><input id="rpd" type="datetime-local" step="3600" required><button class="p">เริ่ม</button><button type="button" id="rpr">สุ่มวัน</button></form>
+  <div class="fl"><span>เตือนกรอบ</span><span id="rpa" class="fl"></span><label><input type="checkbox" id="rph" checked>หยุดเมื่อมีเตือน</label></div>
+  <div class="rw"><button type="button" id="rpe" hidden>เปลี่ยนวัน</button><button type="button" id="rpx">ออกจากโหมดย้อนหลัง</button></div>
+</div>
+<div id="rpc" hidden><div class="rw"><button type="button" id="rpb" aria-label="ถอยหนึ่งก้าว">◀</button><button type="button" id="rpp" class="p">เล่น</button><button type="button" id="rpn" aria-label="ไปหนึ่งก้าว">▶</button><span id="rpt"></span>
+    <select id="rpk" aria-label="ขยับทีละ"><option value="1">ทีละ 1H</option><option value="4">ทีละ 4H</option><option value="24">ทีละ 1 วัน</option></select>
+    <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
+  <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
 <div class="main">
   <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span>
-      <label><input type="checkbox" id="old" checked>รูปที่เกิดไปแล้ว (เส้นบาง)</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
+<section id="log" hidden><h2 class="t">บันทึกการเตือน</h2><p class="sub" id="logs"></p><ol id="logl"></ol></section>
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
-<section id="bt"></section>
 <div class="note">
   <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
@@ -105,7 +117,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 </div>
 <div id="toast" role="alert" hidden><span></span><button>รับทราบ</button></div>
 <script src="engine.js"></script>
-<script src="backtest-data.js"></script>
+<script src="replay.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -171,16 +183,17 @@ const SOURCES = [
   { name: 'PAXG/USD (Kraken)', note: 'PAXG ซึ่งเป็นโทเคนที่หนุนด้วยทองคำแท่ง 1 ออนซ์', get: (tf, m) => getJSON(`https://api.kraken.com/0/public/OHLC?pair=PAXGUSD&interval=${m}`).then(j => { if (j.error && j.error.length) throw Error(j.error[0]); const k = Object.keys(j.result).find(x => x !== 'last'); return rows(j.result[k].slice(-400).map(r => [r[0] * 1000, ...r.slice(1, 5)])); }) }];
 
 const WS = { sock: null, src: null, key: '', on: false, last: 0, wait: 2000, retry: 0, ban: 0 };
+let RP = null;                                                 // โหมดเล่นย้อนหลัง
 let data = {}, tf = '1h', sel = null, view = null, src = null, busy = false, hover = null, loadedAt = 0;
 async function load() {
-  if (busy) return; busy = true;
+  if (busy || RP) return; busy = true;
   let got = null; const was = src, usedKey = key; keyErr = '';
   const free = SOURCES.includes(src) ? [src, ...SOURCES.filter(x => x !== src)] : SOURCES;
   for (const s of key ? [TD, ...free] : free) {
     try { const all = await Promise.all(TF.map(([k, , m]) => s.get(k, m))); got = s.sync ? s.sync(all) : all; src = s; break; }
     catch (e) { if (s === TD) keyErr = e.code === 401 ? 'คีย์ไม่ถูกต้อง' : e.code === 429 ? 'ใช้โควตา Twelve Data ครบแล้ว' : 'ติดต่อ Twelve Data ไม่ได้'; console.warn(s.name, e.message); }
   }
-  busy = false; if (usedKey !== key) return load();
+  busy = false; if (RP) return; if (usedKey !== key) return load();
   keyUI();
   const err = $('err'); err.hidden = !!got;
   if (!got) {
@@ -193,7 +206,7 @@ async function load() {
   TF.forEach(([k, , m], i) => {
     const C = got[i], closed = C.filter(c => c.t + m * 6e4 <= Date.now());
     const found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
-    const mark = src.name + closed.at(-1).t, h = data[k]?.hist; data[k] = { C, found, closed, mark, hist: h?.mark === mark ? h : null };
+    data[k] = { C, found };
   });
   if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
   if (!data[tf].found.some(o => o.id === sel)) sel = data[tf].found[0]?.id ?? null;
@@ -205,7 +218,7 @@ async function load() {
 
 /* ---- ราคาสด ---- */
 function drop() { const s = WS.sock; WS.sock = null; WS.on = false; if (s) { s.onopen = s.onmessage = s.onclose = s.onerror = null; s.close(); } }
-const paused = () => src === TD && isShut(Date.now());
+const paused = () => !!RP || (src === TD && isShut(Date.now()));
 function stream() {
   if (WS.sock && (WS.src !== src || (src === TD && WS.key !== key) || paused())) { drop(); WS.wait = 2000; WS.retry = 0; WS.ban = 0; }
   if (WS.sock || !src?.ws || paused() || Date.now() < Math.max(WS.retry, WS.ban)) return;
@@ -222,21 +235,24 @@ function stream() {
   };
 }
 let nextPaint = 0, sig = '';
-const signature = () => TF.map(([k]) => data[k].found.map(o => o.id + (o.px ? o.px.stage + o.px.dir : ''))).join();
+const signature = () => TF.map(([k]) => data[k].found.map(o => o.id + o.status[0] + (o.px ? o.px.stage + o.px.dir : ''))).join();
 function tick(p) {
-  if (!data[tf]) return;
+  if (!data[tf] || RP) return;
   const now = Date.now(), prev = data['1h'].C.at(-1).c;
   if (Math.abs(p / prev - 1) > .1) return;                    // ราคากระโดดผิดปกติ ไม่เอา
   for (const [k, , m] of TF) { const l = data[k].C.at(-1); if (l.t + m * 6e4 > now) touch(l, p); for (const o of data[k].found) o.px = GoldEngine.proximity(o, p); }
-  if (now < nextPaint) return; nextPaint = now + 250;
+  if (now < nextPaint) return; nextPaint = now + 250; paint(p);
+}
+function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI();
-  if (signature() !== sig) { render(); alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
+  if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
   document.querySelectorAll('#near li button').forEach(b => { const o = data[b.dataset.tf].found.find(x => x.id === b.dataset.id); if (o?.px) b.lastElementChild.textContent = nearText(o); });
   const o = data[tf].found.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
   draw();
 }
 const nearText = o => `${stName(o)} ${o.px.gap > 0 ? `อีก ${fmt(o.px.gap)} ถึง ${fmt(o.px.level)}` : `ที่ ${fmt(o.px.level)}`}`;
 function liveUI() {
+  if (RP) { $('src').textContent = `${RP.name} เล่นย้อนหลัง`; $('live').className = ''; $('live').textContent = ''; return; }
   if (!src) return; const hm = (t, s) => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', ...(s && { second: '2-digit' }) });
   $('live').className = WS.on ? 'on' : ''; $('live').textContent = WS.on ? `สด ${hm(WS.last, 1)}` : paused() ? 'ตลาดปิด ราคาปิดล่าสุด' : `อัปเดต ${hm(loadedAt)} น.`;
 }
@@ -248,13 +264,18 @@ setInterval(() => {
 
 /* ---- แจ้งเตือน: เรื่องเดิมที่ยังอยู่ต่อเนื่องเตือนครั้งเดียว ---- */
 let seen = store.get('gold-seen', {}), bell = false, ac = null;
-function alerts() {
-  const msg = [], now = Date.now();
+// เรื่องใหม่เทียบกับที่เคยเห็น ใช้กติกาเดียวกันทั้งราคาสดและตอนเล่นย้อนหลัง
+function fresh(seen, now) {
+  const msg = [];
   for (const [k, n, m] of TF) for (const o of data[k].found) {
     const stage = o.px ? 'near' : o.status === 'confirmed' ? 'hit' : null; if (!stage) continue;
-    const key = [k, o.id, stage].join('|'), fresh = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now;
-    if (fresh) msg.push({ near: !!o.px, text: `${BY[o.id][1]} กรอบ ${n}: ${stName(o)}${o.px ? ` ที่ ${fmt(o.px.level)}` : ''}` });
+    const key = [k, o.id, stage].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now;
+    if (isNew) msg.push({ k, id: o.id, stage, dir: o.px ? o.px.dir : o.dir, near: !!o.px, st: stName(o), level: o.px ? o.px.level : o.level, text: `${BY[o.id][1]} กรอบ ${n}: ${stName(o)}${o.px ? ` ที่ ${fmt(o.px.level)}` : ''}` });
   }
+  return msg;
+}
+function alerts() {
+  const msg = fresh(seen, Date.now());
   store.set('gold-seen', seen);
   if (!msg.length || !bell) return;
   msg.sort((a, b) => b.near - a.near); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
@@ -274,6 +295,7 @@ $('bell').onclick = async () => {
 };
 
 /* ---- หน้าเว็บ ---- */
+const put = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } };
 const poly = (pts, col, w, x = '') => pts ? `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>` : '';
 function render() {
   const live = k => data[k] ? data[k].found.filter(o => o.status !== 'done') : [];
@@ -284,65 +306,25 @@ function render() {
     $('subhead').textContent = `ตรวจ 18 แบบใน 4 กรอบเวลา${fm ? ` มีอีก ${fm} แบบกำลังก่อตัวแต่ยังไกลเส้น` : ''}`;
     const N = all.filter(x => x.o.px).sort((a, b) => a.o.px.gap / a.o.atr - b.o.px.gap / b.o.atr);
     $('near').hidden = !N.length;
-    $('near').lastElementChild.innerHTML = N.map(({ k, n, o }) => `<li><button data-tf="${k}" data-id="${o.id}"><b>${BY[o.id][1]} กรอบ ${n}</b><span>${nearText(o)}</span></button></li>`).join('');
-    const shut = isShut(Date.now());
+    put($('near').lastElementChild, N.map(({ k, n, o }) => `<li><button data-tf="${k}" data-id="${o.id}"><b>${BY[o.id][1]} กรอบ ${n}</b><span>${nearText(o)}</span></button></li>`).join(''));
+    const shut = !RP && isShut(Date.now());
     const dirs = new Set(live(tf).filter(o => o.status === 'confirmed').map(o => o.dir));
     $('warn').textContent = [shut && (tf === '1h' || tf === '4h') && (src === TD ? 'ตลาดทองปิดช่วงสุดสัปดาห์ ราคาที่เห็นเป็นราคาปิดล่าสุด' : 'ตอนนี้ตลาดทองหลักปิดช่วงสุดสัปดาห์ ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง'), dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
     $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
   }
-  $('tabs').innerHTML = TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : 'ไม่พบ') : '–'}</small></button>`).join('');
-  for (const g of [0, 1]) $('g' + g).innerHTML = PAT.filter(p => p[2] === g).map(p => {
+  put($('tabs'), TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : 'ไม่พบ') : '–'}</small></button>`).join(''));
+  for (const g of [0, 1]) put($('g' + g), PAT.filter(p => p[2] === g).map(p => {
     const f = TF.flatMap(([k, n]) => (data[k]?.found || []).filter(o => o.id === p[0]).map(o => ({ k, n, o })));
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
     return `<article class="card ${f.some(x => x.o.status !== 'done') ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
-  }).join('');
+  }).join(''));
   if (data[tf]) sig = signature();
-  side(); draw(); history1();
-}
-/* ---- รูปที่เกิดไปแล้ว: คำนวณเฉพาะกรอบที่เปิดดู แบ่งทำทีละช่วงสั้น ---- */
-let job = 0;
-$('old').checked = store.get('gold-old', true);
-$('old').onchange = () => { store.set('gold-old', $('old').checked); history1(); draw(); };
-function history1() {
-  const D = data[tf], me = ++job; if (!D || !$('old').checked) return;
-  if (D.hist) { const l = D.hist.list.at(-1); if (l && !sel && !view.moved) { const a = Math.max(0, Math.min(view.a, Math.max(l.start - 6, view.b - 200))); if (a !== view.a) { view.a = a; draw(); } } return; }
-  const g = GoldEngine.past(D.closed);
-  (function step() {
-    if (me !== job) return; const t = performance.now(); let r;
-    do r = g.next(); while (!r.done && performance.now() - t < 12);
-    if (!r.done) return setTimeout(step, 0);
-    // รูปที่กินช่วงเวลาเดียวกันเกินครึ่ง เก็บไว้เฉพาะรูปที่ชัดที่สุด
-    const keep = []; for (const o of r.value.sort((a, b) => b.score - a.score)) {
-      const len = x => x.breakIdx - x.start; if (keep.every(p => Math.min(p.breakIdx, o.breakIdx) - Math.max(p.start, o.start) < .5 * Math.min(len(p), len(o)))) keep.push(o);
-    }
-    D.hist = { mark: D.mark, list: keep.sort((a, b) => a.breakIdx - b.breakIdx) };
-    if (!sel && !view.moved && keep.length) view.a = Math.max(0, Math.min(view.a, Math.max(keep.at(-1).start - 6, view.b - 200)));
-    draw();
-  })();
-}
-
-/* ---- ผลทดสอบย้อนหลัง ---- */
-const BT = window.GOLD_BACKTEST, pct = v => Math.round(v * 100) + '%', R = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2), yr = t => new Date(t).getFullYear() + 543;
-const verdict = s => s.lo > 0 ? '<span class="good">ดีกว่าสุ่ม</span>' : s.hi < 0 ? '<span class="bad">แย่กว่าสุ่ม</span>' : 'ไม่ต่างชัดเจน';
-if (BT) {
-  const head = a => `<tr><th scope="col">${a}</th><th scope="col">ไม้</th><th scope="col">ชนะ</th><th scope="col">เฉลี่ย (R)</th><th scope="col">สุ่ม (R)</th><th scope="col">สรุป</th></tr>`;
-  const row = (n, s) => `<tr><td>${n}</td><td>${s.n.toLocaleString('en-US')}</td><td>${pct(s.win)}</td><td>${R(s.r)}</td><td>${R(s.base)}</td><td>${verdict(s)}</td></tr>`;
-  const ok = TF.filter(([k]) => BT.tf[k].lo > 0).map(t => t[1]);
-  $('bt').innerHTML = `<h2 class="t">ผลทดสอบย้อนหลัง: ${ok.length ? `มีเฉพาะกรอบ ${ok.join(' และ ')} ที่ดีกว่าเข้าแบบสุ่ม` : 'ยังไม่มีกรอบไหนดีกว่าเข้าแบบสุ่ม'}</h2>
-  <p class="sub">เข้าเมื่อเบรก ออกที่เป้าหมายหรือจุดหยุดขาดทุนของเว็บนี้ ราคา XAU/USD จริง หักสเปรดแล้ว 1R คือเงินที่ยอมเสียต่อไม้</p>
-  <table><thead>${head('กรอบ')}</thead><tbody>${TF.map(([k, n]) => row(`${n}<br><small>ตั้งแต่ ${yr(BT.tf[k].from)}</small>`, BT.tf[k])).join('')}</tbody></table>
-  <p class="sub" style="margin-top:12px">เมื่อเตือนว่า “ใกล้เกิด” ราคาเบรกจริงตามมาราว ${pct(BT.all.nearHit)} จาก ${BT.all.near.toLocaleString('en-US')} ครั้ง ผลในอดีตไม่รับประกันอนาคต</p>
-  <details><summary>ดูแยกทั้ง 18 แพทเทิร์น</summary><table><thead>${head('แพทเทิร์น')}</thead><tbody>${PAT.filter(p => BT.id[p[0]]).sort((a, b) => BT.id[b[0]].n - BT.id[a[0]].n).map(p => row(p[1], BT.id[p[0]])).join('')}</tbody></table></details>`;
-}
-function past(id) {
-  if (!BT) return ''; const s = BT.cell[tf + '|' + id];
-  if (!s || s.n < 20) return `<p class="mut">ผลย้อนหลังของรูปนี้ในกรอบนี้มีแค่ ${s ? s.n : 0} ไม้ ยังน้อยเกินไปที่จะสรุป</p>`;
-  return `<p class="mut">ย้อนหลังในกรอบนี้ ${s.n} ไม้ ชนะ ${pct(s.win)} เฉลี่ย ${R(s.r)}R ต่อไม้ (เข้าแบบสุ่ม ${R(s.base)}R)</p>`;
+  side(); draw();
 }
 function side() {
   if (!data[tf]) return;
   const F = data[tf].found, o = F.find(x => x.id === sel);
-  $('picks').innerHTML = F.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === sel}">${BY[x.id][1]}</button>`).join('');
+  put($('picks'), F.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === sel}">${BY[x.id][1]}</button>`).join(''));
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
   const C = data[tf].C, form = o.status === 'forming', ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
   const way = o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
@@ -351,7 +333,7 @@ function side() {
   ${form ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
   <div><dt>ความชัดเจนของรูป</dt><dd>${o.score}%</dd></div><div><dt>${o.breakIdx != null ? (ab ? 'เวลาที่เกิด D' : 'เบรกเมื่อ') : 'เริ่มก่อตัว'}</dt><dd>${when(C[o.breakIdx ?? o.start].t, tf)}</dd></div></dl>
-  ${past(o.id)}${o.both ? '<p class="mut">ตัวเลขด้านบนคิดจากทิศตามแนวโน้มเดิม</p>' : ''}`;
+  ${o.both ? '<p class="mut">ตัวเลขด้านบนคิดจากทิศตามแนวโน้มเดิม</p>' : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
@@ -361,6 +343,99 @@ document.addEventListener('click', e => {
   if (card) document.querySelector('.main').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   else document.querySelector(box === 'tabs' ? `#tabs [data-tf="${tf}"]` : `#picks [data-id="${sel}"]`)?.focus();
 });
+/* ---- เล่นย้อนหลัง ---- */
+const HOUR = 36e5, DAYMS = 864e5, iso = t => new Date(t).toISOString().slice(0, 19).replace('T', ' ');
+const local = t => { const d = new Date(t); return new Date(t - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const say = t => { $('rpm').textContent = t; $('rpc').hidden = false; $('rpc').firstElementChild.hidden = !RP; };
+$('rpa').innerHTML = TF.map(([k, n]) => `<label><input type="checkbox" value="${k}" checked>${{ '1h': '1H', '4h': '4H', '1d': 'D', '1w': 'W' }[k]}</label>`).join('');
+const wants = k => $('rpa').querySelector(`[value="${k}"]`).checked;
+const SPAN = { '1h': 45, '4h': 130, '1d': 620, '1w': 2900 };           // ดึงย้อนก่อนจุดเริ่มกี่วันให้พอ 400 แท่ง
+async function histTD(k, a, b) {
+  const j = await getJSON(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${TDI[k]}&outputsize=5000&timezone=UTC&start_date=${encodeURIComponent(iso(a))}&end_date=${encodeURIComponent(iso(b))}&apikey=${encodeURIComponent(key)}`);
+  if (j.status !== 'ok') throw Error(j.code === 429 ? 'ดึงข้อมูล Twelve Data ถี่เกินไป รอ 1 นาทีแล้วกดเริ่มใหม่' : j.code === 401 ? 'คีย์ Twelve Data ไม่ถูกต้อง' : 'Twelve Data ไม่มีข้อมูลช่วงนี้ ลองวันที่ใหม่กว่านี้');
+  return j.values.map(v => ({ t: Date.parse(v.datetime.replace(' ', 'T') + (v.datetime.length > 10 ? 'Z' : 'T00:00:00Z')), o: +v.open, h: +v.high, l: +v.low, c: +v.close })).reverse().filter(c => realBar(c.t, k));
+}
+async function histBN(k, a, b) {
+  const out = []; for (let t = a; t < b;) {
+    const j = await getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${k}&startTime=${t}&endTime=${b}&limit=1000`);
+    out.push(...j.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }))); if (j.length < 1000) break; t = out.at(-1).t + 1;
+  } return out;
+}
+let pack = null, rpBusy = false;                                             // ชุดข้อมูลล่าสุด ใช้ซ้ำถ้าวันเริ่มใหม่อยู่ในช่วงเดิม
+async function startReplay(T) {
+  if (rpBusy) return; T = Math.floor(T / HOUR) * HOUR;
+  if (!(T < Date.now() - 6 * HOUR)) return say('เลือกวันเวลาที่ผ่านมาแล้ว');
+  halt(); rpBusy = true; say('กำลังโหลดข้อมูลย้อนหลัง…');
+  try {
+    const useTD = !!key;
+    if (!pack || pack.td !== useTD || T < pack.R.T0 || T > pack.R.last - 72 * HOUR) {
+      const get = useTD ? histTD : histBN, end = Math.min(Date.now(), T + 150 * DAYMS);
+      const [H1, a, b, c] = await Promise.all(TF.map(([k]) => get(k, T - SPAN[k] * DAYMS, k === '1h' ? end : T)));
+      const h1 = H1.filter(c => c.t + HOUR <= Date.now()), before = h1.filter(c => c.t < T).length;
+      if (before < 100 || h1.length - before < 2 || Math.min(a.length, b.length, c.length) < 60) throw Error('ข้อมูลช่วงนี้มีไม่พอ ลองวันที่ใหม่กว่านี้');
+      pack = { td: useTD, R: GoldReplay.make(h1, { '4h': a, '1d': b, '1w': c }, T, useTD ? realBar : undefined) };
+    }
+    const R = pack.R; let i = R.start; while (i < R.end && R.at(i + 1).T <= T) i++;
+    if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
+    data = {}; sel = null; $('err').hidden = true; show(i); fresh(RP.seen, R.at(i).T); RP.snap[i] = { ...RP.seen };
+    sel = data[tf].found[0]?.id ?? null; fitView(); render(); liveUI(); logUI();
+    $('rpf').hidden = true; $('rpe').hidden = false; $('log').hidden = false; say('กดเล่น แล้วดูการเตือนที่เกิดขึ้น');
+  } catch (e) { say(/HTTP|fetch|abort/i.test(e.message) ? 'โหลดข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message); }
+  rpBusy = false;
+}
+// ตั้งกราฟทุกกรอบเป็นสภาพหลังแท่ง 1H ที่ i ปิด
+function show(i) {
+  const x = RP.R.at(i), old = data[tf]?.C; RP.i = i; RP.T = x.T;
+  for (const [k] of TF) {
+    const { closed, C } = x.tf[k], mark = closed.at(-1).t, found = data[k] && RP.ver[k] === mark ? data[k].found : GoldEngine.detect(closed);
+    RP.ver[k] = mark; for (const o of found) o.px = GoldEngine.proximity(o, x.price); data[k] = { C, found };
+  }
+  const C = data[tf].C;
+  if (old && view) {                                           // เลื่อนมุมมองตามแท่งใหม่ ถ้าไม่ได้ลากไปดูอดีตอยู่
+    const follow = view.b >= old.length - 1, w = view.b - view.a, cut = Math.max(0, old.findIndex(c => c.t === C[0].t));
+    view.b = follow ? C.length - 1 : Math.max(20, Math.min(C.length - 1, view.b - cut)); view.a = Math.max(0, view.b - w); view.last = C.length - 1;
+  }
+  $('rpt').textContent = when(x.T, '1h') + ' ' + (new Date(x.T).getFullYear() + 543);
+  return x;
+}
+// เดินทีละแท่ง 1H เสมอ แม้ก้าวใหญ่ เพื่อไม่ข้ามการเตือน คืนค่า true ถ้าต้องหยุด
+function forward(n) {
+  for (let s = 0; s < n; s++) {
+    if (RP.i >= RP.R.end) { halt(); say('สุดข้อมูลที่โหลดไว้แล้ว เลือกวันเริ่มใหม่เพื่อเล่นต่อ'); break; }
+    const x = show(RP.i + 1), ev = fresh(RP.seen, x.T).filter(e => wants(e.k)); RP.snap[RP.i] = { ...RP.seen };
+    if (!ev.length) continue;
+    ev.sort((a, b) => a.near - b.near); for (const e of ev) RP.log.push({ ...e, i: RP.i, T: x.T, price: x.price });
+    logUI(); if (bell) beep(); say('เตือน: ' + ev.map(e => e.text).join(' / '));
+    if ($('rph').checked) { halt(); focusOn(ev[0]); return; }
+  }
+  if (!data[tf].found.some(o => o.id === sel)) { sel = data[tf].found[0]?.id ?? null; }
+  render(); $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
+}
+function focusOn(e) { tf = e.k; sel = data[tf].found.some(o => o.id === e.id) ? e.id : data[tf].found[0]?.id ?? null; hover = null; fitView(); render(); }
+function seek(i) {
+  halt(); i = Math.max(RP.first, i); RP.ver = {}; RP.log = RP.log.filter(e => e.i <= i); show(i);
+  RP.seen = { ...RP.snap[i] }; if (!data[tf].found.some(o => o.id === sel)) sel = data[tf].found[0]?.id ?? null; render(); logUI();
+}
+function halt() { if (RP) { clearTimeout(RP.timer); RP.timer = 0; } $('rpp').textContent = 'เล่น'; }
+function play() {
+  if (RP.timer) return halt(); $('rpp').textContent = 'หยุด'; say('กำลังเล่น…');
+  const run = () => { forward(+$('rpk').value); if (RP?.timer) RP.timer = setTimeout(run, +$('rps').value); }; RP.timer = setTimeout(run, 0);
+}
+function logUI() {
+  const L = RP.log, c = TF.map(([k, n]) => `${n} ${L.filter(e => e.k === k).length}`).join(' · ');
+  $('logs').textContent = `${L.length} ครั้ง (${c}) แตะรายการเพื่อย้อนไปดูตอนที่เตือน`;
+  put($('logl'), L.length ? L.map((e, j) => `<li><button data-j="${j}"><span>${when(e.T, '1h')}</span><span><b>${TF.find(t => t[0] === e.k)[1]}</b> ${BY[e.id][1]}<br><b class="${e.stage} ${e.dir < 0 ? 'dn' : ''}">${e.st}</b></span><span>${fmt(e.price)}<br><small>เส้น ${fmt(e.level)}</small></span></button></li>`).reverse().join('') : '<li class="e">ยังไม่มีการเตือน กดเล่นเพื่อเดินกราฟ</li>');
+}
+$('logl').onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const x = RP.log[b.dataset.j], keep = RP.log; seek(x.i); RP.log = keep.filter(q => q.i <= x.i); logUI(); focusOn(x); say('ย้อนมาตอนที่เตือน: ' + x.text); $('tabs').scrollIntoView({ block: 'start' }); };
+$('rpf').onsubmit = e => { e.preventDefault(); startReplay(new Date($('rpd').value).getTime()); };
+$('rpr').onclick = () => { const t = Date.now() - (30 + Math.random() * 700) * DAYMS; $('rpd').value = local(Math.floor(t / HOUR) * HOUR); startReplay(t); };
+$('rpp').onclick = play; $('rpn').onclick = () => { halt(); forward(+$('rpk').value); }; $('rpb').onclick = () => seek(RP.i - +$('rpk').value);
+$('rpo').onclick = () => { const on = $('rp').hidden; if (!on) return leave(); $('rp').hidden = false; say('เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น'); $('rpo').setAttribute('aria-pressed', true); $('rpd').max = local(Date.now()); $('rpd').value ||= local(Math.floor(Date.now() / HOUR) * HOUR - 30 * DAYMS); };
+function leave() {
+  halt(); const was = RP; RP = null; $('rp').hidden = $('rpc').hidden = $('log').hidden = $('rpe').hidden = true; $('rpf').hidden = false; $('rpo').setAttribute('aria-pressed', false);
+  if (was) { data = {}; sel = null; hover = null; $('head').textContent = 'กำลังโหลดราคาปัจจุบัน…'; load(); }
+}
+$('rpx').onclick = leave; $('rpe').onclick = () => { halt(); $('rpf').hidden = false; $('rpe').hidden = true; };
 $('retry').onclick = () => load();
 function keyUI() {
   $('ksum').textContent = !key ? 'ใช้ราคา XAU/USD จาก Twelve Data' : keyErr ? `${keyErr} ตอนนี้ใช้ราคา PAXG แทน` : 'Twelve Data เชื่อมต่อแล้ว';
@@ -370,7 +445,7 @@ $('kform').onsubmit = e => {
   e.preventDefault(); const v = $('key').value.trim();
   if (!/^[\w-]{16,64}$/.test(v)) { $('kmsg').textContent = 'คีย์ไม่ครบหรือมีอักขระเกิน คัดลอกจากหน้า API keys แล้ววางใหม่'; return; }
   $('kmsg').textContent = 'คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้ และส่งไปที่ Twelve Data เท่านั้น';
-  key = v; cache = {}; hold = null; store.set('gold-key', key); store.set('gold-td', cache); $('key').value = ''; $('kf').open = false; $('ksum').textContent = 'กำลังเชื่อมต่อ Twelve Data…'; load();
+  key = v; cache = {}; hold = null; store.set('gold-key', key); store.set('gold-td', cache); $('key').value = ''; $('kf').open = false; $('ksum').textContent = 'กำลังเชื่อมต่อ Twelve Data…'; if (RP) leave(); else load();
 };
 $('kdel').onclick = () => { key = ''; cache = {}; store.set('gold-key', ''); store.set('gold-td', cache); $('kf').open = false; keyUI(); load(); };
 keyUI();
@@ -417,22 +492,6 @@ function draw() {
     cx.strokeStyle = cx.fillStyle = '#69738f'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, Y(c.h)); cx.lineTo(x, Y(c.l)); cx.stroke();
     if (up && bw >= 3) { cx.fillStyle = '#eceef4'; cx.fillRect(x - bw / 2, t, bw, b - t); cx.strokeRect(x - bw / 2 + .5, t + .5, bw - 1, Math.max(0, b - t - 1)); } else cx.fillRect(x - bw / 2, t, bw, b - t);
   }
-  const busyLab = [];
-  if ($('old').checked) for (const q of (data[tf].hist?.list || []).slice().reverse()) {
-    if (q.breakIdx < view.a || q.start > view.b || (o && q.id === o.id && q.start <= o.end && o.start <= q.breakIdx)) continue;
-    const thin = (p, col, dash = []) => { if (!p || p.length < 2) return; cx.beginPath(); p.forEach((z, j) => cx[j ? 'lineTo' : 'moveTo'](X(z.i), Y(z.p))); cx.strokeStyle = col; cx.lineWidth = 1; cx.setLineDash(dash); cx.stroke(); cx.setLineDash([]); };
-    const end = { i: q.breakIdx, p: C[q.breakIdx].c }; cx.globalAlpha = .5;
-    thin(q.curve || (q.id === 'abcd' ? q.pts : [...q.pts, end]), '#0b1a45'); thin(q.res, '#c81e35', [5, 4]); thin(q.sup, '#1f4fd8');
-    const x = X(q.breakIdx), up = q.dir > 0, y = up ? Y(C[q.breakIdx].h) - 4 : Y(C[q.breakIdx].l) + 4, d = up ? -1 : 1;
-    cx.globalAlpha = .75; cx.fillStyle = up ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 4, y); cx.lineTo(x + 4, y); cx.lineTo(x, y + d * 7); cx.fill(); cx.globalAlpha = 1;
-    const text = BY[q.id][1] + { target: ' ถึงเป้า', stop: ' โดนหยุด', open: ' ยังไม่จบ' }[q.result]; cx.font = '12px ' + font; cx.textAlign = 'center';
-    const w = cx.measureText(text).width / 2 + 3, tx = Math.max(w, Math.min(W - R - w, x));
-    for (let k = 0, ty = y + d * 16; k < 4; k++, ty += d * 15) {                    // ป้ายชนกันให้ขยับออก ถ้าไม่มีที่ก็ไม่เขียน
-      if (ty < T + 8 || ty > H - B - 8) break;
-      if (busyLab.some(b => Math.abs(b[0] - tx) < b[2] + w && Math.abs(b[1] - ty) < 15)) continue;
-      busyLab.push([tx, ty, w]); cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(text, tx, ty); cx.fillStyle = '#4e5878'; cx.fillText(text, tx, ty); break;
-    }
-  }
   const path = (p, col, w, dash = []) => { if (!p || p.length < 2) return; cx.beginPath(); p.forEach((q, j) => cx[j ? 'lineTo' : 'moveTo'](X(q.i), Y(q.p))); cx.strokeStyle = col; cx.lineWidth = w; cx.setLineDash(dash); cx.lineJoin = 'round'; cx.stroke(); cx.setLineDash([]); };
   if (o) {
     const P = [...o.pts]; if (o.projected) { const d = P.pop(); path([P.at(-1), d], '#0b1a45', 2, [5, 5]); }
@@ -453,14 +512,14 @@ function draw() {
   }
   const c = C[hover ?? C.length - 1]; $('tip').textContent = c ? `${when(c.t, tf)}  เปิด ${fmt(c.o)}  สูง ${fmt(c.h)}  ต่ำ ${fmt(c.l)}  ปิด ${fmt(c.c)}` : '';
 }
-function zoom(k) { if (!view) return; const n = data[tf].C.length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); view.moved = true; draw(); }
+function zoom(k) { if (!view) return; const n = data[tf].C.length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); draw(); }
 $('zi').onclick = () => zoom(.7); $('zo').onclick = () => zoom(1.4);
 cv.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : .89); }, { passive: false });
 let drag = null;
 cv.onpointerdown = e => { if (view) { drag = { x: e.clientX, a: view.a, b: view.b }; cv.setPointerCapture(e.pointerId); at(e); } };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 cv.onpointerleave = () => { if (!drag) { hover = null; draw(); } };
-cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = data[tf].C.length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; view.moved = true; } at(e); };
+cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = data[tf].C.length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; } at(e); };
 function at(e) { if (!G) return; hover = Math.max(0, Math.min(data[tf].C.length - 1, Math.round(view.a + (e.clientX - cv.getBoundingClientRect().left) / G.sx - .5))); draw(); }
 const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
 render(); load();

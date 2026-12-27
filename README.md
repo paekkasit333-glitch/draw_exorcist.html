@@ -13,6 +13,6 @@
 
 ทดสอบ: `node gold/bot.test.js`
 
-### ทดสอบย้อนหลัง
+### เล่นย้อนหลัง
 
-`TWELVEDATA_KEY=... node gold/backtest.js fetch <โฟลเดอร์>` แล้ว `run <โฟลเดอร์> <1h|4h|1d|1w>` ทีละกรอบ จบด้วย `report <โฟลเดอร์>` เพื่ออัปเดตตารางบนเว็บ
+`gold/replay.js` เดินกราฟทีละแท่ง 1H โดยไม่เห็นอนาคต ทดสอบ: `node gold/replay.test.js`

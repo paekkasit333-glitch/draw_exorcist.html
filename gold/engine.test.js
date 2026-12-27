@@ -42,9 +42,6 @@ for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, t
   const chk = [[px(o, 97), undefined], [px(o, 99), 'near'], [px(o, 100.5), 'touch'], [px({ ...o, status: 'confirmed' }, 99), undefined], [px({ ...o, dir: -1 }, 101), 'near'],
     [px(r, 91), 'near'], [px(r, 95), undefined], [px({ ...o, id: 'abcd' }, 101), 'near'], [px({ ...o, id: 'abcd' }, 105), undefined]];
   const bad = chk.filter(([a, b]) => a?.stage !== b).length; if (bad || px(r, 91).dir !== -1) fail++; console.log(bad ? 'FAIL' : 'ok  ', 'ใกล้เกิด', chk.length - bad + '/' + chk.length); }
-// รูปที่เกิดไปแล้ว: ยอดคู่เบรกแล้วลงถึงเป้า จากนั้นราคานิ่งยาว ต้องยังหาเจอ แม้ detect ตัดทิ้งแล้ว
-{ seed = 9; const C = make([...cases.dt[0], [60, 76], [150, 77]]), g = GoldEngine.past(C); let r; do r = g.next(); while (!r.done);
-  const m = r.value.filter(o => o.id === 'dt'), ok = m.length === 1 && m[0].result === 'target' && !detect(C).some(o => o.id === 'dt'); if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'รูปในอดีต', m.length, m[0]?.result); }
 // ราคาสุ่มล้วน: ดูว่าเจอเกินจริงแค่ไหน
 seed = 42; let hits = 0; const by = {}; const R = 400;
 for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 300; i++) { const o = p; let h = o, l = o; for (let k = 0; k < 8; k++) { p += (rnd() + rnd() + rnd() - 1.5) * 2; h = Math.max(h, p); l = Math.min(l, p); } C.push({ t: i, o, h, l, c: p }); }

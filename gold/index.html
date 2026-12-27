@@ -54,7 +54,7 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #sre{color:var(--gold);min-height:44px;display:inline-flex;align-items:center}
 #enf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}#enf label{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center}#enf :is(input,button){min-height:44px;font:inherit;border-radius:8px;padding:0 12px}#enf input{border:1px solid var(--soft);background:#fff;color:var(--pink);color-scheme:light}#enf button{border:1px solid var(--gold);background:none;color:var(--gold)}#enf [aria-pressed=true]{background:var(--gold);color:var(--pink)}
 .enb{background:var(--paper);color:var(--pink);border-radius:14px;padding:16px;line-height:1.5}.enb h3{font-size:18px;margin:18px 0 6px}.enb .v{border-radius:10px;padding:10px 14px;background:#ffe9b8;color:#4a2c00}.enb .v.pass{background:#cdeedd;color:#063f2b}.enb .v:is(.fail,.none){background:#ffd3d9;color:#5b0716}.enb p+p{margin-top:6px}.enb .mut{color:var(--pmute);font-size:14px}
-.enb{margin-top:12px}.enb h3:first-child{margin-top:0}.stp{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.stp li{padding:4px 0 4px 34px;position:relative}.stp li::before{content:'รอ';position:absolute;left:0;top:7px;width:26px;height:20px;line-height:20px;text-align:center;font-size:12px;border-radius:5px;background:#cfd5e4}.stp li.y::before{content:'✓';background:var(--up);color:#fff}.stp b{display:block}.stp button{min-height:44px;font:inherit;border:1px solid #b4bbce;background:#fff;color:var(--pink);border-radius:8px;padding:0 12px;margin-left:6px}
+.enb{margin-top:12px}.enb h3:first-child{margin-top:0}.stp{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.stp li{padding:4px 0 4px 34px;position:relative}.stp li::before{content:'รอ';position:absolute;left:0;top:7px;width:26px;height:20px;line-height:20px;text-align:center;font-size:12px;border-radius:5px;background:#cfd5e4}.stp li.y::before{content:'✓';background:var(--up);color:#fff}.stp b{display:block}
 .od{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:10px}.od>div{background:#fff;border-radius:10px;padding:12px 14px}.od b.d{display:block;font-size:18px;color:var(--up)}.od .dn b.d{color:var(--red)}.od dl{margin-top:6px}
 .enb table{border-collapse:collapse;width:100%;font-size:14px}.enb :is(th,td){text-align:right;padding:7px 4px;border-top:1px solid #cfd5e4;font-weight:400}.enb :is(th,td):first-child{text-align:left}.enb summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
 #ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin-bottom:12px}
@@ -124,7 +124,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
-<section id="en" hidden><h2 class="t" id="enh"></h2><p class="sub">โครงสร้างตลาดบอกทิศ แพทเทิร์นบอกว่าใกล้ถึงจังหวะ แนวที่คุณกรอกคือราคาเข้า</p>
+<section id="en" hidden><h2 class="t" id="enh"></h2><p class="sub">โครงสร้างตลาดบอกทิศ แล้วเข้าเมื่อแท่งแรกปิดทะลุแนวของคุณไปทางนั้น</p>
   <div id="enp" class="enb" aria-live="polite"></div>
   <form id="enf"><label>ทดสอบย้อนหลังตั้งแต่<input type="date" id="end" min="1970-01-01" required></label><button>คำนวณ</button><button type="button" data-from="2026-03-01">ตั้งแต่ มี.ค. 2569</button></form>
   <div id="eno" class="enb"></div></section>
@@ -304,9 +304,9 @@ function fresh(seen, now) {
     if (isNew) msg.push({ k, id: 'ms', stage: a.stage, dir: a.dir, near: a.stage === 'near', st: a.st, level: a.level, text: `โครงสร้างตลาด กรอบ ${n}: ${a.st} ที่ ${fmt(a.level)}` });
   }
   for (const [k, n] of TF) if (SRTF.includes(k)) {
-    const p = planNow(k); if (!p || !(p.st === 'near' || p.st === 'touch')) continue;
-    const id = [k, 'en', p.dir, p.o.level, p.st, p.pat.id].join('|'), isNew = !seen[id] || now - seen[id] > 3 * TF.find(t => t[0] === k)[2] * 6e4; seen[id] = now;
-    if (isNew) msg.push({ k, id: 'en', stage: p.st === 'near' ? 'near' : 'hit', dir: p.dir, near: p.st === 'near', st: enText(p), level: p.o.level, text: `${enText(p)} กรอบ ${n} ที่ ${fmt(p.o.level)} หยุด ${fmt(p.o.stop)} เป้า ${fmt(p.o.target)} (${patName(p.pat)})` });
+    const p = planNow(k); if (!p || !(p.st === 'cross' || p.st === 'now')) continue;
+    const id = [k, 'en', p.dir, p.o.level, p.st, p.t].join('|'), isNew = !seen[id]; seen[id] = now;
+    if (isNew) msg.push({ k, id: 'en', stage: p.st === 'now' ? 'hit' : 'near', dir: p.dir, near: p.st !== 'now', st: enText(p), level: p.o.level, text: `${enText(p)} กรอบ ${n} แนว ${fmt(p.o.level)} หยุด ${fmt(p.o.stop)} เป้า ${fmt(p.o.target)}` });
   }
   for (const id in seen) if (now - seen[id] > 120 * 864e5) delete seen[id];
   return msg;
@@ -395,17 +395,22 @@ function enBars() {                                              // แท่ง
   if (!h.C) return h;
   return { id: (td ? 'td' : 'paxg') + k, C: trim(RP ? h.C.filter(c => c.t + m <= now) : [...h.C.filter(c => c.t < D[0].t), ...D]) };
 }
-// สถานะตอนนี้ของกรอบ k: ทิศ แพทเทิร์นทางเดียวกัน และออเดอร์ที่แนวของผู้ใช้ (ใช้ราคาปิดล่าสุดเลือกแนว เหมือนตอนทดสอบ)
+// สถานะตอนนี้ของกรอบ k: แท่งล่าสุดที่ปิดเพิ่งทะลุแนวตามทิศไหม ถ้ายัง กำลังรอแนวไหน (กติกาเดียวกับตอนทดสอบ)
 function planNow(k) {
   const s = SR[k], d = data[k]; if (!s || !d) return null;
-  const dir = d.dir, C = d.C, now = RP ? RP.T : Date.now(), m = TF.find(t => t[0] === k)[2] * 6e4, b = C.at(-1), open = b.t + m > now, last = (open ? C.at(-2) : b).c, price = data['1h'].C.at(-1).c;
-  const pat = GoldEntry.match(d.found, dir)[0] || null, o = dir ? GoldEntry.order(dir, s.base, s.step, last) : null; if (!o) return { dir, pat };
-  const atr = C.slice(-50).reduce((a, c) => a + c.h - c.l, 0) / Math.min(50, C.length), touch = open && dir * ((dir > 0 ? b.l : b.h) - o.level) <= 0, gap = dir * (price - o.level);
-  const lost = touch && dir * ((dir > 0 ? b.l : b.h) - o.stop) <= 0;
-  return { dir, pat, o, price, gap, next: GoldEntry.order(dir, s.base, s.step, o.level - dir * s.step / GoldEntry.SUB / 2), st: !pat ? 'wait' : lost ? 'lost' : touch ? 'touch' : gap <= Math.min(atr / 2, s.step / GoldEntry.SUB / 2) ? 'near' : 'ready' };
+  const dir = d.dir, C = d.C, now = RP ? RP.T : Date.now(), m = TF.find(t => t[0] === k)[2] * 6e4, b = C.at(-1), open = b.t + m > now, D = open ? C.slice(0, -1) : C, c = D.at(-1), price = data['1h'].C.at(-1).c;
+  if (!dir) return { dir };
+  const hit = GoldEntry.broke(dir, s.base, s.step, D.at(-2).c, c.c), wait = GoldEntry.order(dir, s.base, s.step, c.c);
+  if (hit) {                                                     // เข้าได้เฉพาะแท่งถัดจากแท่งที่ปิดทะลุ
+    const e = open ? b.o : c.c, far = dir * (e - hit.stop) <= .05 * s.step || dir * (hit.target - e) <= .05 * s.step, gone = far || (open && (dir * ((dir > 0 ? b.l : b.h) - hit.stop) <= 0 || dir * ((dir > 0 ? b.h : b.l) - hit.target) >= 0));
+    return { dir, o: hit, entry: e, open, price, t: c.t, next: wait, st: gone ? 'lost' : 'now' };
+  }
+  if (!wait) return { dir };
+  const gap = dir * (wait.level - price);
+  return { dir, o: wait, price, gap, t: b.t, next: GoldEntry.order(dir, s.base, s.step, wait.level + dir * s.step / GoldEntry.SUB / 2), st: open && gap < 0 ? 'cross' : 'wait' };
 }
-const SIDE = d => d > 0 ? 'Buy' : 'Sell', patName = o => BY[o.id][1];
-const enText = p => p.st === 'touch' ? `ราคาแตะแนวเข้า ${SIDE(p.dir)} แล้ว` : `ใกล้จุดเข้า ${SIDE(p.dir)}`;
+const SIDE = d => d > 0 ? 'Buy' : 'Sell', OVER = d => d > 0 ? 'เหนือ' : 'ใต้';
+const enText = p => p.st === 'now' ? `แท่งแรกปิดทะลุแล้ว เข้า ${SIDE(p.dir)}` : `ราคาข้ามแนว รอปิด${OVER(p.dir)}แนวเพื่อ ${SIDE(p.dir)}`;
 // สภาพย้อนหลังของแต่ละแท่ง เก็บไว้ใช้ซ้ำ คำนวณทีละช่วงสั้น ๆ หน้าจอจึงไม่ค้าง
 const ST = {}; let stJob = 0;
 function enStates(id, C, first) {
@@ -426,17 +431,17 @@ function enUI() {
   $('enh').textContent = `จุดเข้าตามแนวของคุณ กรอบ ${n}`; if (document.activeElement !== $('end')) $('end').value = EN.from;
   for (const b of $('enf').querySelectorAll('[data-from]')) b.setAttribute('aria-pressed', b.dataset.from === EN.from);
   const p = planNow(tf), up = p.dir > 0, way = up ? 'ขาขึ้น' : 'ขาลง';
-  const HEAD = { ready: ['พร้อมตั้งออเดอร์', 'pass'], near: ['ใกล้จุดเข้าแล้ว', 'pass'], touch: ['ราคาแตะแนวเข้าแล้วในแท่งนี้', 'pass'], lost: ['แท่งนี้เลยจุดหยุดขาดทุนไปแล้ว ไม่เข้า', 'fail'], wait: [`รอแพทเทิร์น${way}`, ''] };
-  const head = p.o ? HEAD[p.st] : ['รอทิศ ยังไม่เข้า', ''];
-  $('sre').textContent = `จุดเข้า: ${head[0]}${p.o && p.pat && p.st !== 'lost' ? ` ${SIDE(p.dir)} ที่ ${fmt(p.o.level)}` : ''} ↓`;
+  const nm = o => `แนว${GoldEntry.isMain(s.base, s.step, o.level) ? 'หลัก' : 'รอง'} ${fmt(o.level)}`, on = OVER(p.dir);
+  const head = !p.o ? ['รอทิศ ยังไม่เข้า', ''] : { now: [`แท่งแรกปิดทะลุแล้ว เข้า ${SIDE(p.dir)} ได้`, 'pass'], lost: ['แท่งแรกปิดทะลุแล้ว แต่ราคาไปถึงจุดหยุดหรือเป้าแล้ว ไม่เข้าตาม', ''], cross: [`ราคาข้าม ${fmt(p.o.level)} แล้ว รอแท่งปิด`, ''], wait: [`รอแท่งปิด${on} ${fmt(p.o.level)}`, ''] }[p.st];
+  $('sre').textContent = `จุดเข้า: ${head[0]} ↓`;
   const card = (o, t, how) => `<div class="${o.dir < 0 ? 'dn' : ''}"><b class="d">${t}</b>${how}<dl><div><dt>หยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div><div><dt>เป้า</dt><dd>${fmt(o.target)}</dd></div></dl></div>`;
   const X = EN.A[tf]?.key === [EN.from, s.base, s.step].join() ? EN.A[tf].x : null, bad = X?.grade === 'fail';
   const past = X ? { pass: 'ผลย้อนหลังบนแนวนี้ได้กำไรชัดเจน', weak: 'ผลย้อนหลังบนแนวนี้ยังไม่ชัดเจน', fail: 'แต่ผลย้อนหลังบนแนวนี้ขาดทุน ไม่ควรเข้าจริง', few: 'ผลย้อนหลังบนแนวนี้มีไม้น้อยเกินไป ยังตัดสินไม่ได้' }[X.grade] : '';
   put($('enp'), `<p class="v ${bad && head[1] === 'pass' ? '' : head[1]}"><b>${head[0]}</b>${past ? `<br>${past}` : ''}</p><ol class="stp">
     <li class="${p.dir ? 'y' : ''}"><b>ทิศจากโครงสร้างตลาด</b>${p.dir ? `${way} หาแต่ ${SIDE(p.dir)}` : 'ยังไม่มี BOS หรือ CHoCH'}</li>
-    <li class="${p.pat ? 'y' : ''}"><b>แพทเทิร์นทางเดียวกัน</b>${p.pat ? `${patName(p.pat)} ${stName(p.pat)} <button type="button" data-pat="${p.pat.id}">ดูบนกราฟ</button>` : p.dir ? `ยังไม่มีแพทเทิร์น${way}ในกรอบนี้` : 'รอทิศก่อน'}</li>
-    <li class="${p.pat && p.o && p.st !== 'lost' ? 'y' : ''}"><b>ราคาเข้าที่แนวของคุณ</b>${p.o ? `${up ? 'แนวรับ' : 'แนวต้าน'}${GoldEntry.isMain(s.base, s.step, p.o.level) ? 'หลัก' : 'รอง'} ${fmt(p.o.level)} ${p.gap > 0 ? `ห่างจากราคาตอนนี้ ${fmt(p.gap)}` : 'ราคาถึงแนวแล้ว'}` : 'รอทิศก่อน'}</li></ol>
-    ${p.o ? `<div class="od">${card(p.o, `${p.pat ? '' : 'ถ้าเกิดแพทเทิร์น '}${SIDE(p.dir)} ที่ ${fmt(p.o.level)}`, p.pat ? 'ตั้งรอที่แนว ตราบที่ทิศและแพทเทิร์นยังอยู่' : 'ยังไม่ตั้งออเดอร์')}${p.next ? card(p.next, `แนวถัดไป ${SIDE(p.dir)} ที่ ${fmt(p.next.level)}`, 'ใช้เมื่อราคาผ่านแนวแรกไป แล้วทิศและแพทเทิร์นยังอยู่') : ''}</div>` : ''}`);
+    <li class="${p.st === 'now' || p.st === 'lost' ? 'y' : ''}"><b>แท่งแรกปิดทะลุแนว</b>${!p.o ? 'รอทิศก่อน' : p.st === 'now' || p.st === 'lost' ? `แท่ง ${when(p.t, tf)} ปิด${on}${nm(p.o)}` : p.st === 'cross' ? `ราคาอยู่${on}${nm(p.o)} แต่แท่งยังไม่ปิด` : `รอปิด${on}${nm(p.o)} ห่างจากราคาตอนนี้ ${fmt(Math.abs(p.gap))}`}</li>
+    <li class="${p.st === 'now' ? 'y' : ''}"><b>เข้าออเดอร์</b>${p.st === 'now' ? `${SIDE(p.dir)} ตอนเปิดแท่งถัดไป${p.open ? ` ซึ่งเปิดที่ ${fmt(p.entry)} ราคาตอนนี้ ${fmt(p.price)}` : ''}` : p.st === 'lost' ? 'ผ่านจังหวะไปแล้ว รอแนวถัดไป' : 'ตอนเปิดแท่งถัดไป หลังแท่งปิดทะลุ'}</li></ol>
+    ${p.o ? `<div class="od">${p.st === 'lost' ? '' : card(p.o, p.st === 'now' ? `${SIDE(p.dir)} แถว ${fmt(p.entry)}` : `${SIDE(p.dir)} เมื่อปิด${on} ${fmt(p.o.level)}`, p.st === 'now' ? `ทะลุ${nm(p.o)}` : 'ยังไม่เข้าจนกว่าแท่งจะปิด')}${p.next ? card(p.next, `แนวถัดไป ${SIDE(p.dir)} เมื่อปิด${on} ${fmt(p.next.level)}`, 'ถ้ายังไม่มีไม้ค้างอยู่') : ''}</div>` : ''}`);
   const out = t => put($('eno'), `<h3>ผลย้อนหลังของวิธีนี้</h3>${t}`), B = enBars(); if (!B.C) return out(`<p>${B.load ? 'กำลังโหลดข้อมูลย้อนหลัง…' : B.err}</p>`);
   const C = B.C, first = Math.max(GoldEntry.MIN, C.findIndex(c => c.t >= Date.parse(EN.from))); if (C.length - first < 20) return out('<p>ข้อมูลตั้งแต่วันที่เลือกน้อยเกินไป เลือกวันที่เก่ากว่านี้</p>');
   const q = enStates(B.id, C, first); if (!q.S) return out(`<p>กำลังไล่ดูย้อนหลัง เหลือ ${q.miss} แท่ง…</p>`);
@@ -445,13 +450,12 @@ function enUI() {
   const V = { pass: ['ได้กำไรชัดเจน', 'แต่อดีตไม่รับประกันอนาคต'], weak: ['ยังไม่ชัดเจน', 'ไม่ขาดทุน แต่กำไรยังน้อยจนแยกจากความบังเอิญไม่ได้'], fail: ['ขาดทุน ไม่ควรใช้เข้าจริง', 'ลองระยะห่างอื่น หรือรอดูต่อ'], few: ['ยังตัดสินไม่ได้', `เข้าไปแค่ ${x.all.n} ไม้ น้อยเกินไป`] }[x.grade];
   out(`<p class="v ${x.grade}"><b>${V[0]}</b><br>${V[1]}</p>
     <p class="mut" style="margin-top:10px">${day(C[first].t)} – ${day(C.at(-1).t)} หักสเปรดแล้ว กำไรต่อไม้คิดเป็นเท่าของเงินที่เสี่ยง</p>
-    <table><thead><tr><th>วิธีเข้า</th><th>จำนวนไม้</th><th>ชนะ</th><th>กำไรต่อไม้</th></tr></thead><tbody>${row('ครบ 3 ขั้น', x.all)}${row('แตะแนวแล้วเข้าเลย (ไว้เทียบ)', x.any)}</tbody></table>
-    <p style="margin-top:10px">หยุดขาดทุนครึ่งหนึ่งของระยะห่าง (${fmt(s.step / 2)}) เป้าเท่ากับระยะห่างแนวหลัก (${fmt(s.step)}) นับจากจุดเข้า ต้องชนะเกินราว 1 ใน 3 จึงเริ่มมีกำไร ถือทีละไม้ ไม่เกิน 60 แท่ง</p>
+    <table><thead><tr><th>วิธีเข้า</th><th>จำนวนไม้</th><th>ชนะ</th><th>กำไรต่อไม้</th></tr></thead><tbody>${row('ปิดทะลุตามทิศ', x.all)}${row('ปิดทะลุทุกครั้ง ไม่ดูทิศ (ไว้เทียบ)', x.any)}</tbody></table>
+    <p style="margin-top:10px">จุดหยุดอยู่หลังแนวที่ทะลุครึ่งหนึ่งของระยะห่าง (${fmt(s.step / 2)}) เป้าอยู่ห่างแนวเต็มระยะ (${fmt(s.step)}) ถ้าแท่งที่ทะลุปิดไกลจากแนว ความเสี่ยงจริงจะมากขึ้นและเป้าจะใกล้ลง ถือทีละไม้ ไม่เกิน 60 แท่ง</p>
     ${H ? `<p>ไม้ที่ยังเปิดอยู่ตามวิธีนี้: <b>${SIDE(H.dir)} ${fmt(H.entry)}</b> เข้าเมื่อ ${when(C[H.i].t, tf)} หยุด ${fmt(H.stop)} เป้า ${fmt(H.target)}</p>` : ''}
     ${s.step / 2 < x.range ? `<p><b>จุดหยุด ${fmt(s.step / 2)} แคบกว่าแท่งเฉลี่ยของกรอบนี้ (${fmt(x.range)})</b> แท่งเดียวก็ชนจุดหยุดได้ ลองใช้ระยะห่างกว้างขึ้น</p>` : ''}
-    ${T.length ? `<details><summary>${Math.min(10, T.length)} ไม้ล่าสุด</summary><table><thead><tr><th>เข้าเมื่อ</th><th>ไม้</th><th>แพทเทิร์น</th><th>ออก</th><th>กำไร</th></tr></thead><tbody>${T.slice(-10).reverse().map(t => `<tr><td>${when(C[t.i].t, tf)}</td><td>${SIDE(t.dir)} ${fmt(t.entry)}</td><td>${BY[t.pat][1]}</td><td>${{ stop: 'ชนจุดหยุด', target: 'ถึงเป้า', time: 'ครบเวลา' }[t.why]}</td><td>${rr(t.r)}</td></tr>`).join('')}</tbody></table></details>` : ''}`);
+    ${T.length ? `<details><summary>${Math.min(10, T.length)} ไม้ล่าสุด</summary><table><thead><tr><th>เข้าเมื่อ</th><th>ไม้</th><th>แนวที่ทะลุ</th><th>ออก</th><th>กำไร</th></tr></thead><tbody>${T.slice(-10).reverse().map(t => `<tr><td>${when(C[t.i].t, tf)}</td><td>${SIDE(t.dir)} ${fmt(t.entry)}</td><td>${fmt(t.level)}</td><td>${{ stop: 'ชนจุดหยุด', target: 'ถึงเป้า', time: 'ครบเวลา' }[t.why]}</td><td>${rr(t.r)}</td></tr>`).join('')}</tbody></table></details>` : ''}`);
 }
-$('enp').onclick = e => { const b = e.target.closest('[data-pat]'); if (!b) return; sel = b.dataset.pat; hover = null; fitView(); render(); document.querySelector('.main').scrollIntoView({ block: 'start' }); };
 const enGo = v => { if (!Number.isFinite(Date.parse(v))) return; EN.from = v; store.set('gold-from', v); for (const k in EN.H) if (EN.H[k].err) delete EN.H[k]; $('end').blur(); enUI(); };
 $('enf').onsubmit = e => { e.preventDefault(); enGo($('end').value); };
 $('enf').onclick = e => { const b = e.target.closest('[data-from]'); if (b) enGo(b.dataset.from); };
@@ -665,7 +669,7 @@ function draw() {
     if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill(); }
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
-  const PL = SG && planNow(tf), enTag = v => PL?.pat && PL.st !== 'lost' && PL.o?.level === v ? '  จุดเข้า ' + SIDE(PL.dir) : '';
+  const PL = SG && planNow(tf), enTag = v => PL?.o?.level === v && PL.st !== 'lost' ? (PL.st === 'now' ? '  ทะลุแล้ว ' : '  รอปิดเบรก ') + SIDE(PL.dir) : '';
   if (SG) for (const v of GoldEntry.minors(SG.base, SG.step, SG.sup.at(-1), SG.res.at(-1))) {   // แนวรอง เส้นบาง เขียนราคาเฉพาะช่องที่ราคาอยู่
     const y = Y(v), col = v > data['1h'].C.at(-1).c ? '#c81e35' : '#1f4fd8', tag = enTag(v), box = v > SG.sup[0] && v < SG.res[0]; if (y < T - 4 || y > H - B) continue;
     cx.strokeStyle = col; cx.lineWidth = tag ? 2 : 1; cx.globalAlpha = tag ? 1 : .6; cx.setLineDash(tag ? [] : [6, 5]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;

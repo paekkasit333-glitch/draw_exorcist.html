@@ -42,6 +42,11 @@ for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, t
   const chk = [[px(o, 97), undefined], [px(o, 99), 'near'], [px(o, 100.5), 'touch'], [px({ ...o, status: 'confirmed' }, 99), undefined], [px({ ...o, dir: -1 }, 101), 'near'],
     [px(r, 91), 'near'], [px(r, 95), undefined], [px({ ...o, id: 'abcd' }, 101), 'near'], [px({ ...o, id: 'abcd' }, 105), undefined]];
   const bad = chk.filter(([a, b]) => a?.stage !== b).length; if (bad || px(r, 91).dir !== -1) fail++; console.log(bad ? 'FAIL' : 'ok  ', 'ใกล้เกิด', chk.length - bad + '/' + chk.length); }
+// ค้างรูปล่าสุด: ยอดคู่ถึงเป้าแล้วราคานิ่งยาว ปัจจุบันไม่เจอ แต่ต้องค้างไว้พร้อมผล
+{ const E = globalThis.GoldEngine; seed = 9; const C = make([...cases.dt[0], [60, 76], [150, 77]]), now = detect(C), h = E.last(C), s = E.hold(h, C.slice(5), 5);
+  const ok = !now.length && h?.held && ['stop', 'target', 'open', 'void'].includes(h.result) && s.start === h.start - 5 && s.when === h.when && s.result === h.result && E.hold(h, C, 200) === null;
+  seed = 9; const D = make([...cases.dt[0], [60, 76], [64, 76]]), d = detect(D).find(o => o.id === 'dt'), r = d && E.hold(d, D).result;
+  if (!ok || r !== 'target') fail++; console.log(ok && r === 'target' ? 'ok  ' : 'FAIL', 'ค้างรูปล่าสุด', now.length, h?.id, h?.result, r); }
 // ราคาสุ่มล้วน: ดูว่าเจอเกินจริงแค่ไหน
 seed = 42; let hits = 0; const by = {}; const R = 400;
 for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 300; i++) { const o = p; let h = o, l = o; for (let k = 0; k < 8; k++) { p += (rnd() + rnd() + rnd() - 1.5) * 2; h = Math.max(h, p); l = Math.min(l, p); } C.push({ t: i, o, h, l, c: p }); }

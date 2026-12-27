@@ -292,11 +292,31 @@
     return s.gap > o.atr ? null : { ...s, stage: s.gap <= 0 ? 'touch' : 'near' };
   }
 
+  /* แพทเทิร์นล่าสุดที่เคยเจอ ใช้ค้างบนกราฟตอนที่ปัจจุบันไม่มีรูปใด */
+  function last(C) {
+    for (let i = C.length - 2; i >= 40; i--) { const F = detect(C.slice(0, i + 1)); if (F.length) return hold(F[0], C); }
+    return null;
+  }
+  // ค้างรูป o ไว้บนกราฟ C โดยแท่งหน้าสุดหลุดไปแล้ว cut แท่ง พร้อมผลจริงหลังจากนั้น
+  function hold(o, C, cut = 0) {
+    const mv = a => a && a.map(p => ({ ...p, i: p.i - cut })), b = o.breakIdx == null ? null : o.breakIdx - cut;
+    const h = { ...o, held: true, px: null, both: false, start: o.start - cut, end: o.end - cut, breakIdx: b, pts: mv(o.pts), sup: mv(o.sup), res: mv(o.res), curve: mv(o.curve) };
+    if (h.end < 0 || (b != null && b < 0)) return null;                        // เก่าจนหลุดกราฟไปแล้ว
+    h.when ??= C[b ?? Math.max(0, h.start)].t; h.result = b == null ? 'void' : 'open';
+    for (let j = b + 1; b != null && j < C.length; j++) {
+      if (o.dir * (C[j].c - o.stop) < 0) { h.result = 'stop'; break; }
+      if (o.dir * ((o.dir > 0 ? C[j].h : C[j].l) - o.target) >= 0) { h.result = 'target'; break; }
+    }
+    return h;
+  }
+
   /* ---- ส่วนที่หน้าเว็บกับบอตใช้ร่วมกัน ---- */
   // ตลาดทองปิด ศุกร์ 22:00 ถึง อาทิตย์ 22:00 UTC
   const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
   // ช่วงปิด Twelve Data เติมแท่งราคานิ่งมาให้ ต้องตัดออกก่อนหาแพทเทิร์น
   const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
-  const stName = o => o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
-  root.GoldEngine = { stName, isShut, realBar, proximity, detect, zigzag, avgRange };
+  const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
+  const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
+  const stName = o => o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
+  root.GoldEngine = { last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

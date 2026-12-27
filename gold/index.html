@@ -110,7 +110,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
 <div class="note">
-  <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก</p>
+  <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
   <p id="srcnote"></p>
 </div>
@@ -206,13 +206,14 @@ async function load() {
   TF.forEach(([k, , m], i) => {
     const C = got[i], closed = C.filter(c => c.t + m * 6e4 <= Date.now());
     const found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
-    data[k] = { C, found };
+    const mark = src.name + closed.at(-1).t, prev = data[k];
+    data[k] = { C, found, mark, view: found.length ? found : prev?.mark === mark && !prev.found.length ? prev.view : [GoldEngine.last(closed)].filter(Boolean) };
   });
   if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
-  if (!data[tf].found.some(o => o.id === sel)) sel = data[tf].found[0]?.id ?? null;
+  const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
   $('src').textContent = src.name; loadedAt = Date.now(); stream(); liveUI();
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย ${src.ws ? 'ราคาวิ่งสดขณะเปิดหน้าไว้ ถ้าสัญญาณสดหลุดจะ' : 'หน้านี้'}โหลดใหม่เองทุก ${src.every || '1 นาที'}`;
-  if (first || was !== src) fitView(); else if (view.b >= view.last) { const d = data[tf].C.length - 1 - view.last; view.a += d; view.b += d; view.last += d; }
+  if (first || was !== src || was1 !== sel) fitView(); else if (view.b >= view.last) { const d = data[tf].C.length - 1 - view.last; view.a += d; view.b += d; view.last += d; }
   render(); alerts();
 }
 
@@ -247,7 +248,7 @@ function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI();
   if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
   document.querySelectorAll('#near li button').forEach(b => { const o = data[b.dataset.tf].found.find(x => x.id === b.dataset.id); if (o?.px) b.lastElementChild.textContent = nearText(o); });
-  const o = data[tf].found.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
+  const o = data[tf].view.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
   draw();
 }
 const nearText = o => `${stName(o)} ${o.px.gap > 0 ? `อีก ${fmt(o.px.gap)} ถึง ${fmt(o.px.level)}` : `ที่ ${fmt(o.px.level)}`}`;
@@ -312,33 +313,33 @@ function render() {
     $('warn').textContent = [shut && (tf === '1h' || tf === '4h') && (src === TD ? 'ตลาดทองปิดช่วงสุดสัปดาห์ ราคาที่เห็นเป็นราคาปิดล่าสุด' : 'ตอนนี้ตลาดทองหลักปิดช่วงสุดสัปดาห์ ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง'), dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
     $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
   }
-  put($('tabs'), TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : 'ไม่พบ') : '–'}</small></button>`).join(''));
+  put($('tabs'), TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : data[k].view.length ? 'ค้างล่าสุด' : 'ไม่พบ') : '–'}</small></button>`).join(''));
   for (const g of [0, 1]) put($('g' + g), PAT.filter(p => p[2] === g).map(p => {
-    const f = TF.flatMap(([k, n]) => (data[k]?.found || []).filter(o => o.id === p[0]).map(o => ({ k, n, o })));
+    const f = TF.flatMap(([k, n]) => (data[k]?.view || []).filter(o => o.id === p[0]).map(o => ({ k, n, o })));
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
-    return `<article class="card ${f.some(x => x.o.status !== 'done') ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
+    return `<article class="card ${f.some(x => x.o.status !== 'done' && !x.o.held) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join(''));
   if (data[tf]) sig = signature();
   side(); draw();
 }
 function side() {
   if (!data[tf]) return;
-  const F = data[tf].found, o = F.find(x => x.id === sel);
+  const F = data[tf].view, o = F.find(x => x.id === sel);
   put($('picks'), F.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === sel}">${BY[x.id][1]}</button>`).join(''));
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
-  const C = data[tf].C, form = o.status === 'forming', ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
-  const way = o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2><span class="st ${o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>
-  <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `เส้นที่ต้องปิดทะลุ${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
-  ${form ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
+  const C = data[tf].C, form = o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
+  const way = held ? '' : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>
+  <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
+  ${form && !held ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
-  <div><dt>ความชัดเจนของรูป</dt><dd>${o.score}%</dd></div><div><dt>${o.breakIdx != null ? (ab ? 'เวลาที่เกิด D' : 'เบรกเมื่อ') : 'เริ่มก่อตัว'}</dt><dd>${when(C[o.breakIdx ?? o.start].t, tf)}</dd></div></dl>
+  <div><dt>ความชัดเจนของรูป</dt><dd>${o.score}%</dd></div><div><dt>${o.breakIdx != null ? (ab ? 'เวลาที่เกิด D' : 'เบรกเมื่อ') : 'เริ่มก่อตัว'}</dt><dd>${when(o.when ?? C[o.breakIdx ?? o.start].t, tf)}</dd></div></dl>
   ${o.both ? '<p class="mut">ตัวเลขด้านบนคิดจากทิศตามแนวโน้มเดิม</p>' : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
   if (b.dataset.tf) tf = b.dataset.tf;
-  sel = b.dataset.id || (data[tf].found[0]?.id ?? null);
+  sel = b.dataset.id || (data[tf].view[0]?.id ?? null);
   const card = b.closest('.card,#near'), box = b.closest('.tabs,#picks,.card')?.id; hover = null; fitView(); render();
   if (card) document.querySelector('.main').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   else document.querySelector(box === 'tabs' ? `#tabs [data-tf="${tf}"]` : `#picks [data-id="${sel}"]`)?.focus();
@@ -378,7 +379,7 @@ async function startReplay(T) {
     const R = pack.R; let i = R.start; while (i < R.end && R.at(i + 1).T <= T) i++;
     if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
     data = {}; sel = null; $('err').hidden = true; show(i); fresh(RP.seen, R.at(i).T); RP.snap[i] = { ...RP.seen };
-    sel = data[tf].found[0]?.id ?? null; fitView(); render(); liveUI(); logUI();
+    sel = data[tf].view[0]?.id ?? null; fitView(); render(); liveUI(); logUI();
     $('rpf').hidden = true; $('rpe').hidden = false; $('log').hidden = false; say('กดเล่น แล้วดูการเตือนที่เกิดขึ้น');
   } catch (e) { say(/HTTP|fetch|abort/i.test(e.message) ? 'โหลดข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message); }
   rpBusy = false;
@@ -388,7 +389,14 @@ function show(i) {
   const x = RP.R.at(i), old = data[tf]?.C; RP.i = i; RP.T = x.T;
   for (const [k] of TF) {
     const { closed, C } = x.tf[k], mark = closed.at(-1).t, found = data[k] && RP.ver[k] === mark ? data[k].found : GoldEngine.detect(closed);
-    RP.ver[k] = mark; for (const o of found) o.px = GoldEngine.proximity(o, x.price); data[k] = { C, found };
+    for (const o of found) o.px = GoldEngine.proximity(o, x.price);
+    const prev = data[k], same = prev && RP.ver[k] === mark; let v = found;
+    if (!found.length) {                                         // ไม่มีรูปใหม่ ค้างรูปล่าสุดของกรอบนี้ไว้
+      if (same) v = prev.view;
+      else if (prev && RP.ver[k]) v = prev.view.slice(0, 1).map(o => GoldEngine.hold(o, closed, Math.max(0, prev.C.findIndex(c => c.t === closed[0].t)))).filter(Boolean);
+      else v = [GoldEngine.last(closed)].filter(Boolean);
+    }
+    RP.ver[k] = mark; data[k] = { C, found, view: v };
   }
   const C = data[tf].C;
   if (old && view) {                                           // เลื่อนมุมมองตามแท่งใหม่ ถ้าไม่ได้ลากไปดูอดีตอยู่
@@ -408,13 +416,13 @@ function forward(n) {
     logUI(); if (bell) beep(); say('เตือน: ' + ev.map(e => e.text).join(' / '));
     if ($('rph').checked) { halt(); focusOn(ev[0]); return; }
   }
-  if (!data[tf].found.some(o => o.id === sel)) { sel = data[tf].found[0]?.id ?? null; }
+  if (!data[tf].view.some(o => o.id === sel)) { sel = data[tf].view[0]?.id ?? null; if (view.b >= data[tf].C.length - 1) fitView(); }
   render(); $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
 }
-function focusOn(e) { tf = e.k; sel = data[tf].found.some(o => o.id === e.id) ? e.id : data[tf].found[0]?.id ?? null; hover = null; fitView(); render(); }
+function focusOn(e) { tf = e.k; sel = data[tf].found.some(o => o.id === e.id) ? e.id : data[tf].view[0]?.id ?? null; hover = null; fitView(); render(); }
 function seek(i) {
   halt(); i = Math.max(RP.first, i); RP.ver = {}; RP.log = RP.log.filter(e => e.i <= i); show(i);
-  RP.seen = { ...RP.snap[i] }; if (!data[tf].found.some(o => o.id === sel)) sel = data[tf].found[0]?.id ?? null; render(); logUI();
+  RP.seen = { ...RP.snap[i] }; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null; render(); logUI();
 }
 function halt() { if (RP) { clearTimeout(RP.timer); RP.timer = 0; } $('rpp').textContent = 'เล่น'; }
 function play() {
@@ -453,7 +461,7 @@ keyUI();
 /* ---- กราฟ ---- */
 const cv = $('cv'), cx = cv.getContext('2d'); let G = null;
 function fitView() {
-  const n = data[tf].C.length, o = data[tf].found.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
+  const n = data[tf].C.length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));
   view = { a: Math.max(0, a), b: n - 1, last: n - 1 };
 }
@@ -461,17 +469,17 @@ function draw() {
   const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W) return;
   cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
   if (!data[tf] || !view) return;
-  const C = data[tf].C, o = data[tf].found.find(x => x.id === sel), R = 72, B = 26, T = 40;
+  const C = data[tf].C, o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
   const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = atEnd ? far + Math.max(3, (view.b - view.a) * .05) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
-  if (o && atEnd) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
+  if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
   const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R };
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
   const L = [];                                            // ป้ายราคาขวามือ
-  if (o) { L.push([o.target, 'เป้า', '#08714c'], [o.level, o.id === 'abcd' ? 'D' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); }
+  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [o.level, o.id === 'abcd' ? 'D' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); }
   const now = C.at(-1).c; L.push([now, '', '#8a5a00']);
   const lab = L.filter(l => l[0] > lo && l[0] < hi).map(l => ({ v: l[0], t: l[1], c: l[2], y: Y(l[0]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 19);
@@ -485,7 +493,7 @@ function draw() {
   for (let i = Math.ceil(view.a); i <= view.b; i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40)
     cx.fillText(tf === '1d' || tf === '1w' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
   cx.save(); cx.beginPath(); cx.rect(0, 0, W - R, H - B); cx.clip();
-  if (o) { cx.fillStyle = '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? Math.max(o.end, C.length - 1)) - X(o.start) + sx, H - T - B); }
+  if (o) { cx.fillStyle = o.held ? '#69738f26' : '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? (o.held ? o.end : Math.max(o.end, C.length - 1))) - X(o.start) + sx, H - T - B); }
   const bw = Math.max(1, Math.min(14, sx * .66));
   for (let i = Math.max(0, Math.floor(view.a)); i <= view.b; i++) {
     const c = C[i], x = X(i), up = c.c >= c.o, t = Y(Math.max(c.o, c.c)), b = Math.max(t + 1, Y(Math.min(c.o, c.c)));
@@ -497,7 +505,7 @@ function draw() {
     const P = [...o.pts]; if (o.projected) { const d = P.pop(); path([P.at(-1), d], '#0b1a45', 2, [5, 5]); }
     if (o.breakIdx != null && o.id !== 'abcd') P.push({ i: o.breakIdx, p: C[o.breakIdx].c });
     path(o.curve || P, '#0b1a45', 2.5);
-    const ext = l => l && l.length === 2 && o.breakIdx == null && l[1].i < C.length - 1 ? [l[0], { i: C.length - 1, p: l[0].p + (l[1].p - l[0].p) * (C.length - 1 - l[0].i) / (l[1].i - l[0].i || 1) }] : l;
+    const ext = l => l && l.length === 2 && o.breakIdx == null && !o.held && l[1].i < C.length - 1 ? [l[0], { i: C.length - 1, p: l[0].p + (l[1].p - l[0].p) * (C.length - 1 - l[0].i) / (l[1].i - l[0].i || 1) }] : l;
     path(ext(o.res), '#c81e35', 2.5, [8, 5]); path(ext(o.sup), '#1f4fd8', 2.5);
     cx.textAlign = 'center'; cx.font = '700 14px ' + font;
     (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });

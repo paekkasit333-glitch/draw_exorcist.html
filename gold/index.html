@@ -353,7 +353,7 @@ function srUI() {
   $('srx').hidden = $('srcl').hidden = !s; if (s) $('src3').checked = s.center !== false;
   if (srFor !== tf) {                                            // เติมช่องเฉพาะตอนเปลี่ยนกรอบ ไม่ทับที่กำลังพิมพ์
     srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${TF.find(t => t[0] === tf)[1]}`; $('srb').value = s?.base ?? ''; $('srs').value = s?.step ?? '';
-    $('srm').textContent = s ? '' : 'กรอกราคาแนวหนึ่งเส้นกับระยะห่าง ระบบจะวางต้าน 3 รับ 3 รอบราคาปัจจุบัน';
+    $('srm').textContent = s ? '' : 'กรอกราคาแนวหนึ่งเส้นกับระยะห่าง ระบบจะต่อเส้นไปเรื่อย ๆ แล้วแสดงต้าน 2 รับ 2 ที่ใกล้ราคาที่สุด';
   }
   srText();
 }
@@ -527,7 +527,7 @@ function draw() {
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
-  const G6 = srNow(), mid = G6 && G6.center !== false && atEnd; if (mid) { const c = data['1h'].C.at(-1).c; lo = c - G6.step * 3.15; hi = c + G6.step * 3.15; }
+  const SG = srNow(), mid = SG && SG.center !== false && atEnd; if (mid) { const c = data['1h'].C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
   const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R };
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
@@ -575,7 +575,7 @@ function draw() {
     if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill(); }
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
-  if (G6) for (const [a, name, col] of [[G6.res, 'ต้าน', '#c81e35'], [G6.sup, 'รับ', '#1f4fd8']]) a.forEach((v, j) => {
+  if (SG) for (const [a, name, col] of [[SG.res, 'ต้าน', '#c81e35'], [SG.sup, 'รับ', '#1f4fd8']]) a.forEach((v, j) => {
     const y = Y(v); if (y < T - 4 || y > H - B) return;
     cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke();
     const t = `${name} ${j + 1}  ${fmt(v)}`; cx.font = '500 12px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 12, ty = Math.max(T + 5, Math.min(H - B - 9, y));

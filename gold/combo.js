@@ -1,4 +1,6 @@
-/* สัญญาณรวม 3 วิธี: โครงสร้างตลาดบอกทิศ + แพทเทิร์นไปทางเดียวกัน + ปิดทะลุแนวของผู้ใช้แล้วรีเทส (แตะเส้นแล้วปิดยืนฝั่งที่ทะลุ)
+/* สัญญาณรวม 3 วิธี: โครงสร้างตลาดบอกทิศ + แพทเทิร์นไปทางเดียวกัน + จังหวะเข้าจากแนวของผู้ใช้ เลือกได้ 2 แบบ
+   close  = มีทิศกับแพทเทิร์นอยู่ก่อนแล้ว จากนั้นแท่งปิดทะลุแนวหลัก
+   retest = ปิดทะลุแนวหลักหรือแนวรอง แล้วกลับมาแตะเส้นและปิดยืนฝั่งที่ทะลุ
    ครบแล้วเข้าตอนเปิดแท่งถัดไป หยุดหลังแนวครึ่งช่อง เป้า RR 1:3 ทดสอบย้อนหลังด้วยกติกาเดียวกัน ถือทีละไม้ คิดสเปรดแล้ว
    ถ้าในแท่งเดียวไม่รู้ว่าอะไรเกิดก่อน ให้นับทางที่แย่กว่าเสมอ */
 (function (root) {
@@ -30,11 +32,18 @@
     const open = d => [...act[d]].filter(([, j]) => j + WAIT >= C.length).map(([l, j]) => ({ level: at(l), left: WAIT - (C.length - 1 - j) })).sort((x, y) => d * (y.level - x.level));
     return { hit, open: { 1: open(1), '-1': open(-1) } };
   }
+  // แนวหลักที่แต่ละแท่งปิดทะลุ ถ้าทะลุหลายเส้นใช้เส้นที่ใกล้ราคาปิดที่สุด
+  function closes(C, base, step) {
+    const F = p => Math.floor((p - base) / step + 1e-9), at = l => Math.round((base + l * step) * 1e4) / 1e4;
+    return C.map((b, i) => { if (!i) return {}; const a = F(C[i - 1].c), n = F(b.c); return n > a ? { 1: at(n) } : n < a ? { '-1': at(n + 1) } : {}; });
+  }
+  // แบบ close นับเฉพาะเมื่อทิศและแพทเทิร์นมีตั้งแต่แท่งก่อนที่จะปิดทะลุ และทิศยังเหมือนเดิม
+  const before = S => S.map((s, i) => { const q = S[i - 1], ok = s && q && s.dir === q.dir && q.pat; return { dir: s?.dir || 0, pat: ok ? q.pat : null }; });
   function order(dir, level, step, entry) {
     const stop = level - dir * SL * step, risk = dir * (entry - stop);
     return risk > 0.05 * step ? { dir, level, stop, entry, risk, target: entry + dir * RR * risk } : null;
   }
-  // S[i] = สภาพหลังแท่ง i ปิด, first = แท่งแรกที่เข้าได้, any = รีเทสอย่างเดียว ไว้เทียบ
+  // S[i] = สภาพหลังแท่ง i ปิด, first = แท่งแรกที่เข้าได้, any = ไม่ดูทิศกับแพทเทิร์น ไว้เทียบ
   function sim(C, S, hit, first, step, any) {
     const T = []; let pos = null;
     for (let i = Math.max(1, first); i < C.length; i++) {
@@ -56,6 +65,8 @@
     const r = T.reduce((s, t) => s + t.r, 0) / n, se = n > 1 ? Math.sqrt(T.reduce((s, t) => s + (t.r - r) ** 2, 0) / (n - 1) / n) : 0;
     return { n, win: T.filter(t => t.r > 0).length / n, r, se };
   }
+  // แพ้ชนะทีละไม้: จำนวนชนะ แพ้ ผลรวมเป็น R และแพ้ติดกันมากสุด
+  function tally(T) { let win = 0, sum = 0, run = 0, streak = 0; for (const t of T) { sum += t.r; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); } return { win, lose: T.length - win, sum, streak }; }
   const grade = a => a.n < 20 ? 'few' : a.r <= 0 ? 'fail' : a.r - 1.64 * a.se > 0 ? 'pass' : 'weak';
-  root.GoldCombo = { MIN, WAIT, match, state, retests, order, sim, stat, grade };
+  root.GoldCombo = { MIN, WAIT, match, state, retests, closes, before, order, sim, stat, tally, grade };
 })(typeof window === 'undefined' ? globalThis : window);

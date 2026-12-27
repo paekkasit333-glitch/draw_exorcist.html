@@ -10,9 +10,13 @@ R = E.retests(mk([[110, 111, 109, 110], [110, 126, 109, 125], ...Array(11).fill(
 const C0 = mk([[110, 111, 109, 110], [110, 126, 109, 125], [125, 128, 119, 124], [124, 126, 122, 125], [125, 260, 124, 255]]), sim = (st, any) => E.sim(C0, C0.map(() => st), E.retests(C0, 100, 80).hit, 1, 80, any);
 let t = sim({ dir: 1, pat: 'flag' })[0]; A(t.i === 3 && t.entry === 124 && t.stop === 80 && t.target === 256 && t.why === 'target' && Math.abs(t.r - (132 - 124 * .00012) / 44) < 1e-9);
 A.equal(sim({ dir: 1, pat: null }).length, 0); A.equal(sim({ dir: -1, pat: 'flag' }).length, 0); A.equal(sim({ dir: 0, pat: null }, true).length, 1); console.log('ok   ทะลุ รีเทส และกติกาเข้าออก');
+A.deepEqual(E.closes(mk([[110, 111, 109, 110], [110, 270, 109, 265], [265, 266, 150, 170], [170, 175, 165, 172]]), 100, 80), [{}, { 1: 260 }, { '-1': 180 }, {}]);
+const st = (dir, pat) => ({ dir, pat }); A.deepEqual(E.before([null, st(1, 'flag'), st(1, null), st(1, 'dt'), st(-1, 'dt'), st(-1, null)]).map(x => x.pat), [null, null, 'flag', null, null, 'dt']);
+A.deepEqual(E.tally([{ r: 3 }, { r: -1 }, { r: -1 }, { r: 2 }, { r: -1 }]), { win: 2, lose: 3, sum: 2, streak: 2 }); console.log('ok   ปิดทะลุแนวหลัก และนับแพ้ชนะ');
 const walk = n => { let p = 3600; return Array.from({ length: n }, (_, i) => { const o = p; let h = p, l = p; for (let j = 0; j < 40; j++) { p += (r() - .5) * 2; h = Math.max(h, p); l = Math.min(l, p); } return bar(o, h, l, p, i); }); };
 const all = []; for (let k = 0; k < 8; k++) {
   const C = walk(900), f = D => E.sim(D, D.map((_, i) => i < 59 ? null : E.state(D, i)), E.retests(D, 3600, 25).hit, 60, 25), T = f(C); all.push(...T);
-  if (!k) { A.deepEqual(f(C.slice(0, 600)), T.filter(x => x.j < 600)); console.log('ok   ไม่เห็นอนาคต'); }
+  const g = D => E.sim(D, E.before(D.map((_, i) => i < 59 ? null : E.state(D, i))), E.closes(D, 3600, 25), 61, 25);
+  if (!k) { A.deepEqual(g(C.slice(0, 600)), g(C).filter(x => x.j < 600)); A.deepEqual(f(C.slice(0, 600)), T.filter(x => x.j < 600)); console.log('ok   ไม่เห็นอนาคต'); }
 }
 const q = E.stat(all); console.log('     ราคาสุ่ม', q.n, 'ไม้', q.r.toFixed(3) + 'R ±' + q.se.toFixed(2)); A(q.n > 20 && Math.abs(q.r) < 2.5 * q.se + .05); console.log('ผ่านทั้งหมด');

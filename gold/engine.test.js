@@ -57,6 +57,7 @@ for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, t
   const ok = eq(g(3600, 50, 3639.8), [3650, 3700], [3600, 3550]) && eq(g(3600, 50, 3650), [3700, 3750], [3650, 3600]) && eq(g(3600, 50, 3649.99), [3650, 3700], [3600, 3550])
     && eq(g(1000, 50, 3639.8), [3650, 3700], [3600, 3550]) && eq(g(9000, 50, 3639.8), [3650, 3700], [3600, 3550]) && eq(g(1012, 37.5, 3639.8), [3674.5, 3712], [3637, 3599.5]) && eq(g(100, .1, 3600.3), [3600.4, 3600.5], [3600.3, 3600.2]);
   if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'แนวรับแนวต้าน'); }
+{ const ok = JSON.stringify(globalThis.GoldEngine.minors(3600, 100, 3500, 3700)) === '[3525,3550,3575,3625,3650,3675]'; if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'แนวรอง'); }
 // ราคาสุ่มล้วน: ดูว่าเจอเกินจริงแค่ไหน
 seed = 42; let hits = 0; const by = {}; const R = 400;
 for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 300; i++) { const o = p; let h = o, l = o; for (let k = 0; k < 8; k++) { p += (rnd() + rnd() + rnd() - 1.5) * 2; h = Math.max(h, p); l = Math.min(l, p); } C.push({ t: i, o, h, l, c: p }); }

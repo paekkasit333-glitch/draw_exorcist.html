@@ -4,9 +4,10 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 5;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 6;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tp = กี่เท่าของ SL, flip = แพทเทิร์น 1H เบรกฝั่งตรงข้ามแล้วทำอย่างไร: win ออกเฉพาะตอนมีกำไร, all ออกทุกกรณี
   const WAYS = { cut: { tp: 3, flip: 'win' }, run: { flip: 'all' }, fix: { tp: 3 } };
+  const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ให้ข้ามไม้นั้น (ใช้กับการเข้าเท่านั้น ไม่เกี่ยวกับการออก)
   const G = () => root.GoldEngine;
 
   // แพทเทิร์นที่เพิ่งเบรกบนแท่ง i (เห็นเฉพาะแท่งถึง i) แต่ละครั้งที่เบรกนับครั้งเดียว L = แนวที่ผู้ใช้ตั้งไว้ตอนนั้น
@@ -14,7 +15,7 @@
     const W = H.slice(Math.max(0, i + 1 - WIN), i + 1), out = [];
     for (const o of G().detect(W)) {
       if (o.status !== 'confirmed') continue; const key = o.id + o.dir + W[o.breakIdx].t;
-      if (!used.includes(key)) { used.push(key); out.push({ id: o.id, dir: o.dir, stop: o.stop, target: o.target, level: o.level, line: L ? G().nextLine(L, o.dir, o.level) : null, n: 0 }); }
+      if (!used.includes(key)) { used.push(key); out.push({ id: o.id, dir: o.dir, stop: o.stop, target: o.target, level: o.level, atr: o.atr, line: L ? G().nextLine(L, o.dir, o.level) : null, n: 0 }); }
     }
     used.splice(0, used.length - 300); return out;
   }
@@ -33,7 +34,7 @@
   function step(w, s, sig, tr, b) {
     let p = s.open, isNew = false;
     if (!p) {
-      const c = sig.find(o => o.dir === tr && o.dir * (b.o - o.stop) >= b.o * MINRISK); if (!c) return s;
+      const c = sig.find(o => o.dir === tr && o.dir * (b.o - o.stop) >= b.o * MINRISK && !(o.dir * (b.o - o.level) > FAR * o.atr)); if (!c) return s;
       const risk = c.dir * (b.o - c.stop); isNew = true;
       p = { id: c.id, dir: c.dir, t: b.t, entry: b.o, stop: c.stop, risk, target: w.tp ? b.o + c.dir * w.tp * risk : null };
     }
@@ -64,5 +65,5 @@
     for (const t of L) { r += t.r; pt += t.r * t.risk * 100; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); }
     return { n: L.length, win, lose: L.length - win, r, pt, streak };
   }
-  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, init, next, live: all, step, stats };
+  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, init, next, live: all, step, stats };
 })(typeof window === 'undefined' ? globalThis : window);

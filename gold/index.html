@@ -125,7 +125,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
 <div class="note">
   <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
-  <p><b>สัญญาณ 1H</b> เข้าเมื่อแพทเทิร์น 1H เบรกแล้ว และแท่งที่เพิ่งปิดมีวอลุ่มทางเดียวกัน เข้าตอนเปิดแท่งถัดไป หยุดตามจุดหยุดของแพทเทิร์น เป้า RR 1:3 ถือทีละไม้ ไม่เกิน 60 แท่ง โครงสร้างตลาดและแนวรับแนวต้านใช้ดูประกอบ ไม่อยู่ในเงื่อนไข</p>
+  <p><b>สัญญาณ 1H</b> เข้าเมื่อแพทเทิร์น 1H เบรกแล้ว และแท่งที่เพิ่งปิดมีวอลุ่มทางเดียวกัน เข้าตอนเปิดแท่งถัดไป หยุดและทำกำไร (TP) ตามจุดหยุดกับเป้าของแพทเทิร์น ปิดทันทีที่ราคาแตะ ไม่มีเวลาปิด ถือทีละไม้ โครงสร้างตลาดและแนวรับแนวต้านใช้ดูประกอบ ไม่อยู่ในเงื่อนไข</p>
   <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎเป็นสีเขียวหรือแดงบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
@@ -307,7 +307,7 @@ function fresh(seen, now) {
   }
   const S = sigNow(), lastT = S?.last;                              // สัญญาณ 1H: เตือนตอนเข้า และตอนออกถ้าเคยเตือนเข้า
   if (S?.pos && S.pos.at === lastT && !seen['sig|' + S.pos.at]) { const p = S.pos; seen['sig|' + p.at] = now;
-    msg.push({ k: '1h', id: 'sig', stage: 'hit', dir: p.dir, near: false, st: `เข้า ${BS(p.dir)}`, level: p.entry, text: `สัญญาณ ${BS(p.dir)} 1H แถว ${fmt(p.entry)} หยุด ${fmt(p.stop)} เป้า ${fmt(p.target)} (${BY[p.id][1]} เบรก + วอลุ่ม)` }); }
+    msg.push({ k: '1h', id: 'sig', stage: 'hit', dir: p.dir, near: false, st: `เข้า ${BS(p.dir)}`, level: p.entry, text: `สัญญาณ ${BS(p.dir)} 1H แถว ${fmt(p.entry)} หยุด ${fmt(p.stop)} TP ${fmt(p.target)} (${BY[p.id][1]} เบรก + วอลุ่ม)` }); }
   if (S?.trade && S.trade.end >= lastT && seen['sig|' + S.trade.at] && !seen['sigx|' + S.trade.at]) { const x = S.trade; seen['sigx|' + x.at] = now;
     msg.push({ k: '1h', id: 'sig', stage: 'hit', dir: x.dir, near: false, st: `ปิด ${BS(x.dir)} ${WHY[x.why]}`, level: x.x, text: `ปิดไม้ ${BS(x.dir)} 1H ${WHY[x.why]} ที่ ${fmt(x.x)}` }); }
   for (const id in seen) if (now - seen[id] > 120 * 864e5) delete seen[id];
@@ -541,16 +541,16 @@ function shown() {
 }
 /* ---- สัญญาณ 1H: แพทเทิร์นเบรก + วอลุ่ม ----
    SGM เก็บสถานะหลังแท่งที่ปิดแต่ละแท่ง ของจริงจำลง localStorage ด้วย เพื่อให้ไม้ที่ถืออยู่ไม่เปลี่ยนเมื่อเปิดเว็บใหม่ */
-const SFROM = Date.parse('2026-03-01T00:00:00Z'), SREAL = Date.parse('2026-12-28T02:00:00Z');      // เริ่มนับย้อนหลัง และวันที่เริ่มใช้สัญญาณจริง
-const SGM = new Map(), SGL = { at: 0, on: false }, BS = d => d > 0 ? 'Buy' : 'Sell', WHY = { stop: 'โดนจุดหยุด', target: 'ถึงเป้า', time: 'ครบ 60 แท่ง' };
-const sigSave = (who, st) => { SGM.set(who + st.last, st); if (!who.startsWith('rp')) store.set('gold-sig2', { ...store.get('gold-sig2', {}), [who]: st }); };
+const SFROM = Date.parse('2026-03-01T00:00:00Z'), SREAL = Date.parse('2026-12-28T03:00:00Z');      // เริ่มนับย้อนหลัง และวันที่เริ่มใช้กติกาปัจจุบัน เปลี่ยนกติกาเมื่อไรต้องเลื่อนวันนี้ด้วย
+const SGM = new Map(), SGL = { at: 0, on: false }, BS = d => d > 0 ? 'Buy' : 'Sell', WHY = { stop: 'โดนจุดหยุด', target: 'ถึง TP' };
+const sigSave = (who, st) => { SGM.set(who + st.last, st); if (!who.startsWith('rp')) store.set('gold-sig3', { ...store.get('gold-sig3', {}), [who]: st }); };
 function sigNow() {
   const D = data['1h']?.C; if (!D || (!RP && !src)) return null;
   const now = RP ? RP.T : Date.now(), C = D.filter(c => c.t + 36e5 <= now); if (C.length < 60) return null;
   const who = RP ? `rp${RP.name}${RP.R.T0}` : src.name, last = C.at(-1), id = t => who + t; let st = SGM.get(id(last.t));
   if (!st) {
     for (let i = C.length - 2; i >= 0 && !st; i--) st = SGM.get(id(C[i].t));
-    if (!st && !RP) { const s = store.get('gold-sig2', {})[who]; if (s && C.some(c => c.t === s.last)) st = s; }
+    if (!st && !RP) { const s = store.get('gold-sig3', {})[who]; if (s && C.some(c => c.t === s.last)) st = s; }
     if (!st && RP) st = GoldSignal.run(RP.R.hours(RP.i));
     if (!st && (src === TD || src === SOURCES[0])) return sigLoad(who), null;      // ครั้งแรกโหลดประวัติตั้งแต่ มี.ค. 69 เพื่อให้สถิติครบ
     st = GoldSignal.run(C, st); sigSave(who, st);
@@ -568,7 +568,7 @@ function sigUI() {
   const S = sigNow(), el = $('sig'), p = S?.pos, x = S?.trade, now = p && p.at === S.last, shut = !RP && src === TD && isShut(Date.now()), hm = t => when(t, '1h'); el.hidden = false; el.className = now ? (p.dir > 0 ? 'buy' : 'sell') : '';
   const old = x ? `<small>ไม้ก่อนหน้า ${BS(x.dir)} ${fmt(x.entry)} ${WHY[x.why]} ที่ ${fmt(x.x)} เมื่อ ${hm(x.end)}</small>` : '';
   if (!S) return put(el, '<b class="s">สัญญาณ 1H</b>กำลังเตรียมข้อมูล…');
-  if (p) return put(el, `<b class="s">${now ? `${BS(p.dir)} ${shut ? 'เมื่อตลาดเปิด' : 'ได้ตอนนี้'}` : `กำลังถือ ${BS(p.dir)}`}</b>${BY[p.id][1]} เบรก + วอลุ่ม${now ? ' เข้าได้เฉพาะในแท่งนี้' : ` เข้าเมื่อ ${hm(p.t)} ไม่ควรเข้าตามทีหลัง`}<dl><div><dt>เข้าแถว</dt><dd>${fmt(p.entry)}</dd></div><div><dt>หยุด</dt><dd>${fmt(p.stop)}</dd></div><div><dt>เป้า</dt><dd>${fmt(p.target)}</dd></div></dl>${old}`);
+  if (p) return put(el, `<b class="s">${now ? `${BS(p.dir)} ${shut ? 'เมื่อตลาดเปิด' : 'ได้ตอนนี้'}` : `กำลังถือ ${BS(p.dir)}`}</b>${BY[p.id][1]} เบรก + วอลุ่ม${now ? ' เข้าได้เฉพาะในแท่งนี้' : ` เข้าเมื่อ ${hm(p.t)} ไม่ควรเข้าตามทีหลัง`}<dl><div><dt>เข้าแถว</dt><dd>${fmt(p.entry)}</dd></div><div><dt>หยุด</dt><dd>${fmt(p.stop)}</dd></div><div><dt>TP</dt><dd>${fmt(p.target)}</dd></div></dl><small>เสี่ยง ${fmt(p.risk)} ได้ ${fmt(Math.abs(p.target - p.entry))} (RR 1:${(Math.abs(p.target - p.entry) / p.risk).toFixed(1)}) แตะเมื่อไรปิดทันที</small>${old}`);
   const B = data['1h'].found.filter(o => o.status === 'confirmed'), C = data['1h'].C, w = B.filter(o => !S.used.includes(GoldSignal.keyOf(o, C)));
   put(el, `<b class="s">สัญญาณ 1H: ยังไม่เข้า</b>${w.length ? w.slice(0, 2).map(o => `${BY[o.id][1]} เบรก${o.dir > 0 ? 'ขึ้น' : 'ลง'}แล้ว รอวอลุ่มฝั่ง${o.dir > 0 ? 'ขึ้น' : 'ลง'}`).join('<br>') : B.length ? 'แพทเทิร์นนี้เข้าไปแล้ว รอรูปใหม่' : 'รอแพทเทิร์นเบรกใน 1H'}${old}`);
 }
@@ -614,7 +614,7 @@ function draw() {
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
   const L = [];                                            // ป้ายราคาขวามือ
-  if (PS) L.push([PS.target, 'เป้า', '#08714c'], [PS.entry, 'เข้า', '#0b1a45'], [PS.stop, 'หยุด', '#c81e35']);
+  if (PS) L.push([PS.target, 'TP', '#08714c'], [PS.entry, 'เข้า', '#0b1a45'], [PS.stop, 'หยุด', '#c81e35']);
   else if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [o.level, o.id === 'abcd' ? 'D' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); }
   const now = C.at(-1).c; L.push([now, '', '#8a5a00']);
   const lab = L.filter(l => l[0] > lo && l[0] < hi).map(l => ({ v: l[0], t: l[1], c: l[2], y: Y(l[0]) })).sort((a, b) => a.y - b.y);

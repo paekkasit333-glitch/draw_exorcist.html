@@ -51,8 +51,7 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #sr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 #sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 #sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
-#ms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin-bottom:12px}
-#ms button{text-align:left;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:10px 14px;line-height:1.45;font-size:15px}#ms button.near{background:#ffd3d9;color:#3d0510;border-color:#ffd3d9}#ms b{font-size:16px}#ms small{display:block;font-size:14px;color:var(--soft)}#ms .near small{color:inherit}
+#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar label input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}#rpx{margin-left:auto}
 #log ol{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow:auto;background:var(--paper);color:var(--pink);border-radius:12px}#log li button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:48px;text-align:left;border:0;border-bottom:1px solid #cfd5e4;background:none;padding:8px 12px;align-items:center}
@@ -105,11 +104,10 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
   <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
-<div id="ms" hidden></div>
-<form id="sr" hidden><b id="srh"></b>
+<details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
   <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
   <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
-  <p id="srm" role="status"></p></form>
+  <p id="srm" role="status"></p></form></details>
 <div class="main">
   <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
@@ -359,7 +357,8 @@ function srText() {
 }
 const srFill = s => { $('srb').value = s ? s.base : ''; $('srt').value = s ? +(s.base + s.step).toFixed(4) : ''; };      // เก็บเป็นแนวรับกับระยะห่าง แนวต้าน = รับ + ระยะห่าง
 function srUI() {
-  $('sr').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[LV(tf)];
+  $('srd').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[LV(tf)], w = LV(tf) === '4h' ? '1H/4H' : tf === '1d' ? 'วัน' : 'สัปดาห์'; srBtn();
+  $('srs').textContent = s ? `แนว ${w}: ต้าน ${fmt(s.base + s.step)} รับ ${fmt(s.base)}` : `ยังไม่ได้ตั้งแนวรับแนวต้าน ${w}`;
   $('srx').hidden = $('srcl').hidden = !s; if (s) $('src3').checked = s.center !== false;
   if (srFor !== tf) {                                            // เติมช่องเฉพาะตอนเปลี่ยนกรอบ ไม่ทับที่กำลังพิมพ์
     srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${LV(tf) === '4h' ? '1 และ 4 ชั่วโมง (ใช้ชุดเดียวกัน)' : TF.find(t => t[0] === tf)[1]}`; srFill(s);
@@ -367,23 +366,18 @@ function srUI() {
   }
   srText();
 }
+const srBtn = () => { $('srv').textContent = $('srd').open ? 'ปิด' : SR[LV(tf)] ? 'เปลี่ยน' : 'ตั้งแนว'; };
+$('srd').ontoggle = srBtn;
 $('sr').onsubmit = e => {
   e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), x = num('srt'), y = num('srb'), p = data['1h'].C.at(-1).c, base = Math.min(x, y), step = +Math.abs(x - y).toFixed(4);      // กรอกสลับช่องก็ได้
   if (!(x > 0 && y > 0)) { $('srm').textContent = 'กรอกแนวต้านและแนวรับเป็นตัวเลขทั้งสองช่อง เช่น 3650 และ 3600'; return; }
   if (!(step >= .1 && step < p)) { $('srm').textContent = step < .1 ? 'แนวต้านกับแนวรับต้องห่างกันอย่างน้อย 0.1' : 'แนวต้านกับแนวรับห่างกันเกินไป ตรวจตัวเลขอีกครั้ง'; return; }
-  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); srUI(); draw();
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); draw();
 };
 $('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 /* ---- โครงสร้างตลาด ---- */
-function msUI() {
-  const ok = data['1d']?.ms; $('ms').hidden = !ok; $('msl').hidden = !MSTF.includes(tf); if (!ok) return;
-  put($('ms'), MSTF.map(k => {
-    const m = data[k].ms, e = m.events.at(-1), A = msNow(k), nr = A.find(a => a.stage === 'near'), n = TF.find(t => t[0] === k)[1];
-    const lv = (s, dir) => s ? `${dir > 0 ? 'เหนือ' : 'ใต้'} ${fmt(s.p)} = ${GoldEngine.msName(m.trend === -dir ? 'CHoCH' : 'BOS', dir)}` : '';
-    return `<button data-tf="${k}" class="${nr ? 'near' : ''}"><b>โครงสร้าง ${n}: ${m.trend > 0 ? 'ขาขึ้น' : m.trend < 0 ? 'ขาลง' : 'ยังไม่ชัด'}</b>${nr ? `<br><b>${nr.st}</b>` : ''}<small>${e ? `ล่าสุด ${GoldEngine.msName(e.type, e.dir)} ที่ ${fmt(e.level)} เมื่อ ${when(e.tm, k)}` : 'ยังไม่มี BOS หรือ CHoCH'}</small><small>${[lv(m.hi, 1), lv(m.lo, -1)].filter(Boolean).join('<br>')}</small></button>`;
-  }).join(''));
-}
+const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
 $('mso').checked = store.get('gold-ms', true); $('mso').onchange = () => { store.set('gold-ms', $('mso').checked); draw(); };
 function side() {
   if (!data[tf]) return;

@@ -26,6 +26,7 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 #now{margin:0 0 12px;background:var(--paper);color:#0b1a45;border-radius:14px;padding:12px 14px}#now h2{font-size:19px;line-height:1.35}#now>p{margin:2px 0 8px;font-size:15px;line-height:1.45}
 #nowl{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}#nowl button{display:grid;align-content:start;grid-template-columns:74px minmax(0,1fr);gap:0 8px;width:100%;min-height:52px;text-align:left;border:0;border-radius:10px;background:#fff;padding:8px 10px;font-size:15px;line-height:1.4}
 #nowl button>b{grid-row:span 2}#now .u{color:#08614a}#now .d{color:#a5142b}#now .m{color:var(--pmute)}#nowl [aria-pressed=true]{box-shadow:inset 0 0 0 2px #0b1a45}
+.bk{margin:6px 0;line-height:1.6}.bk .u{color:#08614a}.bk .d{color:#a5142b}.st.partial{background:#6b4a00}
 #near{margin-top:18px;background:#ffd3d9;color:#3d0510;border-radius:14px;padding:14px 16px}
 #near h2{font-size:20px;line-height:1.35}#near ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
 #near li button{width:100%;min-height:52px;text-align:left;border:0;border-radius:10px;background:#fff;color:#0b1a45;padding:8px 12px;line-height:1.4}#near li b{display:block}
@@ -117,7 +118,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
     <p id="vol" role="status"></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
-    <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span>
+    <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่</span>
       <label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
@@ -126,7 +127,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
 <div class="note">
-  <p><b>อ่านผลอย่างไร</b> “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
+  <p><b>อ่านผลอย่างไร</b> “ยังไม่สมบูรณ์” คือเจอเค้าของรูปแล้วแต่ราคายังไม่กลับตัวครบจุดสุดท้าย รูปอาจเปลี่ยนหรือหายได้ “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
   <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎเป็นสีเขียวหรือแดงบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
@@ -204,6 +205,17 @@ const WS = { sock: null, src: null, key: '', on: false, last: 0, wait: 2000, ret
 const MSTF = ['4h', '1d'];                                      // กรอบที่ดูโครงสร้างตลาด
 let RP = null;                                                 // โหมดเล่นย้อนหลัง
 let data = {}, tf = '1h', sel = null, view = null, src = null, busy = false, hover = null, loadedAt = 0;
+// วิเคราะห์หนึ่งกรอบจากแท่งที่ปิดแล้ว เรียกตอนโหลดราคาและทุกครั้งที่ขึ้นแท่งใหม่
+function scan(k, m, C) {
+  const closed = C.filter(c => c.t + m * 6e4 <= Date.now()), found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
+  const mark = src.name + closed.at(-1).t, prev = data[k], st = GoldEngine.structure(closed), part = partOf(closed, found);
+  const base = found.length ? found : prev?.mark === mark && !prev.found.length ? prev.base : [GoldEngine.last(closed)].filter(Boolean);
+  return { C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, part, base, view: join(base, part), done: closed.at(-1).t + m * 6e4 };
+}
+// รูปที่ยังไม่สมบูรณ์ ไม่เกิน 2 รูปต่อกรอบ ถ้ามีรูปสมบูรณ์อยู่ให้ขึ้นก่อน ถ้าไม่มีให้ขึ้นแทนรูปที่ค้างไว้
+const isLive = o => !o.held && o.status !== 'done' && o.status !== 'partial';
+const partOf = (closed, found) => GoldEngine.partial(closed, found.map(o => o.id)).slice(0, 2);
+const join = (base, part) => base.some(isLive) ? [...base, ...part] : [...part, ...base.filter(o => !part.some(q => q.id === o.id))];
 async function load() {
   if (busy || RP) return; busy = true;
   let got = null; const was = src, usedKey = key; keyErr = '';
@@ -223,10 +235,7 @@ async function load() {
   }
   const first = !Object.keys(data).length;
   TF.forEach(([k, , m], i) => {
-    const C = got[i], closed = C.filter(c => c.t + m * 6e4 <= Date.now());
-    const found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
-    const mark = src.name + closed.at(-1).t, prev = data[k];
-    data[k] = { C, found, mark, dir: GoldEngine.structure(closed).trend, st: GoldEngine.structure(closed), ms: MSTF.includes(k) ? GoldEngine.structure(closed) : null, view: found.length ? found : prev?.mark === mark && !prev.found.length ? prev.view : [GoldEngine.last(closed)].filter(Boolean) };
+    data[k] = scan(k, m, got[i]);
   });
   if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
   const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
@@ -261,13 +270,15 @@ function tick(p) {
   if (!data[tf] || RP) return;
   const now = Date.now(), prev = data['1h'].C.at(-1).c;
   if (Math.abs(p / prev - 1) > .1) return;                    // ราคากระโดดผิดปกติ ไม่เอา
-  for (const [k, , m] of TF) { newBar(k, m * 6e4, now, p); const l = data[k].C.at(-1); if (l.t + m * 6e4 > now) touch(l, p); for (const o of data[k].found) o.px = GoldEngine.proximity(o, p); }
+  let rolled = false;
+  for (const [k, , m] of TF) { if (newBar(k, m * 6e4, now, p)) { data[k] = scan(k, m, data[k].C); rolled = true; } const l = data[k].C.at(-1); if (l.t + m * 6e4 > now) touch(l, p); for (const o of data[k].found) o.px = GoldEngine.proximity(o, p); }
+  if (rolled) { if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null; render(); alerts(); }      // แท่งเพิ่งปิด วิเคราะห์ใหม่ทันที
   if (now < nextPaint) return; nextPaint = now + 250; paint(p);
 }
 // แท่งเดิมหมดเวลาแล้ว เปิดแท่งใหม่จากราคาสดทันที ไม่ต้องรอโหลดรอบถัดไป (ทำสำเนา ไม่แตะแท่งที่เก็บไว้จากแหล่งราคา)
 function newBar(k, ms, now, p) {
   const C = data[k].C, t = C.at(-1).t + ms; if (now < t || now >= t + ms || (src === TD && !GoldEngine.realBar(t, k))) return;
-  data[k].C = [...C, { t, o: p, h: p, l: p, c: p }];
+  data[k].C = [...C, { t, o: p, h: p, l: p, c: p }]; return true;
 }
 function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI(); srText();
@@ -346,11 +357,11 @@ function render() {
     $('warn').textContent = [shut && (tf === '1h' || tf === '4h') && (src === TD ? 'ตลาดทองปิดช่วงสุดสัปดาห์ ราคาที่เห็นเป็นราคาปิดล่าสุด' : 'ตอนนี้ตลาดทองหลักปิดช่วงสุดสัปดาห์ ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง'), dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
     $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
   }
-  put($('tabs'), TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : data[k].view.length ? 'ค้างล่าสุด' : 'ไม่พบ') : '–'}</small></button>`).join(''));
+  put($('tabs'), TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : data[k].part.length ? 'ยังไม่ครบ ' + data[k].part.length : data[k].view.length ? 'ค้างล่าสุด' : 'ไม่พบ') : '–'}</small></button>`).join(''));
   for (const g of [0, 1]) put($('g' + g), PAT.filter(p => p[2] === g).map(p => {
     const f = TF.flatMap(([k, n]) => (data[k]?.view || []).filter(o => o.id === p[0]).map(o => ({ k, n, o })));
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
-    return `<article class="card ${f.some(x => x.o.status !== 'done' && !x.o.held) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
+    return `<article class="card ${f.some(x => isLive(x.o)) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join(''));
   msUI(); srUI(); if (data['1h']) volUI(); nowUI(); if (data[tf]) sig = signature();
   side(); draw();
@@ -385,19 +396,22 @@ $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('g
 /* ---- โครงสร้างตลาด ---- */
 const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
 $('mso').checked = store.get('gold-ms', true); $('mso').onchange = () => { store.set('gold-ms', $('mso').checked); draw(); };
+// ส่วนที่ขาดของรูปที่ยังไม่สมบูรณ์ และข้อความจุดเบรก ▲ ▼
+const LACK = { dt: 'ยอดที่สอง', db: 'ก้นที่สอง', tt: 'ยอดที่สาม', tb: 'ก้นที่สาม', hs: 'ไหล่ขวา', ihs: 'ไหล่ขวา' };
+const breakText = (o, a, z, now) => { const B = GoldEngine.breaks(o); return B.length ? a + B.map(b => `<b class="${b.dir > 0 ? 'u' : 'd'}">${b.dir > 0 ? '▲ เบรกขึ้น ปิดเหนือ' : '▼ เบรกลง ปิดต่ำกว่า'} ${fmt(b.level)}</b>${now ? ` ห่าง ${fmt(Math.abs(b.level - now))}` : ''}`).join('<br>') + z : ''; };
 function side() {
   if (!data[tf]) return;
   const F = data[tf].view, o = F.find(x => x.id === sel);
   put($('picks'), F.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === sel}">${BY[x.id][1]}</button>`).join(''));
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
-  const C = data[tf].C, form = o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
-  const way = held ? '' : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>
+  const C = data[tf].C, part = o.status === 'partial', form = part || o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
+  const way = held ? '' : part ? `ยังขาด${LACK[o.id] || 'จุดแตะเส้นครั้งสุดท้าย'}` : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}
   <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
   ${form && !held ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
   <div><dt>ความชัดเจนของรูป</dt><dd>${o.score}%</dd></div><div><dt>${o.breakIdx != null ? (ab ? 'เวลาที่เกิด D' : 'เบรกเมื่อ') : 'เริ่มก่อตัว'}</dt><dd>${when(o.when ?? C[o.breakIdx ?? o.start].t, tf)}</dd></div></dl>
-  ${o.both ? '<p class="mut">ตัวเลขด้านบนคิดจากทิศตามแนวโน้มเดิม</p>' : ''}`;
+  ${part ? '<p class="mut">รูปนี้ราคายังไม่กลับตัวครบ อาจเปลี่ยนหรือหายไปเมื่อแท่งใหม่ปิด ย้อนหลังรูปแบบนี้ไปถึงจุดเบรกตามทิศราว 4 ใน 10 ครั้ง</p>' : ''}${o.both ? '<p class="mut">ตัวเลขด้านบนคิดจากทิศตามแนวโน้มเดิม</p>' : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
@@ -458,11 +472,12 @@ function show(i) {
     for (const o of found) o.px = GoldEngine.proximity(o, x.price);
     const prev = data[k], same = prev && RP.ver[k] === mark; let v = found;
     if (!found.length) {                                         // ไม่มีรูปใหม่ ค้างรูปล่าสุดของกรอบนี้ไว้
-      if (same) v = prev.view;
-      else if (prev && RP.ver[k]) v = prev.view.slice(0, 1).map(o => GoldEngine.hold(o, closed, Math.max(0, prev.C.findIndex(c => c.t === closed[0].t)))).filter(Boolean);
+      if (same) v = prev.base;
+      else if (prev && RP.ver[k]) v = prev.base.slice(0, 1).map(o => GoldEngine.hold(o, closed, Math.max(0, prev.C.findIndex(c => c.t === closed[0].t)))).filter(Boolean);
       else v = [GoldEngine.last(closed)].filter(Boolean);
     }
-    RP.ver[k] = mark; data[k] = { C, found, view: v, dir: same ? prev.dir : GoldEngine.structure(closed).trend, st: same ? prev.st : GoldEngine.structure(closed), ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
+    const part = same ? prev.part : partOf(closed, found);
+    RP.ver[k] = mark; data[k] = { C, found, part, base: v, view: join(v, part), done: x.T, dir: same ? prev.dir : GoldEngine.structure(closed).trend, st: same ? prev.st : GoldEngine.structure(closed), ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
   }
   const C = data[tf].C;
   if (old && view) {                                           // เลื่อนมุมมองตามแท่งใหม่ ถ้าไม่ได้ลากไปดูอดีตอยู่
@@ -543,13 +558,14 @@ function volUI() {
 // สรุปแพทเทิร์น โครงสร้าง และวอลุ่มของทุกกรอบ บอกสถานะอย่างเดียว ไม่ใช่สัญญาณเข้าเทรด
 function nowUI() {
   $('now').hidden = !data[tf]; if (!data[tf]) return;
-  const price = data['1h'].C.at(-1).c, ud = d => d > 0 ? 'u' : d < 0 ? 'd' : 'm', trend = d => d > 0 ? 'ขาขึ้น' : d < 0 ? 'ขาลง' : 'ยังไม่ชัด', rank = o => o.px ? 0 : { confirmed: 1, forming: 2, done: 3 }[o.status];
+  const price = data['1h'].C.at(-1).c, ud = d => d > 0 ? 'u' : d < 0 ? 'd' : 'm', trend = d => d > 0 ? 'ขาขึ้น' : d < 0 ? 'ขาลง' : 'ยังไม่ชัด', rank = o => o.px ? 0 : { confirmed: 1, forming: 2, partial: 2, done: 3 }[o.status];
   const D = TF.map(([k]) => data[k].st.trend), up = D.filter(d => d > 0).length, dn = D.filter(d => d < 0).length, act = TF.reduce((s, [k]) => s + data[k].found.filter(o => o.status === 'confirmed' || o.px).length, 0);
-  put($('nows'), `โครงสร้าง ${up > dn ? `<b class="u">ส่วนใหญ่ขาขึ้น</b> ${up}` : dn > up ? `<b class="d">ส่วนใหญ่ขาลง</b> ${dn}` : `<b>ยังไม่ไปทางเดียวกัน</b> ขึ้น ${up} ลง ${dn}`} จาก 4 กรอบ<br>แพทเทิร์น ${act ? `<b>เบรกหรือใกล้เบรก ${act} รูป</b>` : '<b>ยังไม่มีรูปที่เบรกหรือใกล้เบรก</b>'}<br>${$('vol').innerHTML}`);
+  const half = TF.reduce((s, [k]) => s + data[k].part.length, 0);
+  put($('nows'), `โครงสร้าง ${up > dn ? `<b class="u">ส่วนใหญ่ขาขึ้น</b> ${up}` : dn > up ? `<b class="d">ส่วนใหญ่ขาลง</b> ${dn}` : `<b>ยังไม่ไปทางเดียวกัน</b> ขึ้น ${up} ลง ${dn}`} จาก 4 กรอบ<br>แพทเทิร์น ${act ? `<b>เบรกหรือใกล้เบรก ${act} รูป</b>` : '<b>ยังไม่มีรูปที่เบรกหรือใกล้เบรก</b>'}${half ? ` เจอแต่ยังไม่สมบูรณ์ ${half} รูป` : ''}<br>${$('vol').innerHTML}<br><span class="m">คิดจากแท่ง 1H ที่ปิด ${when(data['1h'].done, '1h')} คิดใหม่ทุกครั้งที่แท่งปิด</span>`);
   put($('nowl'), TF.map(([k, n]) => {
-    const { found, view: V, st: m } = data[k], F = [...(found.length ? found : V)].sort((a, b) => rank(a) - rank(b)), o = F[0], d = o && (o.px ? o.px.dir : o.dir), live = o && !o.held && o.status !== 'done', firm = live && (o.px || !o.both);
+    const { found, part, view: V, st: m } = data[k], F = [...(found.some(isLive) ? found : part.length ? part : V)].sort((a, b) => rank(a) - rank(b)), o = F[0], d = o && (o.px ? o.px.dir : o.dir), live = o && !o.held && o.status !== 'done', firm = live && (o.px || !o.both);
     const pat = !o ? '<span class="m">ไม่พบแพทเทิร์น</span>' : !live ? `<span class="m">รูปล่าสุด ${BY[o.id][1]} ${stName(o)}</span>`
-      : `<b class="${firm ? ud(d) : ''}">${BY[o.id][1]}</b> ${stName(o)} ${o.px || o.status !== 'forming' ? 'ที่' : o.id === 'abcd' ? 'จุด D แถว' : 'ต้องปิดทะลุ'} ${fmt(o.px ? o.px.level : o.level)}${firm ? ` ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}${m.trend ? d === m.trend ? ' ตามโครงสร้าง' : ' สวนโครงสร้าง' : ''}` : ''}${F.length > 1 ? ` <span class="m">และอีก ${F.length - 1} รูป</span>` : ''}`;
+      : `<b class="${firm ? ud(d) : ''}">${BY[o.id][1]}</b> ${stName(o)}${GoldEngine.breaks(o).length ? '' : ` ${o.px || o.status !== 'forming' ? 'ที่' : 'จุด D แถว'} ${fmt(o.px ? o.px.level : o.level)}`}${firm ? ` ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}${m.trend ? d === m.trend ? ' ตามโครงสร้าง' : ' สวนโครงสร้าง' : ''}` : ''}${F.length > 1 ? ` <span class="m">และอีก ${F.length - 1} รูป</span>` : ''}${breakText(o, '<br>', '')}`;
     const e = m.events.at(-1), nr = GoldEngine.msAlerts(m, price).filter(a => a.stage === 'near')[0];
     return `<button data-tf="${k}" aria-pressed="${k === tf}"${o ? ` data-id="${o.id}"` : ''}><b>${n}</b><span>${pat}</span><span>โครงสร้าง <b class="${ud(m.trend)}">${trend(m.trend)}</b>${e ? ` ${e.i >= m.n - 3 ? 'เพิ่งเกิด' : 'ล่าสุด'} ${GoldEngine.msName(e.type, e.dir)} ที่ ${fmt(e.level)} เมื่อ ${when(e.tm, k)}` : ''}${nr ? `<br><b>${nr.st}</b> ที่ ${fmt(nr.level)}` : ''}</span></button>`;
   }).join(''));
@@ -568,7 +584,8 @@ function draw() {
   if (end !== view.last) { if (view.b >= view.last) { view.a = Math.max(0, view.a + end - view.last); view.b = end; } view.b = Math.min(view.b, end); view.last = end; }
   $('upd').textContent = RP ? '' : tf === '1h' ? `กราฟอัปเดตทุก 5 นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
-  const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = atEnd ? far + Math.max(3, (view.b - view.a) * .05) : view.b;
+  const BK = o ? GoldEngine.breaks(o) : [];                  // จุดเบรกที่รออยู่
+  const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 68 / Math.max(120, W - R - 68) : .05)) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
@@ -578,7 +595,7 @@ function draw() {
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
   const L = [];                                            // ป้ายราคาขวามือ
-  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [o.level, o.id === 'abcd' ? 'D' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); }
+  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [o.level, o.id === 'abcd' ? 'D' : BK.length ? 'เบรก' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); if (o.both && BK[1]) L.push([o.alt, 'เบรก', '#0b1a45']); }
   const now = C.at(-1).c; L.push([now, '', '#8a5a00']);
   const lab = L.filter(l => l[0] > lo && l[0] < hi).map(l => ({ v: l[0], t: l[1], c: l[2], y: Y(l[0]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 19);
@@ -602,7 +619,7 @@ function draw() {
   }
   const M = data[tf].ms;
   if (M && $('mso').checked) {                                  // สวิง HH/HL/LH/LL และเส้น BOS/CHoCH
-    cx.textAlign = 'center'; const box = (o?.names || []).flatMap((t, j) => t ? [[X(o.pts[j].i), Y(o.pts[j].p), 28, 24]] : []);
+    cx.textAlign = 'center'; const box = (o?.names || []).flatMap((t, j) => t ? [[X(o.pts[j].i), Y(o.pts[j].p), 28, 24]] : []); for (const b of BK) box.push([W - R - 34, Y(b.level) + (b.dir > 0 ? -16 : 16), 30, 26]);
     const tag = (t, x, y, col, f) => {                            // ป้ายที่ชนกับป้ายก่อนหน้าไม่ต้องเขียน
       cx.font = f + font; const w = cx.measureText(t).width / 2 + 2; if (box.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3])) return; box.push([x, y, w, 14]); cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); };
     const seg = (a, b, p, col, dash) => { cx.beginPath(); cx.moveTo(X(a), Y(p)); cx.lineTo(b, Y(p)); cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash(dash); cx.stroke(); cx.setLineDash([]); };
@@ -614,12 +631,19 @@ function draw() {
   if (o) {
     const P = [...o.pts]; if (o.projected) { const d = P.pop(); path([P.at(-1), d], '#0b1a45', 2, [5, 5]); }
     if (o.breakIdx != null && o.id !== 'abcd') P.push({ i: o.breakIdx, p: C[o.breakIdx].c });
+    if (o.status === 'partial') path([P.at(-2), P.pop()], '#0b1a45', 2.5, [5, 5]);      // ขาสุดท้ายยังไม่จบ เป็นเส้นประ
     path(o.curve || P, '#0b1a45', 2.5);
     const ext = l => l && l.length === 2 && o.breakIdx == null && !o.held && l[1].i < C.length - 1 ? [l[0], { i: C.length - 1, p: l[0].p + (l[1].p - l[0].p) * (C.length - 1 - l[0].i) / (l[1].i - l[0].i || 1) }] : l;
     path(ext(o.res), '#c81e35', 2.5, [8, 5]); path(ext(o.sup), '#1f4fd8', 2.5);
     cx.textAlign = 'center'; cx.font = '700 14px ' + font;
     (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });
     if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill(); }
+  }
+  for (const b of BK) {                                         // สามเหลี่ยมโปร่ง = จุดเบรกที่รออยู่ (ทึบ = เบรกแล้ว)
+    const y = Y(b.level), x = W - R - 34, d = b.dir > 0 ? -1 : 1, col = b.dir > 0 ? '#08714c' : '#c81e35'; if (y < T || y > H - B) continue;
+    cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(C.length - 1), y); cx.lineTo(W - R, y); cx.stroke();
+    cx.fillStyle = '#eceef4'; cx.beginPath(); cx.moveTo(x - 9, y + d * 4); cx.lineTo(x + 9, y + d * 4); cx.lineTo(x, y + d * 19); cx.closePath(); cx.fill(); cx.stroke();
+    cx.font = '700 12px ' + font; cx.textAlign = 'center'; const t = b.dir > 0 ? 'เบรกขึ้น' : 'เบรกลง', ty = y + d * 28; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, ty); cx.fillStyle = col; cx.fillText(t, x, ty);
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
   if (SG) for (const v of GoldEngine.minors(SG.base, SG.step, SG.sup.at(-1), SG.res.at(-1))) {   // แนวรอง เส้นบาง เขียนราคาเฉพาะช่องที่ราคาอยู่

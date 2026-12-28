@@ -69,4 +69,9 @@ for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 30
   for (const o of detect(C)) { hits++; by[o.id] = (by[o.id] || 0) + 1; for (const v of [o.level, o.stop, o.target]) if (!Number.isFinite(v)) { fail++; console.log('NaN', o.id); }
     if (o.status !== 'done' && (Math.sign(o.target - o.level) !== o.dir || Math.sign(o.stop - o.level) !== -o.dir)) { fail++; console.log('FAIL stop/target ผิดฝั่ง', o.id, o.dir, o.level, o.stop, o.target); } } }
 console.log('ราคาสุ่ม: เฉลี่ย', (hits / R).toFixed(2), 'แพทเทิร์น/กราฟ', JSON.stringify(by));
+// รูปที่ยังไม่สมบูรณ์: ยอดที่สองยังวิ่งอยู่ ต้องเจอพร้อมจุดเบรก และหายเมื่อปิดทะลุจุดเบรก
+{ const { partial, breaks } = globalThis.GoldEngine, w = [[0, 1000], [20, 1000], [40, 1060], [55, 1030], [69, 1058]], C = [];
+  for (let s = 1; s < w.length; s++) for (let i = w[s - 1][0]; i < w[s][0]; i++) { const f = j => w[s - 1][1] + (w[s][1] - w[s - 1][1]) * (j - w[s - 1][0]) / (w[s][0] - w[s - 1][0]), o = f(i), c = f(i + 1); C.push({ t: i, o, c, h: Math.max(o, c) + 1, l: Math.min(o, c) - 1 }); }
+  const P = partial(C), d = P.find(o => o.id === 'dt'), b = d && breaks(d); if (!d || d.status !== 'partial' || b[0].dir !== -1 || Math.abs(b[0].level - 1029) > 1.5 || detect(C).some(o => o.id === 'dt') || partial(C, ['dt']).some(o => o.id === 'dt')) { fail++; console.log('FAIL ยอดคู่ไม่สมบูรณ์', JSON.stringify(P.map(o => [o.id, o.level]))); }
+  if (partial([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).some(o => o.id === 'dt')) { fail++; console.log('FAIL เบรกแล้วยังค้าง'); } }
 console.log(fail ? `ไม่ผ่าน ${fail}` : 'ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

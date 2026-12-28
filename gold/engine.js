@@ -14,7 +14,8 @@
   }
 
   // จุดสวิงสลับสูง/ต่ำ นับเฉพาะจุดที่ราคากลับตัวเกิน th แล้ว
-  function zigzag(C, th) {
+  // tail = เติมจุดปลายที่ราคายังไม่กลับตัวครบ ใช้หารูปที่ยังไม่สมบูรณ์
+  function zigzag(C, th, tail) {
     const P = []; let dir = 0, hi = 0, lo = 0;
     for (let i = 1; i < C.length; i++) {
       if (dir >= 0 && C[i].h > C[hi].h) hi = i;
@@ -25,6 +26,7 @@
         P.push({ i: lo, p: C[lo].l, t: -1 }); dir = 1; hi = i;
       }
     }
+    if (tail && P.length) P.push(dir > 0 ? { i: hi, p: C[hi].h, t: 1, open: true } : { i: lo, p: C[lo].l, t: -1, open: true });
     return P;
   }
 
@@ -132,8 +134,8 @@
   }
   function channels(x, out) {
     const { P, C, A } = x, n = C.length;
-    for (let e = P.length - 1; e >= Math.max(4, P.length - 4); e--)
-      for (let k = 5; k <= 8 && e - k + 1 >= 0; k++) {
+    for (let e = P.length - 1; e >= Math.max(x.kmin ? 3 : 4, P.length - 4); e--)
+      for (let k = x.kmin || 5; k <= 8 && e - k + 1 >= 0; k++) {
         const W = P.slice(e - k + 1, e + 1), s = W[1].i, z = W[k - 1].i, w = z - s;   // วัดจากจุดที่เริ่มมีครบทั้งสองเส้น
         const Hs = W.filter(p => p.t === 1), Ls = W.filter(p => p.t === -1), U = fit(Hs), L = fit(Ls);
         const h0 = U(s) - L(s), h1 = U(z) - L(z), hm = Math.max(h0, h1);
@@ -282,6 +284,28 @@
     }
     return Object.values(best).sort((a, b) => rank(b) - rank(a));
   }
+  /* รูปที่ยังไม่สมบูรณ์: สมมุติว่าจุดปลายที่ราคายังวิ่งอยู่คือจุดกลับตัวสุดท้าย แล้วหารูปด้วยกฎเดิม
+     คืนเฉพาะรูปที่ใช้จุดปลายนั้นและยังไม่เบรก เส้นที่ต้องปิดทะลุ (level) คือจุดเบรก */
+  function partial(C, skip = []) {
+    if (C.length < 40) return [];
+    const A = avgRange(C); if (!(A > 0)) return [];
+    const N = C.map(c => ({ t: c.t, o: -c.o, h: -c.l, l: -c.h, c: -c.c })), all = [];
+    for (const k of SCALES) {
+      const x = { C, A, P: zigzag(C, k * A, true), kmin: 4 }, y = { C: N, A, P: zigzag(N, k * A, true) }, neg = [];
+      tops(x, all); channels(x, all); diamond(x, all); tops(y, neg); all.push(...neg.map(unflip));
+    }
+    const best = {}, price = C.at(-1).c;
+    for (const o of all) {
+      if (o.status !== 'forming' || !o.pts.at(-1).open || skip.includes(o.id)) continue;
+      if (o.dir * (o.level - price) <= 0 || (o.both && o.dir * (price - o.alt) <= 0)) continue;      // ราคาอยู่เลยเส้นไปแล้ว
+      Object.assign(o, { status: 'partial', atr: A, score: Math.round(clamp(30 + 40 * clamp(o.q, 0, 1) + 10 * clamp((o.size - 2.5) / 6, 0, 1), 0, 80)), start: Math.min(...o.pts.map(p => p.i)), end: Math.max(...o.pts.map(p => p.i)) });
+      if (!best[o.id] || o.score > best[o.id].score) best[o.id] = o;
+    }
+    for (const [two, big] of [['dt', ['tt', 'hs']], ['db', ['tb', 'ihs']]]) if (big.some(b => best[b])) delete best[two];
+    return Object.values(best).sort((a, b) => b.score - a.score);
+  }
+  // จุดเบรกของรูปที่ยังไม่เบรก รูปที่ไปได้สองทางมีสองจุด
+  const breaks = o => !['forming', 'partial'].includes(o.status) || o.held || o.id === 'abcd' ? [] : [{ dir: o.dir, level: o.level }, ...(o.both ? [{ dir: -o.dir, level: o.alt }] : [])].sort((a, b) => b.level - a.level);
   /* ใกล้เกิดหรือยัง เทียบราคาล่าสุดกับเส้นที่ต้องทะลุ (หรือโซน D)
      near = เหลือไม่เกิน 1 ATR, touch = ราคาเลยเส้นแล้วแต่แท่งยังไม่ปิด */
   function proximity(o, price) {
@@ -371,7 +395,7 @@
   const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
-  const stName = o => o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
+  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
   // สัญญาณจากแพทเทิร์น 1H/4H: ฝั่ง และทิศโครงสร้างของทั้งสองกรอบ (t1, t4 = 1 ขาขึ้น, -1 ขาลง, 0 ยังไม่ชัด)
   /* กฎวอลุ่ม: แท่ง 1 ชั่วโมง 2 แท่งติดกันไปทางเดียวกัน ราคารวมจากเปิดแท่งแรกถึงปิดแท่งสองเกิน 1,000 จุด (10 ดอลลาร์)
      คืนทิศของแต่ละแท่งที่ทำให้ครบกฎ (แท่งที่สองของคู่) ช่องว่างเกิน 3 ชั่วโมง เช่น ข้ามสุดสัปดาห์ ไม่นับว่าติดกัน */
@@ -383,5 +407,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, breaks, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -120,6 +120,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div class="main">
   <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
+    <p class="mut" id="upd"></p>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span>
       <label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
@@ -244,7 +245,7 @@ async function load() {
   const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
   $('src').textContent = src.name; loadedAt = Date.now(); stream(); liveUI();
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย ${src.ws ? 'ราคาวิ่งสดขณะเปิดหน้าไว้ ถ้าสัญญาณสดหลุดจะ' : 'หน้านี้'}โหลดใหม่เองทุก ${src.every || '1 นาที'}`;
-  if (first || was !== src || was1 !== sel) fitView(); else if (view.b >= view.last) { const d = data[tf].C.length - 1 - view.last; view.a += d; view.b += d; view.last += d; }
+  if (first || was !== src || was1 !== sel) fitView();
   render(); alerts();
 }
 
@@ -279,14 +280,14 @@ function tick(p) {
 // แท่งเดิมหมดเวลาแล้ว เปิดแท่งใหม่จากราคาสดทันที ไม่ต้องรอโหลดรอบถัดไป (ทำสำเนา ไม่แตะแท่งที่เก็บไว้จากแหล่งราคา)
 function newBar(k, ms, now, p) {
   const C = data[k].C, t = C.at(-1).t + ms; if (now < t || now >= t + ms || (src === TD && !GoldEngine.realBar(t, k))) return;
-  data[k].C = [...C, { t, o: p, h: p, l: p, c: p }]; if (k === tf && view && view.b >= view.last) { view.a++; view.b++; view.last++; }
+  data[k].C = [...C, { t, o: p, h: p, l: p, c: p }];
 }
 function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI(); srText();
   if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
   document.querySelectorAll('#near li button').forEach(b => { const o = data[b.dataset.tf].found.find(x => x.id === b.dataset.id); if (o?.px) b.lastElementChild.textContent = nearText(o); });
   const o = data[tf].view.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
-  draw();
+  repaint();
 }
 const nearText = o => `${stName(o)} ${o.px.gap > 0 ? `อีก ${fmt(o.px.gap)} ถึง ${fmt(o.px.level)}` : `ที่ ${fmt(o.px.level)}`}`;
 function liveUI() {
@@ -297,7 +298,7 @@ function liveUI() {
 setInterval(() => {
   if (document.hidden && !bell) return;
   if (WS.sock && src === TD) { if (Date.now() - WS.last > 6e4) { drop(); } else if (WS.sock.readyState === 1) WS.sock.send(JSON.stringify(TD.beat)); }
-  if (src) { stream(); liveUI(); }
+  if (src) { stream(); liveUI(); repaint(); }
 }, 10000);
 
 /* ---- แจ้งเตือน: เรื่องเดิมที่ยังอยู่ต่อเนื่องเตือนครั้งเดียว ---- */
@@ -380,7 +381,7 @@ function render() {
 }
 /* ---- แนวรับแนวต้านที่กำหนดเอง 1H กับ 4H ใช้ชุดเดียวกัน (เก็บที่ 4h) ---- */
 const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR = store.get('gold-sr', {}); let srFor = '';
-const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, data['1h'].C.at(-1).c), ...s } : null; };
+const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, shown().at(-1).c), ...s } : null; };
 function srText() {
   const g = srNow(); if (g) $('srm').textContent = `ระยะห่าง ${fmt(g.step)}\nต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}\nแนวรองรอบราคา ${GoldEngine.minors(g.base, g.step, g.sup[0], g.res[0]).map(fmt).join(' / ')}`;
   enUI();
@@ -399,7 +400,7 @@ $('sr').onsubmit = e => {
   e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), x = num('srt'), y = num('srb'), p = data['1h'].C.at(-1).c, base = Math.min(x, y), step = +Math.abs(x - y).toFixed(4);      // กรอกสลับช่องก็ได้
   if (!(x > 0 && y > 0)) { $('srm').textContent = 'กรอกแนวต้านและแนวรับเป็นตัวเลขทั้งสองช่อง เช่น 3650 และ 3600'; return; }
   if (!(step >= .1 && step < p)) { $('srm').textContent = step < .1 ? 'แนวต้านกับแนวรับต้องห่างกันอย่างน้อย 0.1' : 'แนวต้านกับแนวรับห่างกันเกินไป ตรวจตัวเลขอีกครั้ง'; return; }
-  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < data[tf].C.length - 1) fitView(); srUI(); draw();
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); srUI(); draw();
 };
 $('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
@@ -702,8 +703,17 @@ keyUI();
 
 /* ---- กราฟ ---- */
 const cv = $('cv'), cx = cv.getContext('2d'); let G = null;
+/* แท่งที่กราฟแสดง: 1H ถ่ายภาพราคาไว้ทุก 5 นาที กรอบอื่นแสดงเฉพาะแท่งที่ปิดแล้ว ราคาด้านบน สัญญาณ และการเตือนยังใช้ราคาสด */
+let SNAP = {}, drawn = '';
+function shown() {
+  const C = data[tf].C; if (RP) return C;
+  const now = Date.now(), m = TF.find(t => t[0] === tf)[2] * 6e4, slot = tf === '1h' ? Math.floor(now / 3e5) : 0, n = tf === '1h' ? C.length : C.length - (C.at(-1).t + m > now ? 1 : 0);
+  const id = [src?.name, tf, slot, C[0].t, C[n - 1].t].join(); if (SNAP.id === id) return SNAP.C;
+  SNAP = { id, at: now, C: C.slice(0, n).map(c => ({ ...c })) }; return SNAP.C;
+}
+function repaint() { if (!data[tf]) return; shown(); if (RP || SNAP.id !== drawn) { srText(); draw(); } }
 function fitView() {
-  const n = data[tf].C.length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
+  const n = shown().length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));
   view = { a: Math.max(0, a), b: n - 1, last: n - 1 };
 }
@@ -711,13 +721,16 @@ function draw() {
   const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W) return;
   cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
   if (!data[tf] || !view) return;
-  const C = data[tf].C, o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
+  const C = shown(), end = C.length - 1; drawn = SNAP.id;
+  if (end !== view.last) { if (view.b >= view.last) { view.a = Math.max(0, view.a + end - view.last); view.b = end; } view.b = Math.min(view.b, end); view.last = end; }
+  $('upd').textContent = RP ? '' : tf === '1h' ? `กราฟอัปเดตทุก 5 นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
+  const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
   const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = atEnd ? far + Math.max(3, (view.b - view.a) * .05) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
-  const SG = srNow(), mid = SG && SG.center !== false && atEnd; if (mid) { const c = data['1h'].C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
+  const SG = srNow(), mid = SG && SG.center !== false && atEnd; if (mid) { const c = C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
   const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R };
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
@@ -767,7 +780,7 @@ function draw() {
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
   const PL = SG && planNow(tf), enTag = v => PL?.level === v ? { now: BRK() ? `  ปิด${OVER(PL.dir)}แล้ว` : '  รีเทสผ่าน', break: PL.lock ? `  รอปิด${OVER(PL.dir)}เพื่อ ${SIDE(PL.dir)}` : '', over: '  รอแท่งปิด', touch: '  กำลังรีเทส', retest: '  รอรีเทส' }[PL.st] || '' : '';
   if (SG) for (const v of GoldEngine.minors(SG.base, SG.step, SG.sup.at(-1), SG.res.at(-1))) {   // แนวรอง เส้นบาง เขียนราคาเฉพาะช่องที่ราคาอยู่
-    const y = Y(v), col = v > data['1h'].C.at(-1).c ? '#c81e35' : '#1f4fd8', tag = enTag(v), box = v > SG.sup[0] && v < SG.res[0]; if (y < T - 4 || y > H - B) continue;
+    const y = Y(v), col = v > C.at(-1).c ? '#c81e35' : '#1f4fd8', tag = enTag(v), box = v > SG.sup[0] && v < SG.res[0]; if (y < T - 4 || y > H - B) continue;
     cx.strokeStyle = col; cx.lineWidth = 1; cx.globalAlpha = .6; cx.setLineDash([6, 5]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
     const gapPx = Math.abs(Y(SG.sup[0]) - Y(SG.res[0])) / GoldEngine.SUB; if (!tag && (!box || gapPx < 14)) continue;
     const t = fmt(v) + tag; cx.font = '500 11px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 8; cx.fillStyle = tag ? col : '#eceef4'; cx.fillRect(6, y - 7, w, 14); cx.fillStyle = tag ? '#fff' : col; cx.fillText(t, 10, y);
@@ -786,15 +799,15 @@ function draw() {
   }
   const c = C[hover ?? C.length - 1]; $('tip').textContent = c ? `${when(c.t, tf)}  เปิด ${fmt(c.o)}  สูง ${fmt(c.h)}  ต่ำ ${fmt(c.l)}  ปิด ${fmt(c.c)}` : '';
 }
-function zoom(k) { if (!view) return; const n = data[tf].C.length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); draw(); }
+function zoom(k) { if (!view) return; const n = shown().length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); draw(); }
 $('zi').onclick = () => zoom(.7); $('zo').onclick = () => zoom(1.4);
 cv.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : .89); }, { passive: false });
 let drag = null;
 cv.onpointerdown = e => { if (view) { drag = { x: e.clientX, a: view.a, b: view.b }; cv.setPointerCapture(e.pointerId); at(e); } };
 cv.onpointerup = cv.onpointercancel = () => { drag = null; };
 cv.onpointerleave = () => { if (!drag) { hover = null; draw(); } };
-cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = data[tf].C.length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; } at(e); };
-function at(e) { if (!G) return; hover = Math.max(0, Math.min(data[tf].C.length - 1, Math.round(view.a + (e.clientX - cv.getBoundingClientRect().left) / G.sx - .5))); draw(); }
+cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = shown().length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; } at(e); };
+function at(e) { if (!G) return; hover = Math.max(0, Math.min(shown().length - 1, Math.round(view.a + (e.clientX - cv.getBoundingClientRect().left) / G.sx - .5))); draw(); }
 const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
 render(); load();
 setInterval(() => { if (!document.hidden || bell) load(); }, 60000);

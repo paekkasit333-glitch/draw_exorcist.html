@@ -23,6 +23,9 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 #err{background:#ffdfe3;color:#6d0716;border-radius:10px;padding:12px 16px;margin-top:16px}
 #err button{background:#6d0716;color:#fff;border:0;border-radius:8px;min-height:44px;padding:0 18px;margin-top:8px;display:block}
 [hidden]{display:none!important}
+#now{margin:0 0 12px;background:var(--paper);color:#0b1a45;border-radius:14px;padding:12px 14px}#now h2{font-size:19px;line-height:1.35}#now>p{margin:2px 0 8px;font-size:15px;line-height:1.45}
+#nowl{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}#nowl button{display:grid;align-content:start;grid-template-columns:74px minmax(0,1fr);gap:0 8px;width:100%;min-height:52px;text-align:left;border:0;border-radius:10px;background:#fff;padding:8px 10px;font-size:15px;line-height:1.4}
+#nowl button>b{grid-row:span 2}#now .u{color:#08614a}#now .d{color:#a5142b}#now .m{color:var(--pmute)}#nowl [aria-pressed=true]{box-shadow:inset 0 0 0 2px #0b1a45}
 #near{margin-top:18px;background:#ffd3d9;color:#3d0510;border-radius:14px;padding:14px 16px}
 #near h2{font-size:20px;line-height:1.35}#near ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
 #near li button{width:100%;min-height:52px;text-align:left;border:0;border-radius:10px;background:#fff;color:#0b1a45;padding:8px 12px;line-height:1.4}#near li b{display:block}
@@ -104,6 +107,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
   <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
+<div id="now" hidden><h2>ตอนนี้เกิดอะไรขึ้น</h2><p id="nows"></p><div id="nowl"></div></div>
 <details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
   <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
   <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
@@ -222,7 +226,7 @@ async function load() {
     const C = got[i], closed = C.filter(c => c.t + m * 6e4 <= Date.now());
     const found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
     const mark = src.name + closed.at(-1).t, prev = data[k];
-    data[k] = { C, found, mark, dir: GoldEngine.structure(closed).trend, ms: MSTF.includes(k) ? GoldEngine.structure(closed) : null, view: found.length ? found : prev?.mark === mark && !prev.found.length ? prev.view : [GoldEngine.last(closed)].filter(Boolean) };
+    data[k] = { C, found, mark, dir: GoldEngine.structure(closed).trend, st: GoldEngine.structure(closed), ms: MSTF.includes(k) ? GoldEngine.structure(closed) : null, view: found.length ? found : prev?.mark === mark && !prev.found.length ? prev.view : [GoldEngine.last(closed)].filter(Boolean) };
   });
   if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
   const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
@@ -348,7 +352,7 @@ function render() {
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
     return `<article class="card ${f.some(x => x.o.status !== 'done' && !x.o.held) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join(''));
-  msUI(); srUI(); if (data[tf]) sig = signature();
+  msUI(); srUI(); if (data['1h']) volUI(); nowUI(); if (data[tf]) sig = signature();
   side(); draw();
 }
 /* ---- แนวรับแนวต้านที่กำหนดเอง 1H กับ 4H ใช้ชุดเดียวกัน (เก็บที่ 4h) ---- */
@@ -399,7 +403,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
   if (b.dataset.tf) tf = b.dataset.tf;
   sel = b.dataset.id || (data[tf].view[0]?.id ?? null);
-  const card = b.closest('.card,#near'), box = b.closest('.tabs,#picks,.card')?.id; hover = null; const y0 = $('tabs').getBoundingClientRect().top; fitView(); render();
+  const card = b.closest('.card,#near,#now'), box = b.closest('.tabs,#picks,.card')?.id; hover = null; const y0 = $('tabs').getBoundingClientRect().top; fitView(); render();
   if (box === 'tabs') scrollBy({ top: $('tabs').getBoundingClientRect().top - y0, behavior: 'instant' });      // ส่วนเหนือกราฟสูงไม่เท่ากันในแต่ละกรอบ ให้ปุ่มอยู่ใต้นิ้วที่เดิม
   if (card) document.querySelector('.main').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   else document.querySelector(box === 'tabs' ? `#tabs [data-tf="${tf}"]` : `#picks [data-id="${sel}"]`)?.focus({ preventScroll: true });
@@ -458,7 +462,7 @@ function show(i) {
       else if (prev && RP.ver[k]) v = prev.view.slice(0, 1).map(o => GoldEngine.hold(o, closed, Math.max(0, prev.C.findIndex(c => c.t === closed[0].t)))).filter(Boolean);
       else v = [GoldEngine.last(closed)].filter(Boolean);
     }
-    RP.ver[k] = mark; data[k] = { C, found, view: v, dir: same ? prev.dir : GoldEngine.structure(closed).trend, ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
+    RP.ver[k] = mark; data[k] = { C, found, view: v, dir: same ? prev.dir : GoldEngine.structure(closed).trend, st: same ? prev.st : GoldEngine.structure(closed), ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
   }
   const C = data[tf].C;
   if (old && view) {                                           // เลื่อนมุมมองตามแท่งใหม่ ถ้าไม่ได้ลากไปดูอดีตอยู่
@@ -536,7 +540,21 @@ function volUI() {
   const d = GoldEngine.volume(C)[1], [a, b] = C, m = b.c - a.o, pts = Math.round(Math.abs(m) * 100).toLocaleString('en-US'), same = Math.sign(a.c - a.o) === Math.sign(b.c - b.o);
   put($('vol'), d ? `<b class="${d > 0 ? 'u' : 'd'}">มีวอลุ่ม ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}</b> 1H 2 แท่งติดกัน ${d > 0 ? 'ขึ้น' : 'ลง'} ${pts} จุด` : `<b>ยังไม่มีวอลุ่ม</b> ${same ? `1H 2 แท่งไปทางเดียวกัน แต่ได้ ${pts} จุด ต้องเกิน 1,000` : '1H 2 แท่งล่าสุดไม่ได้ไปทางเดียวกัน'}`);
 }
-function repaint() { if (!data[tf]) return; volUI(); shown(); if (RP || SNAP.id !== drawn) { srText(); draw(); } }
+// สรุปแพทเทิร์น โครงสร้าง และวอลุ่มของทุกกรอบ บอกสถานะอย่างเดียว ไม่ใช่สัญญาณเข้าเทรด
+function nowUI() {
+  $('now').hidden = !data[tf]; if (!data[tf]) return;
+  const price = data['1h'].C.at(-1).c, ud = d => d > 0 ? 'u' : d < 0 ? 'd' : 'm', trend = d => d > 0 ? 'ขาขึ้น' : d < 0 ? 'ขาลง' : 'ยังไม่ชัด', rank = o => o.px ? 0 : { confirmed: 1, forming: 2, done: 3 }[o.status];
+  const D = TF.map(([k]) => data[k].st.trend), up = D.filter(d => d > 0).length, dn = D.filter(d => d < 0).length, act = TF.reduce((s, [k]) => s + data[k].found.filter(o => o.status === 'confirmed' || o.px).length, 0);
+  put($('nows'), `โครงสร้าง ${up > dn ? `<b class="u">ส่วนใหญ่ขาขึ้น</b> ${up}` : dn > up ? `<b class="d">ส่วนใหญ่ขาลง</b> ${dn}` : `<b>ยังไม่ไปทางเดียวกัน</b> ขึ้น ${up} ลง ${dn}`} จาก 4 กรอบ<br>แพทเทิร์น ${act ? `<b>เบรกหรือใกล้เบรก ${act} รูป</b>` : '<b>ยังไม่มีรูปที่เบรกหรือใกล้เบรก</b>'}<br>${$('vol').innerHTML}`);
+  put($('nowl'), TF.map(([k, n]) => {
+    const { found, view: V, st: m } = data[k], F = [...(found.length ? found : V)].sort((a, b) => rank(a) - rank(b)), o = F[0], d = o && (o.px ? o.px.dir : o.dir), live = o && !o.held && o.status !== 'done', firm = live && (o.px || !o.both);
+    const pat = !o ? '<span class="m">ไม่พบแพทเทิร์น</span>' : !live ? `<span class="m">รูปล่าสุด ${BY[o.id][1]} ${stName(o)}</span>`
+      : `<b class="${firm ? ud(d) : ''}">${BY[o.id][1]}</b> ${stName(o)} ${o.px || o.status !== 'forming' ? 'ที่' : o.id === 'abcd' ? 'จุด D แถว' : 'ต้องปิดทะลุ'} ${fmt(o.px ? o.px.level : o.level)}${firm ? ` ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}${m.trend ? d === m.trend ? ' ตามโครงสร้าง' : ' สวนโครงสร้าง' : ''}` : ''}${F.length > 1 ? ` <span class="m">และอีก ${F.length - 1} รูป</span>` : ''}`;
+    const e = m.events.at(-1), nr = GoldEngine.msAlerts(m, price).filter(a => a.stage === 'near')[0];
+    return `<button data-tf="${k}" aria-pressed="${k === tf}"${o ? ` data-id="${o.id}"` : ''}><b>${n}</b><span>${pat}</span><span>โครงสร้าง <b class="${ud(m.trend)}">${trend(m.trend)}</b>${e ? ` ${e.i >= m.n - 3 ? 'เพิ่งเกิด' : 'ล่าสุด'} ${GoldEngine.msName(e.type, e.dir)} ที่ ${fmt(e.level)} เมื่อ ${when(e.tm, k)}` : ''}${nr ? `<br><b>${nr.st}</b> ที่ ${fmt(nr.level)}` : ''}</span></button>`;
+  }).join(''));
+}
+function repaint() { if (!data[tf]) return; volUI(); nowUI(); shown(); if (RP || SNAP.id !== drawn) { srText(); draw(); } }
 function fitView() {
   const n = shown().length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));

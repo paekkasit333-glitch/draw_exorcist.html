@@ -15,6 +15,10 @@ A.deepEqual(stats([{ r: 3, risk: 10 }, { r: -1, risk: 5 }, { r: -1, risk: 5 }]),
 let s = 11, q = 3000; const r = () => (s = s * 16807 % 2147483647) / 2147483647, mk = Array.from({ length: 2200 }, (_, i) => { const o = q, c = q += (r() - .5) * 16; return bar(i * H, o, Math.max(o, c) + r() * 5, Math.min(o, c) - r() * 5, c); });
 const F = []; for (let i = 0; i + 4 <= mk.length; i += 4) { const a = mk.slice(i, i + 4); F.push(bar(a[0].t, a[0].o, Math.max(...a.map(b => b.h)), Math.min(...a.map(b => b.l)), a[3].c)); }
 A.equal(init(mk.slice(0, 300), F, undefined, 299 * H), null, 'ข้อมูลไม่พอ'); const at = 1700; const L = t => t < 1900 * H ? { base: 0, step: 60 } : { base: 5, step: 40 }; let a = init(mk, F, L, at * H), b = JSON.parse(JSON.stringify(a)); A.equal(a.last, (at - 1) * H);
-for (let i = at; i < mk.length; i++) { a = next(a, mk, F, i, L); const W = mk.slice(i - 399, i + 1), f = F.filter(c => c.t + 4 * H <= (i + 1) * H).slice(-400); b = JSON.parse(JSON.stringify(next(b, W, f, W.length - 1, L))); }
-A.deepEqual(JSON.parse(JSON.stringify(a)), b); A(a.v.cut.log.length > 0, 'มีไม้ให้ทดสอบ'); const keep = JSON.stringify(a); live(a, mk.at(-1)); A.equal(JSON.stringify(a), keep, 'live ไม่แก้สถานะ');
+let locks = 0, sigs = 0; const PK = globalThis.GoldSim.PICK;
+for (let i = at; i < mk.length; i++) { const was = a.pick, wait = a.wait; a = next(a, mk, F, i, L); locks += a.pick.filter(q => q.t === (i + 1) * H).length;
+  A(a.pick.every(q => q.top >= PK && q.dir * (mk[i].c - q.stop) >= 0), 'ล็อกเฉพาะรูปที่เคยถึง 90% และยังไม่เสียรูป');
+  for (const o of [...a.sig, ...a.wait]) if (o.n === 0 || !wait.length) { sigs++; A(was.some(q => q.id === o.id && q.dir === o.dir && q.t <= mk[i].t + H), 'สัญญาณต้องมาจากรูปที่ล็อกไว้ก่อน'); }
+ const W = mk.slice(i - 399, i + 1), f = F.filter(c => c.t + 4 * H <= (i + 1) * H).slice(-400); b = JSON.parse(JSON.stringify(next(b, W, f, W.length - 1, L))); }
+A.deepEqual(JSON.parse(JSON.stringify(a)), b); A(a.v.cut.log.length > 0 && locks > 5 && sigs > 0, 'มีไม้ให้ทดสอบ'); const keep = JSON.stringify(a); live(a, mk.at(-1)); A.equal(JSON.stringify(a), keep, 'live ไม่แก้สถานะ');
 console.log('sim ok', Object.entries(a.v).map(([k, v]) => k + ' ' + v.log.length).join(' '));

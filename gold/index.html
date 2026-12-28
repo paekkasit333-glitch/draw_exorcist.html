@@ -569,7 +569,7 @@ $('kdel').onclick = () => { key = ''; cache = {}; store.set('gold-key', ''); sto
 keyUI();
 
 /* ---- กราฟ ---- */
-const cv = $('cv'), cx = cv.getContext('2d'); let G = null;
+const cv = $('cv'), cx = cv.getContext('2d'); let G = null; const AHEAD = 10;      // จำนวนแท่งในอนาคตที่ต่อเส้นกรอบแพทเทิร์นออกไป
 /* แท่งที่กราฟแสดง: 1H ถ่ายภาพราคาไว้ทุก 5 นาที กรอบอื่นแสดงเฉพาะแท่งที่ปิดแล้ว ราคาด้านบน สัญญาณ และการเตือนยังใช้ราคาสด */
 let SNAP = {}, drawn = '';
 function shown() {
@@ -623,11 +623,12 @@ function draw() {
   $('upd').textContent = RP ? '' : tf === '1h' ? `กราฟอัปเดตทุก 5 นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
   const BK = o ? GoldEngine.breaks(o) : [];                  // จุดเบรกที่รออยู่
-  const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 68 / Math.max(120, W - R - 68) : .05)) : view.b;
+  const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 78 / Math.max(120, W - R - 78) : .05), o && !o.held && (o.res || o.sup) ? AHEAD + 1 - (far - C.length + 1) : 0) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
+  const room = (hi - lo) / (H - T - B) * 40; for (const b of BK) if (b.level >= lo && b.level <= hi) { if (b.dir < 0) lo = Math.min(lo, b.level - room); else hi = Math.max(hi, b.level + room); }      // เผื่อที่ให้ป้ายจุดเบรก
   const SG = srNow(), mid = !view.y && SG && SG.center !== false && atEnd; if (mid) { const c = C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
   if (view.y) [lo, hi] = view.y;                              // ผู้ใช้ยืดหดราคาเอง
   const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R, H, B, T, vb, lo, hi };
@@ -672,7 +673,10 @@ function draw() {
     if (o.breakIdx != null && o.id !== 'abcd') P.push({ i: o.breakIdx, p: C[o.breakIdx].c });
     if (o.status === 'partial') path([P.at(-2), P.pop()], '#0b1a45', 2.5, [5, 5]);      // ขาสุดท้ายยังไม่จบ เป็นเส้นประ
     path(o.curve || P, '#0b1a45', 2.5);
-    const ext = l => l && l.length === 2 && o.breakIdx == null && !o.held && l[1].i < C.length - 1 ? [l[0], { i: C.length - 1, p: l[0].p + (l[1].p - l[0].p) * (C.length - 1 - l[0].i) / (l[1].i - l[0].i || 1) }] : l;
+    // ต่อเส้นกรอบเลยแท่งล่าสุดไปอีก AHEAD แท่ง ถ้าสองเส้นบีบเข้าหากันให้หยุดที่จุดตัด
+    const run = l => { const [p, q] = l.slice(-2), m = (q.p - p.p) / (q.i - p.i || 1); return { q, m, at: i => q.p + m * (i - q.i) }; }, go = l => l?.length > 1 && !o.held;
+    let stop = C.length - 1 + AHEAD; if (go(o.res) && go(o.sup)) { const u = run(o.res), d = run(o.sup), s = Math.max(u.q.i, d.q.i), gap = u.at(s) - d.at(s); if (gap > 0 && d.m > u.m) stop = Math.min(stop, s + gap / (d.m - u.m)); }
+    const ext = l => { if (!go(l)) return l; const r = run(l); return stop > r.q.i ? [...l.slice(0, -1), ...(l.length > 2 ? [r.q] : []), { i: stop, p: r.at(stop) }] : l; };
     path(ext(o.res), '#c81e35', 2.5, [8, 5]); path(ext(o.sup), '#1f4fd8', 2.5);
     cx.textAlign = 'center'; cx.font = '700 14px ' + font;
     (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });

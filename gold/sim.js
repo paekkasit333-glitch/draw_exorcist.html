@@ -4,7 +4,7 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 6;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 7;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tp = กี่เท่าของ SL, flip = แพทเทิร์น 1H เบรกฝั่งตรงข้ามแล้วทำอย่างไร: win ออกเฉพาะตอนมีกำไร, all ออกทุกกรณี
   const WAYS = { cut: { tp: 3, flip: 'win' }, run: { flip: 'all' }, fix: { tp: 3 } };
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ให้ข้ามไม้นั้น (ใช้กับการเข้าเท่านั้น ไม่เกี่ยวกับการออก)
@@ -28,13 +28,18 @@
     }
     return { sig, wait: left };
   }
+  // เส้น MACD 12/26 ของ 1H ตอนแท่ง i ปิด: 1 เหนือศูนย์ -1 ต่ำกว่าศูนย์ เข้าไม้เฉพาะที่อยู่ฝั่งเดียวกัน
+  function macd(H, i) {
+    let j = Math.max(0, i + 1 - WIN), a = H[j].c, b = a; for (; j <= i; j++) { a += (H[j].c - a) * 2 / 13; b += (H[j].c - b) * 2 / 27; }
+    return Math.sign(a - b);
+  }
   const trend = (F, T) => { let n = F.length; while (n && F[n - 1].t + H4 > T) n--; return n < 40 ? 0 : G().structure(F.slice(Math.max(0, n - WIN), n)).trend; };
 
   // เดินหนึ่งแท่งของวิธีเดียว ไม่แก้ s เดิม: กลับฝั่งออกที่ราคาเปิด แล้วเช็ก SL ก่อน TP
   function step(w, s, sig, tr, b) {
     let p = s.open, isNew = false;
     if (!p) {
-      const c = sig.find(o => o.dir === tr && o.dir * (b.o - o.stop) >= b.o * MINRISK && !(o.dir * (b.o - o.level) > FAR * o.atr)); if (!c) return s;
+      const c = sig.find(o => o.dir === tr && o.dir * (b.o - o.stop) >= b.o * MINRISK && !(o.dir * (b.o - o.level) > FAR * o.atr) && !(o.dir * o.mac <= 0)); if (!c) return s;
       const risk = c.dir * (b.o - c.stop); isNew = true;
       p = { id: c.id, dir: c.dir, t: b.t, entry: b.o, stop: c.stop, risk, target: w.tp ? b.o + c.dir * w.tp * risk : null };
     }
@@ -52,13 +57,14 @@
     let i = H.length - 1; while (i >= 0 && H[i].t >= from) i--;
     if (i < WIN + WARM || F.filter(c => c.t + H4 <= from).length < WIN) return null;
     const used = []; let q = { sig: [], wait: [] }; for (let j = i - WARM; j <= i; j++) q = sift([...q.wait, ...news(H, j, used, lines(H[j].t + HOUR))], H[j]);
-    return { last: H[i].t, used, ...q, tr: trend(F, H[i].t + HOUR), v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: null, log: [] }])) };
+    const mac = macd(H, i); q.sig = q.sig.map(o => ({ ...o, mac }));
+    return { last: H[i].t, used, ...q, mac, tr: trend(F, H[i].t + HOUR), v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: null, log: [] }])) };
   }
   // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i]
   function next(st, H, F, i, lines = () => null) {
     const used = [...st.used], v = all(st, H[i]);
-    const q = sift([...st.wait, ...news(H, i, used, lines(H[i].t + HOUR))], H[i]);
-    return { last: H[i].t, v, ...q, used, tr: trend(F, H[i].t + HOUR) };
+    const q = sift([...st.wait, ...news(H, i, used, lines(H[i].t + HOUR))], H[i]), mac = macd(H, i); q.sig = q.sig.map(o => ({ ...o, mac }));
+    return { last: H[i].t, v, ...q, mac, used, tr: trend(F, H[i].t + HOUR) };
   }
   function stats(L) {
     let win = 0, r = 0, pt = 0, run = 0, streak = 0;

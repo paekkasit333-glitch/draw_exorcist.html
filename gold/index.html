@@ -544,8 +544,9 @@ function shown() {
 const SFROM = Date.parse('2026-03-01T00:00:00Z'), SREAL = Date.parse('2026-12-28T03:00:00Z');      // เริ่มนับย้อนหลัง และวันที่เริ่มใช้กติกาปัจจุบัน เปลี่ยนกติกาเมื่อไรต้องเลื่อนวันนี้ด้วย
 const SGM = new Map(), SGL = { at: 0, on: false }, BS = d => d > 0 ? 'Buy' : 'Sell', WHY = { stop: 'โดนจุดหยุด', target: 'ถึง TP' };
 const sigSave = (who, st) => { SGM.set(who + st.last, st); if (!who.startsWith('rp')) store.set('gold-sig3', { ...store.get('gold-sig3', {}), [who]: st }); };
+const sigHold = () => !!key && src !== TD;                       // ใส่คีย์ไว้แต่ราคาสำรอง PAXG กำลังใช้แทน สัญญาณคนละชุด จึงพักไว้ก่อน
 function sigNow() {
-  const D = data['1h']?.C; if (!D || (!RP && !src)) return null;
+  const D = data['1h']?.C; if (!D || (!RP && (!src || sigHold()))) return null;
   const now = RP ? RP.T : Date.now(), C = D.filter(c => c.t + 36e5 <= now); if (C.length < 60) return null;
   const who = RP ? `rp${RP.name}${RP.R.T0}` : src.name, last = C.at(-1), id = t => who + t; let st = SGM.get(id(last.t));
   if (!st) {
@@ -567,7 +568,7 @@ function sigLoad(who) {
 function sigUI() {
   const S = sigNow(), el = $('sig'), p = S?.pos, x = S?.trade, now = p && p.at === S.last, shut = !RP && src === TD && isShut(Date.now()), hm = t => when(t, '1h'); el.hidden = false; el.className = now ? (p.dir > 0 ? 'buy' : 'sell') : '';
   const old = x ? `<small>ไม้ก่อนหน้า ${BS(x.dir)} ${fmt(x.entry)} ${WHY[x.why]} ที่ ${fmt(x.x)} เมื่อ ${hm(x.end)}</small>` : '';
-  if (!S) return put(el, '<b class="s">สัญญาณ 1H</b>กำลังเตรียมข้อมูล…');
+  if (!S) return put(el, !RP && src && sigHold() ? '<b class="s">พักสัญญาณชั่วคราว</b>รอราคา XAU/USD จาก Twelve Data กลับมา ราคาที่เห็นเป็น PAXG ใช้เข้าไม้ไม่ได้ ถ้าโควตาเต็มจะลองใหม่เองในราว 10 นาที' : '<b class="s">สัญญาณ 1H</b>กำลังเตรียมข้อมูล…');
   if (p) return put(el, `<b class="s">${now ? `${BS(p.dir)} ${shut ? 'เมื่อตลาดเปิด' : 'ได้ตอนนี้'}` : `กำลังถือ ${BS(p.dir)}`}</b>${BY[p.id][1]} เบรก + วอลุ่ม${now ? ' เข้าได้เฉพาะในแท่งนี้' : ` เข้าเมื่อ ${hm(p.t)} ไม่ควรเข้าตามทีหลัง`}<dl><div><dt>เข้าแถว</dt><dd>${fmt(p.entry)}</dd></div><div><dt>หยุด</dt><dd>${fmt(p.stop)}</dd></div><div><dt>TP</dt><dd>${fmt(p.target)}</dd></div></dl><small>เสี่ยง ${fmt(p.risk)} ได้ ${fmt(Math.abs(p.target - p.entry))} (RR 1:${(Math.abs(p.target - p.entry) / p.risk).toFixed(1)}) แตะเมื่อไรปิดทันที</small>${old}`);
   const B = data['1h'].found.filter(o => o.status === 'confirmed'), C = data['1h'].C, w = B.filter(o => !S.used.includes(GoldSignal.keyOf(o, C)));
   put(el, `<b class="s">สัญญาณ 1H: ยังไม่เข้า</b>${w.length ? w.slice(0, 2).map(o => `${BY[o.id][1]} เบรก${o.dir > 0 ? 'ขึ้น' : 'ลง'}แล้ว รอวอลุ่มฝั่ง${o.dir > 0 ? 'ขึ้น' : 'ลง'}`).join('<br>') : B.length ? 'แพทเทิร์นนี้เข้าไปแล้ว รอรูปใหม่' : 'รอแพทเทิร์นเบรกใน 1H'}${old}`);

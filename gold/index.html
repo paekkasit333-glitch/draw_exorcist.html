@@ -84,7 +84,9 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 .card div{padding:8px;display:grid;gap:6px;font-size:14px;color:var(--soft)}
 .card div button{min-height:44px;border:0;border-radius:8px;background:var(--gold);color:var(--pink);font-weight:500;padding:4px 8px;text-align:left;line-height:1.3}
 .card div button.done{background:#33467f;color:#fff}
-#simw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#simw button{min-height:64px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:8px 10px;font-size:15px;line-height:1.35}#simw b{display:block;font-size:18px}#simw [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold)}
+#pos{margin:0 0 12px;background:#fff;color:#0b1a45;border:2px solid var(--gold);border-radius:14px;padding:12px 14px}#pos h2{font-size:18px;margin:0}#pos .u{color:#08614a}#pos .d{color:#a5142b}#pos .m{color:var(--pmute);font-size:14px}#pos article{border-top:1px solid #c9cfde;margin-top:10px;padding-top:10px}#pos h3{font-size:18px;margin:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
+#pos dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin:8px 0}#pos dl>div{display:block;border:0;padding:0}#pos dt{font-size:14px;color:var(--pmute)}#pos dd{margin:0;font-weight:700;font-size:17px;text-align:left}#pos dd small{display:block;font-weight:400;font-size:14px;color:var(--pmute)}#pos button{min-height:44px;width:100%;margin-top:10px;border:1px solid #b4bbce;border-radius:10px;background:#eceef4;color:#0b1a45}
+#sim{scroll-margin-top:16px}#simw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#simw button{min-height:64px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:8px 10px;font-size:15px;line-height:1.35}#simw b{display:block;font-size:18px}#simw [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold)}
 #simb{background:var(--paper);color:#0b1a45;border-radius:14px;padding:14px}#simb .u{color:#08614a}#simb .d{color:#a5142b}#simb .m{color:var(--pmute);font-size:14px}#simb h3{font-size:18px;margin:0 0 4px}#simb dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px 14px;margin:10px 0 0}#simb dl>div{display:block;border:0;padding:0}#simb dt{font-size:14px;color:var(--pmute)}#simb dd{text-align:left}#simb dd{font-weight:700;font-size:17px}#simb .hr{border-top:1px solid #c9cfde;margin-top:14px;padding-top:12px}
 #simb ol{list-style:none;margin:10px 0 0;padding:0}#simb li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-top:1px solid #c9cfde;padding:9px 0;font-size:15px}#simb li>:last-child{text-align:right;font-weight:700}#simb li small{display:block;font-weight:400;color:var(--pmute);font-size:14px}
 @media(max-width:560px){#simw{grid-template-columns:minmax(0,1fr)}#simw button{min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px}#simw b{white-space:nowrap}}
@@ -116,6 +118,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
   <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
+<div id="pos" hidden></div>
 <div id="now" hidden><h2>ตอนนี้เกิดอะไรขึ้น</h2><div id="nowt"></div><p id="nows"></p><div id="nowl"></div></div>
 <details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
   <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
@@ -494,7 +497,7 @@ async function startReplay(T) {
       pack = { td: useTD, R: GoldReplay.make(h1, { '4h': a, '1d': b, '1w': c }, T, useTD ? realBar : undefined) };
     }
     const R = pack.R; let i = R.start; while (i < R.end && R.at(i + 1).T <= T) i++;
-    $('sim').hidden = true; if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
+    $('sim').hidden = $('pos').hidden = true; if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
     data = {}; sel = null; $('err').hidden = true; show(i); fresh(RP.seen, R.at(i).T); RP.snap[i] = { ...RP.seen };
     sel = data[tf].view[0]?.id ?? null; fitView(); render(); liveUI(); logUI();
     $('rpf').hidden = true; $('rpe').hidden = false; $('log').hidden = false; say('กดเล่น แล้วดูการเตือนที่เกิดขึ้น');
@@ -559,7 +562,7 @@ $('rpp').onclick = play; $('rpn').onclick = () => { halt(); forward(+$('rpk').va
 $('rpo').onclick = () => { const on = $('rp').hidden; if (!on) return leave(); $('rp').hidden = false; say('เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น'); $('rpo').setAttribute('aria-pressed', true); $('rpd').max = local(Date.now()); $('rpd').value ||= local(Math.floor(Date.now() / HOUR) * HOUR - 30 * DAYMS); };
 function leave() {
   halt(); const was = RP; RP = null; $('rp').hidden = $('rpc').hidden = $('log').hidden = $('rpe').hidden = true; $('rpf').hidden = false; $('rpo').setAttribute('aria-pressed', false);
-  if (was) { $('sim').hidden = true; data = {}; sel = null; hover = null; $('head').textContent = 'กำลังโหลดราคาปัจจุบัน…'; load(); }
+  if (was) { $('sim').hidden = $('pos').hidden = true; data = {}; sel = null; hover = null; $('head').textContent = 'กำลังโหลดราคาปัจจุบัน…'; load(); }
 }
 $('rpx').onclick = leave; $('rpe').onclick = () => { halt(); $('rpf').hidden = false; $('rpe').hidden = true; };
 $('retry').onclick = () => load();
@@ -614,7 +617,7 @@ function simNow() {
   const C = data['1h']?.C, b = C?.at(-1); return b && b.t >= SIM.START && b.t > st.last && C.at(-2)?.t === st.last && b.t + HOUR > Date.now() ? SIM.live(st, b) : st.v;
 }
 function simUI() {
-  $('sim').hidden = !!RP || !src; if (RP || !src) return;
+  $('sim').hidden = !!RP || !src; if (RP || !src) { $('pos').hidden = true; return; }
   const v = simNow(), st = sims[simSrc()], off = !simReal(), px = data['1h'].C.at(-1).c, way = SWAY.find(w => w[0] === simWay);
   put($('sims'), `เริ่ม ${simFrom(SIM.START)} น. ราคา ${simSrc() === 'XAU' ? 'XAU/USD' : 'PAXG'} ไม่ใช่เงินจริง ปิดเว็บไว้ก็ไม่ขาด เปิดเมื่อไรจะไล่ย้อนให้ครบ`);
   const S = Object.fromEntries(SWAY.map(([k]) => [k, SIM.stats(v ? v[k].log : [])]));
@@ -631,8 +634,21 @@ function simUI() {
     out += `<p class="m hr">กติกา: 1H ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H เข้าที่ราคาเปิดแท่งถัดไป SL ที่จุดเสียรูป ถือทีละไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
     if (!off) simAlert(v[simWay]);
   }
-  put($('simb'), out);
+  put($('simb'), out); posUI(v, px, off);
 }
+// กล่องบนสุด: ไม้ที่ถืออยู่ และไม้ที่เพิ่งปิดใน 24 ชั่วโมง วิธีที่ถือไม้เดียวกันรวมเป็นใบเดียว
+function posUI(v, px, off) {
+  const now = Date.now(), group = L => { const m = new Map(); for (const [n, t] of L) { const k = [t.t, t.target != null, t.end, t.why].join(); if (m.has(k)) m.get(k).n.push(n); else m.set(k, { n: [n], t }); } return [...m.values()]; };
+  const A = v ? group(SWAY.flatMap(([k, n]) => v[k].open ? [[n, v[k].open]] : [])) : [], Z = v ? group(SWAY.flatMap(([k, n]) => v[k].log.filter(t => now - t.end < DAYMS).map(t => [n, t]))).sort((a, b) => b.t.end - a.t.end) : [];
+  $('pos').hidden = !A.length && !Z.length; if ($('pos').hidden) return;
+  const side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, pts = x => `${Math.abs(x * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })} จุด`, way = n => `<p class="m">วิธี: ${n.join(', ')}</p>`;
+  put($('pos'), `<h2>ไม้จำลอง ${A.length ? 'กำลังถือ' : 'เพิ่งปิด'}</h2>` + A.map(({ n, t: p }) => { const g = p.dir * (px - p.entry) - SIM.COST * p.entry, r = g / p.risk;
+    return `<article><h3><span>${side(p.dir)} ${BY[p.id][1]}</span>${off ? '<span class="m">พักไว้ ใช้ราคาสำรองอยู่</span>' : `<span class="${r > 0 ? 'u' : 'd'}">${r > 0 ? 'กำไร' : 'ขาดทุน'} ${sgn(r, 2)}R</span>`}</h3>
+    <dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}${off ? '' : `<small>${sgn(g * 100)} จุด</small>`}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}${off ? '' : `<small>เหลือ ${pts(px - p.stop)}</small>`}</dd></div><div><dt>TP</dt><dd>${p.target != null ? fmt(p.target) + (off ? '' : `<small>เหลือ ${pts(p.target - px)}</small>`) : 'ไม่ตั้ง<small>รอรูปกลับฝั่ง</small>'}</dd></div></dl>
+    <p class="m">เข้า ${when(p.t, '1h')} น.</p>${way(n)}</article>`; }).join('')
+    + Z.map(({ n, t }) => `<article><h3><span>${side(t.dir)} ${BY[t.id][1]}</span><span class="${t.r > 0 ? 'u' : 'd'}">ปิดแล้ว ${sgn(t.r, 2)}R</span></h3><p>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]} (${sgn(t.r * t.risk * 100)} จุด)</p><p class="m">ปิดในแท่ง ${when(t.end, '1h')} น.</p>${way(n)}</article>`).join('') + '<button type="button">ดูผลจำลองทั้งหมด</button>');
+}
+$('pos').onclick = e => { if (e.target.closest('button')) $('sim').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
 // เตือนตอนเปิดและปิดไม้ของวิธีที่เลือก เฉพาะเรื่องที่เพิ่งเกิด
 function simAlert({ open: p, log }) {
   const now = Date.now(), t = log.at(-1), say = (id, at, text) => { const k = ['sim', simSrc(), simWay, id].join('|'); if (seen[k] || now - at > 2 * HOUR) return; seen[k] = now; store.set('gold-seen', seen); if (bell) notify(text); };

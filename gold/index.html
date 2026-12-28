@@ -273,8 +273,13 @@ function tick(p) {
   if (!data[tf] || RP) return;
   const now = Date.now(), prev = data['1h'].C.at(-1).c;
   if (Math.abs(p / prev - 1) > .1) return;                    // ราคากระโดดผิดปกติ ไม่เอา
-  for (const [k, , m] of TF) { const l = data[k].C.at(-1); if (l.t + m * 6e4 > now) touch(l, p); for (const o of data[k].found) o.px = GoldEngine.proximity(o, p); }
+  for (const [k, , m] of TF) { newBar(k, m * 6e4, now, p); const l = data[k].C.at(-1); if (l.t + m * 6e4 > now) touch(l, p); for (const o of data[k].found) o.px = GoldEngine.proximity(o, p); }
   if (now < nextPaint) return; nextPaint = now + 250; paint(p);
+}
+// แท่งเดิมหมดเวลาแล้ว เปิดแท่งใหม่จากราคาสดทันที ไม่ต้องรอโหลดรอบถัดไป (ทำสำเนา ไม่แตะแท่งที่เก็บไว้จากแหล่งราคา)
+function newBar(k, ms, now, p) {
+  const C = data[k].C, t = C.at(-1).t + ms; if (now < t || now >= t + ms || (src === TD && !GoldEngine.realBar(t, k))) return;
+  data[k].C = [...C, { t, o: p, h: p, l: p, c: p }]; if (k === tf && view && view.b >= view.last) { view.a++; view.b++; view.last++; }
 }
 function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI(); srText();
@@ -793,7 +798,14 @@ function at(e) { if (!G) return; hover = Math.max(0, Math.min(data[tf].C.length 
 const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
 render(); load();
 setInterval(() => { if (!document.hidden || bell) load(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+// กลับมาที่หน้าเว็บหรือเน็ตกลับมา: สายราคาสดเดิมมักตายไปแล้ว ต่อใหม่ทันที
+function wake() {
+  if (document.hidden) return;
+  if (WS.sock && Date.now() - WS.last > 15e3) drop();
+  if (!WS.sock) { WS.wait = 2000; WS.retry = 0; }
+  if (src) { stream(); liveUI(); } load();
+}
+document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', e => { if (e.persisted) wake(); });
 }
 </script>
 </body>

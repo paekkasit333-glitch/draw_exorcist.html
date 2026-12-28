@@ -44,7 +44,10 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 .tabs [aria-pressed=true] small{color:var(--pink);font-weight:400}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 330px;background:var(--paper);color:var(--pink);border-radius:14px;overflow:hidden}
 .plot{position:relative;padding:8px 0 4px}
-canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
+.cw{position:relative}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
+.plot.free canvas{touch-action:none}canvas.drag{cursor:grabbing}body.full{overflow:hidden}
+.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#upd,#zh,.bar>span:not(.zoom)){display:none!important}
+canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
 #tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
 .key{display:inline-flex;gap:6px;align-items:center}.key i{width:22px;border-top:3px solid}
@@ -114,13 +117,13 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
   <p id="srm" role="status"></p></form></details>
 <div class="main">
-  <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
+  <div class="plot"><div class="cw"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="axp" title="ลากขึ้นลงเพื่อยืดหดราคา"></div><div id="axt" title="ลากซ้ายขวาเพื่อยืดหดเวลา"></div></div><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
     <p id="vol" role="status"></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span>
       <label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
-      <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
+      <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
 <section id="log" hidden><h2 class="t">บันทึกการเตือน</h2><p class="sub" id="logs"></p><ol id="logl"></ol></section>
@@ -249,7 +252,7 @@ async function load() {
   const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
   $('src').textContent = src.name; loadedAt = Date.now(); stream(); liveUI();
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย ${src.ws ? 'ราคาวิ่งสดขณะเปิดหน้าไว้ ถ้าสัญญาณสดหลุดจะ' : 'หน้านี้'}โหลดใหม่เองทุก ${src.every || '1 นาที'}`;
-  if (first || was !== src || was1 !== sel) fitView();
+  if (first || was !== src || (was1 !== sel && !view?.user)) fitView();      // ซูมหรือเลื่อนไว้เอง ไม่จัดกราฟใหม่ให้
   render(); alerts();
 }
 
@@ -506,7 +509,7 @@ function show(i) {
   const C = data[tf].C;
   if (old && view) {                                           // เลื่อนมุมมองตามแท่งใหม่ ถ้าไม่ได้ลากไปดูอดีตอยู่
     const follow = view.b >= old.length - 1, w = view.b - view.a, cut = Math.max(0, old.findIndex(c => c.t === C[0].t));
-    view.b = follow ? C.length - 1 : Math.max(20, Math.min(C.length - 1, view.b - cut)); view.a = Math.max(0, view.b - w); view.last = C.length - 1;
+    view.b = follow ? C.length - 1 + (view.user ? view.b - old.length + 1 : 0) : Math.max(20, Math.min(C.length - 1, view.b - cut)); view.a = view.user ? view.b - w : Math.max(0, view.b - w); view.last = C.length - 1;
   }
   $('rpt').textContent = when(x.T, '1h') + ' ' + (new Date(x.T).getFullYear() + 543);
   return x;
@@ -521,7 +524,7 @@ function forward(n) {
     logUI(); if (bell) beep(); say('เตือน: ' + ev.map(e => e.text).join(' / '));
     if ($('rph').checked) { halt(); focusOn(ev[0]); return; }
   }
-  if (!data[tf].view.some(o => o.id === sel)) { sel = data[tf].view[0]?.id ?? null; if (view.b >= data[tf].C.length - 1) fitView(); }
+  if (!data[tf].view.some(o => o.id === sel)) { sel = data[tf].view[0]?.id ?? null; if (!view.user && view.b >= data[tf].C.length - 1) fitView(); }
   render(); $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
 }
 function focusOn(e) { tf = e.k; sel = data[tf].view.some(o => o.id === e.id) ? e.id : data[tf].view[0]?.id ?? null; hover = null; fitView(); render(); }
@@ -602,24 +605,25 @@ function repaint() { if (!data[tf]) return; volUI(); nowUI(); shown(); if (RP ||
 function fitView() {
   const n = shown().length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));
-  view = { a: Math.max(0, a), b: n - 1, last: n - 1 };
+  view = { a: Math.max(0, a), b: n - 1, last: n - 1 }; document.querySelector('.plot').classList.remove('free');
 }
 function draw() {
   const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W) return;
   cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
   if (!data[tf] || !view) return;
   volUI(); const C = shown(), end = C.length - 1; drawn = SNAP.id;
-  if (end !== view.last) { if (view.b >= view.last) { view.a = Math.max(0, view.a + end - view.last); view.b = end; } view.b = Math.min(view.b, end); view.last = end; }
+  if (end !== view.last) { if (view.b >= view.last) { const d = end - view.last; view.a = view.user ? view.a + d : Math.max(0, view.a + d); view.b = view.user ? view.b + d : end; } if (!view.user) view.b = Math.min(view.b, end); view.last = end; }
   $('upd').textContent = RP ? '' : tf === '1h' ? `กราฟอัปเดตทุก 5 นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
   const BK = o ? GoldEngine.breaks(o) : [];                  // จุดเบรกที่รออยู่
-  const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 68 / Math.max(120, W - R - 68) : .05)) : view.b;
+  const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 68 / Math.max(120, W - R - 68) : .05)) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
-  const SG = srNow(), mid = SG && SG.center !== false && atEnd; if (mid) { const c = C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
-  const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R };
+  const SG = srNow(), mid = !view.y && SG && SG.center !== false && atEnd; if (mid) { const c = C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
+  if (view.y) [lo, hi] = view.y;                              // ผู้ใช้ยืดหดราคาเอง
+  const Y = p => T + (hi - p) / (hi - lo) * (H - T - B); G = { sx, W, R, H, B, T, vb, lo, hi };
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
   const L = [];                                            // ป้ายราคาขวามือ
@@ -634,13 +638,13 @@ function draw() {
   }
   cx.textAlign = 'center'; cx.fillStyle = '#4e5878';
   const every = Math.ceil(100 / sx);
-  for (let i = Math.ceil(view.a); i <= view.b; i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40)
+  for (let i = Math.ceil(view.a); i <= Math.min(view.b, end); i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40)
     cx.fillText(tf === '1d' || tf === '1w' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
-  cx.save(); cx.beginPath(); cx.rect(0, mid ? T - 4 : 0, W - R, H - B - (mid ? T - 4 : 0)); cx.clip();
+  cx.save(); cx.beginPath(); cx.rect(0, mid || view.y ? T - 4 : 0, W - R, H - B - (mid || view.y ? T - 4 : 0)); cx.clip();
   if (o) { cx.fillStyle = o.held ? '#69738f26' : '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? (o.held ? o.end : Math.max(o.end, C.length - 1))) - X(o.start) + sx, H - T - B); }
-  const bw = Math.max(1, Math.min(14, sx * .66)), VC = [];         // VC = แท่ง 1H ที่เข้ากฎวอลุ่ม (ทั้งสองแท่งของคู่)
+  const bw = Math.max(1, Math.min(40, sx * .66)), VC = [];         // VC = แท่ง 1H ที่เข้ากฎวอลุ่ม (ทั้งสองแท่งของคู่)
   if (tf === '1h') { const n = C.at(-1).t + 36e5 > (RP ? RP.T : Date.now()) ? C.length - 1 : C.length; GoldEngine.volume(C.slice(0, n)).forEach((d, i) => { if (d) VC[i - 1] = VC[i] = d; }); }
-  for (let i = Math.max(0, Math.floor(view.a)); i <= view.b; i++) {
+  for (let i = Math.max(0, Math.floor(view.a)); i <= Math.min(view.b, end); i++) {
     const c = C[i], x = X(i), up = c.c >= c.o, t = Y(Math.max(c.o, c.c)), b = Math.max(t + 1, Y(Math.min(c.o, c.c)));
     cx.strokeStyle = cx.fillStyle = VC[i] ? (VC[i] > 0 ? '#08714c' : '#c81e35') : '#69738f'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, Y(c.h)); cx.lineTo(x, Y(c.l)); cx.stroke();
     if (up && bw >= 3) { cx.fillStyle = '#eceef4'; cx.fillRect(x - bw / 2, t, bw, b - t); cx.strokeRect(x - bw / 2 + .5, t + .5, bw - 1, Math.max(0, b - t - 1)); } else cx.fillRect(x - bw / 2, t, bw, b - t);
@@ -692,23 +696,67 @@ function draw() {
     const t = `${name} ${j + 1}  ${fmt(v)}`; cx.font = '500 12px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 12, ty = Math.max(T + 5, Math.min(H - B - 9, y));
     cx.fillStyle = col; cx.fillRect(4, ty - 9, w, 18); cx.fillStyle = '#fff'; cx.fillText(t, 10, ty);
   });
-  if (hover != null && C[hover]) { cx.strokeStyle = '#0b1a45'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); cx.stroke(); }
+  if (hover != null && C[hover]) { cx.strokeStyle = '#0b1a45'; cx.lineWidth = 1; cx.beginPath(); cx.setLineDash([4, 4]); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); if (hy != null) { cx.moveTo(0, hy); cx.lineTo(W - R, hy); } cx.stroke(); cx.setLineDash([]); }
   cx.restore(); cx.textAlign = 'left';
   for (const l of lab) {
     cx.fillStyle = l.c; cx.fillRect(W - R, l.y - 9, R, 18); cx.fillStyle = '#fff'; cx.font = '500 12px ' + font;
     if (l.t) { cx.fillText(l.t, W - R + 3, l.y); } cx.textAlign = 'right'; cx.fillText(l.v.toFixed(l.t ? 1 : 2), W - 4, l.y); cx.textAlign = 'left';
   }
+  if (hover != null && C[hover]) {                             // ป้ายราคาและเวลาของเส้นกากบาท
+    cx.font = '500 12px ' + font; cx.fillStyle = '#4e5878'; if (hy != null) { cx.fillRect(W - R, hy - 10, R, 20); cx.fillStyle = '#fff'; cx.textAlign = 'right'; cx.fillText((lo + (H - B - hy) / (H - T - B) * (hi - lo)).toFixed(2), W - 4, hy); }
+    const t = when(C[hover].t, tf), w = cx.measureText(t).width + 12, x = Math.max(w / 2, Math.min(W - R - w / 2, X(hover))); cx.fillStyle = '#4e5878'; cx.fillRect(x - w / 2, H - B + 3, w, 20); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(t, x, H - B + 13); cx.textAlign = 'left';
+  }
   const c = C[hover ?? C.length - 1]; $('tip').textContent = c ? `${when(c.t, tf)}  เปิด ${fmt(c.o)}  สูง ${fmt(c.h)}  ต่ำ ${fmt(c.l)}  ปิด ${fmt(c.c)}` : '';
 }
-function zoom(k) { if (!view) return; const n = shown().length, w = Math.max(20, Math.min(n, (view.b - view.a) * k)); view.a = Math.max(0, view.b - w); draw(); }
-$('zi').onclick = () => zoom(.7); $('zo').onclick = () => zoom(1.4);
-cv.addEventListener('wheel', e => { if (!e.ctrlKey && Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : .89); }, { passive: false });
-let drag = null;
-cv.onpointerdown = e => { if (view) { drag = { x: e.clientX, a: view.a, b: view.b }; cv.setPointerCapture(e.pointerId); at(e); } };
-cv.onpointerup = cv.onpointercancel = () => { drag = null; };
-cv.onpointerleave = () => { if (!drag) { hover = null; draw(); } };
-cv.onpointermove = e => { if (!G) return; if (drag && Math.abs(e.clientX - drag.x) > 6) { const n = shown().length, d = Math.max(-drag.a, Math.min(n - 1 - drag.b, Math.round((drag.x - e.clientX) / G.sx))); view.a = drag.a + d; view.b = drag.b + d; } at(e); };
-function at(e) { if (!G) return; hover = Math.max(0, Math.min(shown().length - 1, Math.round(view.a + (e.clientX - cv.getBoundingClientRect().left) / G.sx - .5))); draw(); }
+/* ---- เลื่อน ซูม ยืดหด แบบ TradingView ----
+   view.a ถึง view.b = ช่วงแท่งที่เห็น view.user = ผู้ใช้จัดเอง view.y = [ต่ำ, สูง] เมื่อยืดหดราคาเอง ไม่มี = ปรับตามราคาอัตโนมัติ */
+let hy = null, drag = null, lastTap = null; const PT = new Map(), box = document.querySelector('.plot');
+const take = () => { if (!view.user) { view.b = G.vb; view.user = true; } };      // เริ่มจากภาพที่เห็นอยู่ กราฟไม่กระโดด
+const freeY = () => { box.classList.toggle('free', !!view?.y); };
+function setX(a, w) { const n = shown().length; w = Math.max(8, Math.min(n * 1.4, w)); a = Math.max(-w * .5, Math.min(n - 1 - Math.min(5, w * .3), a)); view.a = a; view.b = a + w; }
+// ซูมเวลา k เท่า โดยแท่งที่ตำแหน่ง x อยู่ที่เดิม
+function zoomX(k, x) { take(); const w = view.b - view.a, f = x == null ? 1 : Math.max(0, Math.min(1, x / (G.W - G.R))), w1 = Math.max(8, Math.min(shown().length * 1.4, w * k)); setX(view.a + (w - w1) * f, w1); }
+function zoomY(k, y) { const [lo, hi] = view.y || [G.lo, G.hi], f = y == null ? .5 : (G.H - G.B - y) / (G.H - G.T - G.B), p = lo + (hi - lo) * f, s = Math.max(p * 1e-4, Math.min(p * 3, (hi - lo) * k)); view.y = [p - s * f, p + s * (1 - f)]; freeY(); }
+function resetView() { if (!data[tf]) return; hover = hy = null; fitView(); draw(); }
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function at(e) { if (!G) return; const q = pos(e); hover = Math.max(0, Math.min(shown().length - 1, Math.round(view.a + q.x / G.sx - .5))); hy = q.y > G.T - 6 && q.y < G.H - G.B ? q.y : null; draw(); }
+$('zi').onclick = () => { if (view && G) { zoomX(.7); draw(); } }; $('zo').onclick = () => { if (view && G) { zoomX(1.4); draw(); } }; $('zr').onclick = resetView;
+const start = () => { const [p, q] = [...PT.values()]; drag = { ...p, mode: 'pan', a: view.a, w: view.b - view.a, y0: view.y, moved: false, user: view.user }; if (q) Object.assign(drag, { mode: 'pinch', q: { ...q }, moved: true }); };
+cv.onpointerdown = e => { if (!view || !G || PT.size > 1) return; PT.set(e.pointerId, { ...pos(e), t: e.pointerType }); cv.setPointerCapture(e.pointerId); start(); };
+cv.onpointermove = e => {
+  if (!G || !view) return; if (!PT.has(e.pointerId)) { if (e.pointerType === 'mouse') at(e); return; }
+  PT.set(e.pointerId, { ...pos(e), t: e.pointerType }); const [p, q] = [...PT.values()];
+  if (drag.mode === 'pinch' && q) {
+    const ax = Math.abs(drag.x - drag.q.x), ay = Math.abs(drag.y - drag.q.y), bx = Math.abs(p.x - q.x), by = Math.abs(p.y - q.y); hover = null;
+    if (drag.up ??= ay > ax * 1.6) { zoomY(Math.max(30, ay) / Math.max(30, by), (p.y + q.y) / 2); drag.y = p.y; drag.q.y = q.y; }      // ถ่างแนวตั้ง = ยืดราคา
+    else { zoomX(Math.max(30, ax) / Math.max(30, bx), (p.x + q.x) / 2); setX(view.a - ((p.x + q.x) - (drag.x + drag.q.x)) / 2 / G.sx, view.b - view.a); drag.x = p.x; drag.q.x = q.x; }
+    return draw();
+  }
+  const dx = p.x - drag.x, dy = p.y - drag.y; if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+  if (!drag.moved) { drag.moved = true; take(); drag.a = view.a; drag.w = view.b - view.a; cv.classList.add('drag'); hover = hy = null; }
+  setX(drag.a - dx / G.sx, drag.w);
+  if (view.y || Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { drag.y0 ??= [G.lo, G.hi]; const d = dy / (G.H - G.T - G.B) * (drag.y0[1] - drag.y0[0]); view.y = drag.y0.map(v => v + d); freeY(); }
+  draw();
+};
+const lift = e => { if (!PT.delete(e.pointerId)) return; const tap = e.type === 'pointerup' && !drag?.moved; cv.classList.remove('drag');
+  if (PT.size) { start(); drag.moved = true; return; } drag = null; if (!tap) return;
+  if (lastTap && e.timeStamp - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) { lastTap = null; resetView(); } else { lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; at(e); } };
+cv.onpointerup = cv.onpointercancel = lift;
+cv.onpointerleave = e => { if (e.pointerType === 'mouse' && !PT.size) { hover = hy = null; draw(); } };
+cv.addEventListener('wheel', e => { if (!view || !G) return; e.preventDefault(); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { take(); setX(view.a + e.deltaX / G.sx, view.b - view.a); } else zoomX(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .002), pos(e).x); draw(); }, { passive: false });
+// แถบราคา ลากลง = บีบ ลากขึ้น = ยืด, แถบเวลา ลากขวา = บีบ ลากซ้าย = ยืด, แตะสองครั้ง = อัตโนมัติ
+for (const [id, up] of [['axp', true], ['axt', false]]) {
+  let last = null, tap = 0; const el = $(id), v = e => up ? e.clientY : e.clientX;
+  el.onpointerdown = e => { if (!view || !G) return; el.setPointerCapture(e.pointerId); last = v(e); hover = hy = null; if (e.timeStamp - tap < 320) { tap = 0; last = null; if (up) { view.y = null; freeY(); draw(); } else resetView(); } else tap = e.timeStamp; };
+  el.onpointermove = e => { if (last == null) return; const d = v(e) - last; if (Math.abs(d) < 1) return; last = v(e); if (Math.abs(d) > 2) tap = 0; if (up) zoomY(Math.exp(d * .006)); else zoomX(Math.exp(d * .006)); draw(); };
+  el.onpointerup = el.onpointercancel = () => { last = null; };
+  el.addEventListener('wheel', e => { if (!view || !G) return; e.preventDefault(); const k = Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .002); if (up) zoomY(k); else zoomX(k); draw(); }, { passive: false });
+}
+// เต็มจอ: ปุ่มย้อนกลับของมือถือออกจากเต็มจอ ไม่ออกจากเว็บ
+function full(on) { box.classList.toggle('full', on); document.body.classList.toggle('full', on); $('zf').setAttribute('aria-pressed', on); $('zf').textContent = on ? '✕' : '⛶'; $('zf').setAttribute('aria-label', on ? 'ออกจากเต็มจอ' : 'ดูกราฟเต็มจอ'); if (!on) box.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }
+$('zf').onclick = () => { if (!box.classList.contains('full')) { try { history.pushState({ full: 1 }, ''); } catch {} full(true); } else if (history.state?.full) history.back(); else full(false); };
+addEventListener('popstate', () => { if (box.classList.contains('full')) full(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('full')) $('zf').click(); });
 const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
 render(); load();
 setInterval(() => { if (!document.hidden || bell) load(); }, 60000);

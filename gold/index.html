@@ -84,6 +84,10 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 .card div{padding:8px;display:grid;gap:6px;font-size:14px;color:var(--soft)}
 .card div button{min-height:44px;border:0;border-radius:8px;background:var(--gold);color:var(--pink);font-weight:500;padding:4px 8px;text-align:left;line-height:1.3}
 .card div button.done{background:#33467f;color:#fff}
+#simw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#simw button{min-height:64px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:8px 10px;font-size:15px;line-height:1.35}#simw b{display:block;font-size:18px}#simw [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold)}
+#simb{background:var(--paper);color:#0b1a45;border-radius:14px;padding:14px}#simb .u{color:#08614a}#simb .d{color:#a5142b}#simb .m{color:var(--pmute);font-size:14px}#simb h3{font-size:18px;margin:0 0 4px}#simb dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px 14px;margin:10px 0 0}#simb dl>div{display:block;border:0;padding:0}#simb dt{font-size:14px;color:var(--pmute)}#simb dd{text-align:left}#simb dd{font-weight:700;font-size:17px}#simb .hr{border-top:1px solid #c9cfde;margin-top:14px;padding-top:12px}
+#simb ol{list-style:none;margin:10px 0 0;padding:0}#simb li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-top:1px solid #c9cfde;padding:9px 0;font-size:15px}#simb li>:last-child{text-align:right;font-weight:700}#simb li small{display:block;font-weight:400;color:var(--pmute);font-size:14px}
+@media(max-width:560px){#simw{grid-template-columns:minmax(0,1fr)}#simw button{min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px}#simw b{white-space:nowrap}}
 .note{margin-top:30px;border-top:1px solid var(--line);padding-top:16px;color:var(--soft);font-size:15px;max-width:75ch}.note p+p{margin-top:8px}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}canvas{height:340px}}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -128,6 +132,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
+<section id="sim" hidden><h2 class="t">จำลองเทรด</h2><p class="sub" id="sims"></p><div id="simw" role="group" aria-label="วิธีออกไม้"></div><div id="simb"></div></section>
 <section id="log" hidden><h2 class="t">บันทึกการเตือน</h2><p class="sub" id="logs"></p><ol id="logl"></ol></section>
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
@@ -143,6 +148,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div id="toast" role="alert" hidden><span></span><button>รับทราบ</button></div>
 <script src="engine.js"></script>
 <script src="replay.js"></script>
+<script src="sim.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -255,7 +261,7 @@ async function load() {
   $('src').textContent = src.name; loadedAt = Date.now(); stream(); liveUI();
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย ${src.ws ? 'ราคาวิ่งสดขณะเปิดหน้าไว้ ถ้าสัญญาณสดหลุดจะ' : 'หน้านี้'}โหลดใหม่เองทุก ${src.every || '1 นาที'}`;
   if (first || was !== src || (was1 !== sel && !view?.user)) fitView();      // ซูมหรือเลื่อนไว้เอง ไม่จัดกราฟใหม่ให้
-  render(); alerts();
+  render(); alerts(); simSync();
 }
 
 /* ---- ราคาสด ---- */
@@ -295,7 +301,7 @@ function newBar(k, ms, now, p) {
 }
 function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI(); srText();
-  if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
+  simUI(); if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
   document.querySelectorAll('#near li button').forEach(b => { const o = pats(b.dataset.tf).find(x => x.id === b.dataset.id); if (o?.px) b.lastElementChild.textContent = nearText(o); });
   const o = data[tf].view.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
   repaint();
@@ -354,7 +360,9 @@ function alerts() {
   const rank = x => x.top ? -1 : (x.near ? 2 : 0) + (LV(x.k) === '4h' && BY[x.id] ? 0 : 1); msg.sort((a, b) => rank(a) - rank(b)); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
 }
 function beep() { if (!ac) return; [0, .22, .44].forEach((t, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = [660, 880, 1100][i]; g.gain.setValueAtTime(.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .2); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .21); }); }
+let noted = 0;
 function notify(text) {
+  if (Date.now() - noted < 5000 && !$('toast').hidden) text = $('toast').firstElementChild.textContent + '\n' + text; noted = Date.now();      // เตือนติดกัน รวมไว้ในป้ายเดียว
   $('toast').firstElementChild.textContent = text; $('toast').hidden = false; beep(); navigator.vibrate?.([200, 100, 200]);
   try { if (window.Notification?.permission === 'granted') new Notification('กราฟทอง', { body: text, tag: 'gold' }); } catch { /* Chrome บน Android ไม่ให้หน้าเว็บสร้างเอง ใช้เสียงกับป้ายแทน */ }
 }
@@ -486,7 +494,7 @@ async function startReplay(T) {
       pack = { td: useTD, R: GoldReplay.make(h1, { '4h': a, '1d': b, '1w': c }, T, useTD ? realBar : undefined) };
     }
     const R = pack.R; let i = R.start; while (i < R.end && R.at(i + 1).T <= T) i++;
-    if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
+    $('sim').hidden = true; if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
     data = {}; sel = null; $('err').hidden = true; show(i); fresh(RP.seen, R.at(i).T); RP.snap[i] = { ...RP.seen };
     sel = data[tf].view[0]?.id ?? null; fitView(); render(); liveUI(); logUI();
     $('rpf').hidden = true; $('rpe').hidden = false; $('log').hidden = false; say('กดเล่น แล้วดูการเตือนที่เกิดขึ้น');
@@ -551,7 +559,7 @@ $('rpp').onclick = play; $('rpn').onclick = () => { halt(); forward(+$('rpk').va
 $('rpo').onclick = () => { const on = $('rp').hidden; if (!on) return leave(); $('rp').hidden = false; say('เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น'); $('rpo').setAttribute('aria-pressed', true); $('rpd').max = local(Date.now()); $('rpd').value ||= local(Math.floor(Date.now() / HOUR) * HOUR - 30 * DAYMS); };
 function leave() {
   halt(); const was = RP; RP = null; $('rp').hidden = $('rpc').hidden = $('log').hidden = $('rpe').hidden = true; $('rpf').hidden = false; $('rpo').setAttribute('aria-pressed', false);
-  if (was) { data = {}; sel = null; hover = null; $('head').textContent = 'กำลังโหลดราคาปัจจุบัน…'; load(); }
+  if (was) { $('sim').hidden = true; data = {}; sel = null; hover = null; $('head').textContent = 'กำลังโหลดราคาปัจจุบัน…'; load(); }
 }
 $('rpx').onclick = leave; $('rpe').onclick = () => { halt(); $('rpf').hidden = false; $('rpe').hidden = true; };
 $('retry').onclick = () => load();
@@ -567,6 +575,71 @@ $('kform').onsubmit = e => {
 };
 $('kdel').onclick = () => { key = ''; cache = {}; store.set('gold-key', ''); store.set('gold-td', cache); $('kf').open = false; keyUI(); load(); };
 keyUI();
+
+/* ---- จำลองเทรด: ไล่จากแท่งที่ปิดแล้ว ขาดช่วงไหนดึงย้อนหลังมาเติม เก็บแยกตามแหล่งราคา ---- */
+const SIM = GoldSim, H4 = 4 * HOUR, SWAY = [['cut', 'ตัดกำไรเมื่อรูปกลับฝั่ง', 'TP 1:3 ถ้ายังไม่ถึงแล้วแพทเทิร์น 1H เบรกฝั่งตรงข้ามขณะที่มีกำไร ออกทันที'], ['run', 'ปล่อยวิ่งจนรูปกลับฝั่ง', 'ไม่ตั้ง TP ออกเมื่อแพทเทิร์น 1H เบรกฝั่งตรงข้าม ไม่ว่ากำไรหรือขาดทุน'], ['fix', 'รอ 1:3 หรือ SL', 'ออกเมื่อถึง TP 1:3 หรือโดน SL เท่านั้น']];
+const WHY = { stop: 'โดน SL', target: 'ถึง TP', flip: 'รูปกลับฝั่ง' }, sgn = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = pt => `${pt < 0 ? '−' : '+'}$${fmt(Math.abs(pt) / 100)}`, simSrc = () => key ? 'XAU' : 'PAXG', simFrom = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+let sims = store.get('gold-sim', {}), simWay = store.get('gold-simway', 'cut'), simBusy = false, simRetry = 0, simMsg = ''; if (!SIM.WAYS[simWay]) simWay = 'cut';
+const simReal = () => key ? src === TD : src === SOURCES[0];        // แหล่งสำรองราคาไม่ตรงกัน ไม่เอามาปน
+async function simSync() {
+  if (simBusy || RP || !simReal() || Date.now() < Math.max(SIM.START, simRetry)) return simUI();
+  const id = simSrc(), usedKey = key, now = Date.now(), upto = k => src === TD ? cache[k].at : now - 15e3;      // แท่งที่ปิดหลังเวลาดึงข้อมูลยังไม่ครบ ไม่เอา
+  let st = sims[id]; const T1 = upto('1h'), T4 = upto('4h'), H = data['1h'].C.filter(c => c.t + HOUR <= T1).map(c => ({ ...c })), F = data['4h'].C.filter(c => c.t + H4 <= T4).map(c => ({ ...c }));
+  if (st && H.at(-1).t <= st.last) return simUI();
+  simBusy = true;
+  try {
+    const join = (old, C) => { const t = old.at(-1).t; return [...old, ...C.filter(c => c.t > t)]; }, over = (old, C) => old && C[0].t <= old.at(-1).t;
+    let h1 = st?.H, h4 = st?.F;
+    if (!over(h1, H) || !over(h4, F)) {                            // เครื่องใหม่ หรือไม่ได้เปิดนาน
+      simMsg = 'กำลังดึงแท่งที่ขาดมาไล่ต่อ…'; simUI(); const get = src === TD ? histTD : histBN, a = st ? st.last - 2 * DAYMS : SIM.START;
+      const [x, y] = await Promise.all([get('1h', st ? a : a - SPAN['1h'] * DAYMS, now), get('4h', st ? a - 2 * DAYMS : a - SPAN['4h'] * DAYMS, now)]);
+      const X = x.filter(c => c.t + HOUR <= T1), Y = y.filter(c => c.t + H4 <= T4); h1 = st ? join(h1, X) : X; h4 = st ? join(h4, Y) : Y;
+    }
+    h1 = join(h1, H); h4 = join(h4, F);
+    if (!st) { st = SIM.init(h1, h4); if (!st) throw Error('แท่งย้อนหลังไม่พอ'); }
+    let i = h1.findIndex(c => c.t > st.last), n = 0;
+    for (; i >= 0 && i < h1.length; i++) {
+      if (T4 < Math.floor((h1[i].t + HOUR) / H4) * H4) break;      // แท่ง 4H ที่ปิดพร้อมกันยังไม่มา รอรอบหน้า
+      st = SIM.next(st, h1, h4, i); if (++n % 40 === 0) await new Promise(r => setTimeout(r));
+    }
+    if (usedKey !== key) throw Error('เปลี่ยนแหล่งราคา');
+    const till = h1.findIndex(c => c.t === st.last) + 1; sims[id] = { ...st, H: h1.slice(Math.max(0, till - SIM.WIN), till), F: h4.filter(c => c.t + H4 <= st.last + HOUR).slice(-SIM.WIN) }; store.set('gold-sim', sims); simMsg = '';
+  } catch (e) { console.warn('sim', e.message); simMsg = 'ดึงแท่งย้อนหลังไม่ได้ จะลองใหม่เองใน 2 นาที'; simRetry = Date.now() + 12e4; }
+  simBusy = false; simUI();
+}
+// สภาพตอนนี้ = ผลจากแท่งที่ปิดแล้ว + แท่งที่กำลังวิ่ง (ยังไม่บันทึก)
+function simNow() {
+  const st = sims[simSrc()]; if (!st) return null; if (!simReal() || RP) return st.v;
+  const C = data['1h']?.C, b = C?.at(-1); return b && b.t >= SIM.START && b.t > st.last && C.at(-2)?.t === st.last && b.t + HOUR > Date.now() ? SIM.live(st, b) : st.v;
+}
+function simUI() {
+  $('sim').hidden = !!RP || !src; if (RP || !src) return;
+  const v = simNow(), st = sims[simSrc()], off = !simReal(), px = data['1h'].C.at(-1).c, way = SWAY.find(w => w[0] === simWay);
+  put($('sims'), `เริ่ม ${simFrom(SIM.START)} น. ราคา ${simSrc() === 'XAU' ? 'XAU/USD' : 'PAXG'} ไม่ใช่เงินจริง ปิดเว็บไว้ก็ไม่ขาด เปิดเมื่อไรจะไล่ย้อนให้ครบ`);
+  const S = Object.fromEntries(SWAY.map(([k]) => [k, SIM.stats(v ? v[k].log : [])]));
+  put($('simw'), SWAY.map(([k, n]) => `<button data-sim="${k}" aria-pressed="${k === simWay}"><span>${n}</span><b>${S[k].n ? `${sgn(S[k].r, 1)}R` : '0R'}</b></button>`).join(''));
+  const note = off ? 'พักไว้ เพราะตอนนี้ใช้ราคาจากแหล่งสำรอง' : simMsg; let out = `<p class="m">${way[2]}</p>${note ? `<p>${note}</p>` : ''}`;
+  if (!v) out += note ? '' : `<p class="hr">${Date.now() < SIM.START ? `จะเริ่มหาไม้แรกตั้งแต่ ${simFrom(SIM.START)} น.` : 'กำลังเตรียมข้อมูล…'}</p>`;
+  else {
+    const p = v[simWay].open, s = S[simWay], L = v[simWay].log, side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, cls = x => x > 0 ? 'u' : 'd';
+    if (p) { const r = (p.dir * (px - p.entry) - SIM.COST * p.entry) / p.risk, pt = r * p.risk * 100;
+      out += `<div class="hr"><h3>ถืออยู่ ${side(p.dir)} ${BY[p.id][1]}</h3><p class="m">เข้า ${when(p.t, '1h')} น.</p><dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}</dd></div><div><dt>TP</dt><dd>${p.target ? fmt(p.target) : 'รอรูปกลับฝั่ง'}</dd></div>${off ? '' : `<div><dt>ตอนนี้</dt><dd class="${cls(r)}">${sgn(r, 2)}R (${sgn(pt)} จุด)</dd></div>`}</dl></div>`; }
+    else out += `<div class="hr"><h3>ยังไม่มีไม้</h3><p>${st.tr ? `โครงสร้าง 4H ${st.tr > 0 ? 'ขาขึ้น' : 'ขาลง'} รอ 1H เบรก${st.tr > 0 ? 'ขึ้นแล้วจะ Buy' : 'ลงแล้วจะ Sell'}` : 'โครงสร้าง 4H ยังไม่ชัด รอก่อน'}</p></div>`;
+    out += `<div class="hr"><h3>ผลรวม ${s.n} ไม้ที่จบแล้ว</h3>${s.n ? `<dl><div><dt>ชนะ / แพ้</dt><dd>${s.win} / ${s.lose} (${pct(s.win / s.n)})</dd></div><div><dt>รวม</dt><dd class="${cls(s.r)}">${sgn(s.r, 1)}R</dd></div><div><dt>รวมจุด</dt><dd class="${cls(s.pt)}">${sgn(s.pt)}</dd></div><div><dt>ต่อ 0.01 ล็อต</dt><dd class="${cls(s.pt)}">${usd(s.pt)}</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${s.streak} ไม้</dd></div></dl>${s.n < 30 ? '<p class="m">ยังไม่ถึง 30 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}
+      <ol>${L.slice(-30).reverse().map(t => `<li><span>${side(t.dir)} ${BY[t.id][1]}<small>${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small></span><span class="${cls(t.r)}">${sgn(t.r, 2)}R<small>${sgn(t.r * t.risk * 100)} จุด</small></span></li>`).join('')}</ol>${L.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}` : '<p class="m">ไม้แรกที่จบจะขึ้นตรงนี้</p>'}</div>`;
+    out += `<p class="m hr">กติกา: 1H ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H เข้าที่ราคาเปิดแท่งถัดไป SL ที่จุดเสียรูป ถือทีละไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
+    if (!off) simAlert(v[simWay]);
+  }
+  put($('simb'), out);
+}
+// เตือนตอนเปิดและปิดไม้ของวิธีที่เลือก เฉพาะเรื่องที่เพิ่งเกิด
+function simAlert({ open: p, log }) {
+  const now = Date.now(), t = log.at(-1), say = (id, at, text) => { const k = ['sim', simSrc(), simWay, id].join('|'); if (seen[k] || now - at > 2 * HOUR) return; seen[k] = now; store.set('gold-seen', seen); if (bell) notify(text); };
+  if (t) say('out' + t.t, t.end, `จำลองเทรด: ปิด ${t.dir > 0 ? 'Buy' : 'Sell'} ${WHY[t.why]} ที่ ${fmt(t.x)} ${sgn(t.r, 2)}R`);
+  if (p) say('in' + p.t, p.t, `จำลองเทรด: เปิด ${p.dir > 0 ? 'Buy' : 'Sell'} ที่ ${fmt(p.entry)} (${BY[p.id][1]} 1H)\nSL ${fmt(p.stop)} ${p.target ? 'TP ' + fmt(p.target) : 'ออกเมื่อรูปกลับฝั่ง'}`);
+}
+$('simw').onclick = e => { const b = e.target.closest('[data-sim]'); if (!b) return; simWay = b.dataset.sim; store.set('gold-simway', simWay); simUI(); $('simw').querySelector(`[data-sim="${simWay}"]`).focus({ preventScroll: true }); };
 
 /* ---- กราฟ ---- */
 const cv = $('cv'), cx = cv.getContext('2d'); let G = null; const AHEAD = 10;      // จำนวนแท่งในอนาคตที่ต่อเส้นกรอบแพทเทิร์นออกไป

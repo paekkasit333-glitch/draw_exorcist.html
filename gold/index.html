@@ -51,7 +51,7 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #sr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 #sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 #sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
-#sig{margin:10px 12px 0;padding:12px 14px;border-radius:10px;background:#fff;font-size:15px;line-height:1.5}#sig b.s{display:block;font-size:18px}#sig.buy{background:#cdeedd;color:#063f2b}#sig.sell{background:#ffd3d9;color:#5b0716}#sig dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}#sig dl div{display:block;border:0;padding:0}#sig dt{font-size:13px;color:inherit}#sig dd{margin:0;font-weight:700;text-align:left}#sig small{display:block;font-size:13px;margin-top:6px}#vol{margin:10px 12px 0;font-size:15px;line-height:1.45}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
+#sig{min-height:124px;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:var(--paper);color:var(--pink);font-size:15px;line-height:1.5}#sig b.s{display:block;font-size:22px;line-height:1.3}#sig.buy{background:#cdeedd;color:#063f2b}#sig.sell{background:#ffd3d9;color:#5b0716}#sig dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}#sig dl div{display:block;border:0;padding:0}#sig dt{font-size:13px;color:inherit}#sig dd{margin:0;font-weight:700;text-align:left}#sig small{display:block;font-size:13px;margin-top:6px}#vol{margin:10px 12px 0;font-size:15px;line-height:1.45}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar label input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}#rpx{margin-left:auto}
 #log ol{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow:auto;background:var(--paper);color:var(--pink);border-radius:12px}#log li button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:48px;text-align:left;border:0;border-bottom:1px solid #cfd5e4;background:none;padding:8px 12px;align-items:center}
@@ -104,6 +104,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
   <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
+<div id="sig" aria-live="polite" hidden></div>
 <details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
   <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
   <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
@@ -111,7 +112,6 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div class="main">
   <div class="plot"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
-    <div id="sig" aria-live="polite" hidden></div>
     <p id="vol" role="status"></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span>
@@ -617,6 +617,8 @@ function draw() {
     cx.fillText(tf === '1d' || tf === '1w' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
   cx.save(); cx.beginPath(); cx.rect(0, mid ? T - 4 : 0, W - R, H - B - (mid ? T - 4 : 0)); cx.clip();
   if (o) { cx.fillStyle = o.held ? '#69738f26' : '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? (o.held ? o.end : Math.max(o.end, C.length - 1))) - X(o.start) + sx, H - T - B); }
+  const ST = tf === '1h' ? sigNow() : null, SM = [ST?.trade, ST?.pos].filter(Boolean).map(s => ({ s, a: C.findIndex(c => c.t === s.t), b: s.end ? C.findIndex(c => c.t === s.end) : C.length - 1 })).filter(m => m.a >= 0);
+  if (PS) for (const { s, a } of SM.filter(m => m.s === ST.pos)) for (const [v, col] of [[s.target, '#08714c2e'], [s.stop, '#c81e352e']]) { cx.fillStyle = col; cx.fillRect(X(a) - sx / 2, Math.min(Y(s.entry), Y(v)), W - R - X(a) + sx / 2, Math.abs(Y(v) - Y(s.entry))); }      // โซนเป้าและโซนหยุดของไม้ที่ถืออยู่
   const bw = Math.max(1, Math.min(14, sx * .66)), VC = [];         // VC = แท่ง 1H ที่เข้ากฎวอลุ่ม (ทั้งสองแท่งของคู่)
   if (tf === '1h') { const n = C.at(-1).t + 36e5 > (RP ? RP.T : Date.now()) ? C.length - 1 : C.length; GoldEngine.volume(C.slice(0, n)).forEach((d, i) => { if (d) VC[i - 1] = VC[i] = d; }); }
   for (let i = Math.max(0, Math.floor(view.a)); i <= view.b; i++) {
@@ -643,7 +645,7 @@ function draw() {
     path(ext(o.res), '#c81e35', 2.5, [8, 5]); path(ext(o.sup), '#1f4fd8', 2.5);
     cx.textAlign = 'center'; cx.font = '700 14px ' + font;
     (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });
-    if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill(); }
+    if (!PS && o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill(); }
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
   if (SG) for (const v of GoldEngine.minors(SG.base, SG.step, SG.sup.at(-1), SG.res.at(-1))) {   // แนวรอง เส้นบาง เขียนราคาเฉพาะช่องที่ราคาอยู่
@@ -658,6 +660,13 @@ function draw() {
     const t = `${name} ${j + 1}  ${fmt(v)}`; cx.font = '500 12px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 12, ty = Math.max(T + 5, Math.min(H - B - 9, y));
     cx.fillStyle = col; cx.fillRect(4, ty - 9, w, 18); cx.fillStyle = '#fff'; cx.fillText(t, 10, ty);
   });
+  for (const { s, a, b } of SM) {                                // จุดเข้า Buy/Sell และจุดปิดของไม้ก่อนหน้า
+    const col = s.dir > 0 ? '#08714c' : '#c81e35', x = X(a), y = Math.max(T + 30, Math.min(H - B - 30, s.dir > 0 ? Y(C[a].l) + 6 : Y(C[a].h) - 6)), t = BS(s.dir); cx.globalAlpha = s.end ? .65 : 1;
+    if (s.end && b >= 0) { cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash([3, 3]); cx.beginPath(); cx.moveTo(x, Y(s.entry)); cx.lineTo(X(b), Y(s.x)); cx.stroke(); cx.setLineDash([]); const q = X(b), r = Y(s.x); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(q - 4, r - 4); cx.lineTo(q + 4, r + 4); cx.moveTo(q + 4, r - 4); cx.lineTo(q - 4, r + 4); cx.stroke(); }
+    if (a < view.a || a > view.b) { cx.globalAlpha = 1; continue; }      // จุดเข้าอยู่นอกจอ ไม่ต้องเขียนป้าย
+    cx.fillStyle = col; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - 7, y + s.dir * 10); cx.lineTo(x + 7, y + s.dir * 10); cx.fill();
+    cx.font = '700 12px ' + font; cx.textAlign = 'center'; const w = cx.measureText(t).width + 10, bx = Math.max(w / 2, Math.min(W - R - w / 2, x)), by = y + s.dir * 18; cx.fillRect(bx - w / 2, by - 9, w, 18); cx.fillStyle = '#fff'; cx.fillText(t, bx, by); cx.globalAlpha = 1;
+  }
   if (hover != null && C[hover]) { cx.strokeStyle = '#0b1a45'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); cx.stroke(); }
   cx.restore(); cx.textAlign = 'left';
   for (const l of lab) {

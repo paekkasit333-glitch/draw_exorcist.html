@@ -37,6 +37,9 @@ for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, t
   if (ok < T * .8) fail++;
   console.log(ok < T * .8 ? 'FAIL' : 'ok  ', id.padEnd(8), want.padEnd(10), `${ok}/${T}`, 'อื่นที่เจอร่วม', JSON.stringify(seen));
 }
+// ธงต้องมีเทรนนำ: ตัวธงเดียวกัน ถ้าเป็นแค่เด้งกลางขาลง (มียอดสูงกว่าอยู่ก่อนหน้า) ต้องไม่นับ ขาลงใช้กติกาเดียวกัน
+{ const f = cases.flag[0].slice(2), tail = cases.flag.slice(1), n = (head, turn) => { let c = 0; for (let r = 0; r < 40; r++) { seed = 1000 + r * 77; const k = [...head, ...f, ...tail]; if (detect(make(turn ? flip(k) : k)).some(o => o.id === 'flag' && o.dir === (turn ? -1 : 1))) c++; } return c; };
+  const up = [[0, 60], [15, 62]], fall = [[0, 150], [15, 62]], v = [n(up), n(up, 1), n(fall), n(fall, 1)], ok = v[0] >= 32 && v[1] >= 32 && !v[2] && !v[3]; if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'ธงต้องมีเทรนนำ', v.join('/')); }
 // ใกล้เกิด: เตือนเมื่อเหลือไม่เกิน 1 ATR ก่อนถึงเส้น
 { const px = globalThis.GoldEngine.proximity, o = { id: 'asc', status: 'forming', dir: 1, level: 100, atr: 2 }, r = { ...o, id: 'rect', both: true, alt: 90 };
   const chk = [[px(o, 97), undefined], [px(o, 99), 'near'], [px(o, 100.5), 'touch'], [px({ ...o, status: 'confirmed' }, 99), undefined], [px({ ...o, dir: -1 }, 101), 'near'],

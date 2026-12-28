@@ -4,6 +4,7 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
+  const VER = 2;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tp = กี่เท่าของ SL, flip = แพทเทิร์น 1H เบรกฝั่งตรงข้ามแล้วทำอย่างไร: win ออกเฉพาะตอนมีกำไร, all ออกทุกกรณี
   const WAYS = { cut: { tp: 3, flip: 'win' }, run: { flip: 'all' }, fix: { tp: 3 } };
   const G = () => root.GoldEngine;
@@ -52,5 +53,5 @@
     for (const t of L) { r += t.r; pt += t.r * t.risk * 100; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); }
     return { n: L.length, win, lose: L.length - win, r, pt, streak };
   }
-  root.GoldSim = { START, WIN, WARM, WAYS, COST, init, next, live: all, step, stats };
+  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, init, next, live: all, step, stats };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -132,6 +132,15 @@
     const m = b ? a / b : 0, f = i => my + m * (i - mx);
     f.m = m; f.err = Math.max(...pts.map(p => Math.abs(p.p - f(p.i)))); return f;
   }
+  /* ธงและธงสามเหลี่ยมเป็นรูปต่อเนื่อง ต้องมีเทรนนำมาก่อน (d = ทิศของธง, top = จุดที่เริ่มพักตัว, w = ความยาวธง)
+     1) จุดเริ่มพักตัวเป็นจุดสุดทางของช่วงก่อนหน้า ไม่ใช่แค่เด้งกลางเทรนตรงข้าม 2) ตัวธงย่อไม่หมดเสาธง ถ้าย่อหมดถือว่าเทรนเสียแล้ว 3) โครงสร้างตลาดตอนนั้นไม่สวนทิศธง */
+  function led(C, d, top, w, end) {
+    let base = Infinity, far = -Infinity, back = Infinity;       // คิดแบบขาขึ้น ขาลงกลับเครื่องหมาย
+    for (let i = Math.max(0, top.i - Math.round(1.5 * w)); i <= top.i; i++) { const hi = d > 0 ? C[i].h : -C[i].l, lo = d > 0 ? C[i].l : -C[i].h; far = Math.max(far, hi); if (i >= top.i - w) base = Math.min(base, lo); }
+    for (let i = top.i; i <= end; i++) back = Math.min(back, d > 0 ? C[i].l : -C[i].h);
+    const peak = d * top.p, pole = peak - base;
+    return far <= peak + 0.1 * pole && peak - back <= pole && (top.i < 40 || structure(C.slice(0, top.i + 1)).trend !== -d);
+  }
   function channels(x, out) {
     const { P, C, A } = x, n = C.length;
     for (let e = P.length - 1; e >= Math.max(x.kmin ? 3 : 4, P.length - 4); e--)
@@ -158,6 +167,8 @@
         else if (conv < 0.72 && su <= -flat && sl <= -flat) { id = 'fw'; dir = 1; }
         else if (conv > 0.72 && conv < 1.35 && su < -0.25 && sl < -0.25 && su > -2.5 && poleUp >= 1.5) { id = 'flag'; dir = 1; }
         else if (conv > 0.72 && conv < 1.35 && su > 0.25 && sl > 0.25 && su < 2.5 && poleDn >= 1.5) { id = 'flag'; dir = -1; }
+        if (id === 'pennant' && !led(C, 1, Hs[0], w, z)) { id = 'sym'; dir = trend; both = true; }      // ไม่มีเทรนนำ เป็นแค่สามเหลี่ยมสมมาตร
+        if (id === 'flag' && !led(C, dir, dir > 0 ? Hs[0] : Ls[0], w, z)) continue;
         if (!id) continue;
         const apex = U.m < L.m ? s + h0 / (L.m - U.m) : Infinity;
         const height = id === 'flag' || id === 'pennant' ? Math.min(3 * h0, (dir > 0 ? poleUp : poleDn) * h0) : h0;

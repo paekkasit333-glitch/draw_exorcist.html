@@ -12,6 +12,8 @@ x = step(WAYS.cut, p, up, 1, bar(H, 95, 96, 94, 95)); A.deepEqual([x.log[0].why,
 A(step(WAYS.cut, p, up, 1, bar(H, 105, 106, 104, 105)).open, 'ขาดทุนอยู่ ถือต่อถึง SL'); A.equal(step(WAYS.run, p, up, 1, bar(H, 105, 106, 104, 105)).log[0].why, 'flip'); A(step(WAYS.fix, p, up, 1, bar(H, 95, 96, 94, 95)).open);
 { const c = [{ id: 'db', dir: 1, stop: 90, level: 99, atr: 4 }], e = o => step(WAYS.cut, z, c, 1, bar(0, o, o + 1, o - 1, o)).open;
   A(e(103), 'เลยเส้นพอดี 1 ATR ยังเข้า'); A.equal(e(103.1), null, 'ไล่ราคา ไม่เข้า'); c[0].mac = -1; A.equal(e(100), null, 'MACD สวน ไม่เข้า'); c[0].mac = 1; A(e(100)); A.equal(step(WAYS.run, p, c, 1, bar(H, 105, 106, 104, 105)).log[0].why, 'flip', 'ออกเมื่อกลับฝั่งไม่ดูระยะ'); }
+{ const o = { id: 'sym', dir: -1, stop: 3665.77, level: 3594.5, line: 3583.23, atr: 10.18, mac: -1 }, f = (w, x) => step(w, { open: w.max ? [] : null, log: [] }, [o], -1, bar(0, x, x + 1, x - 1, x)).open;
+  A.equal(f(WAYS.cut, 3582), null); A.equal(f(WAYS.multi, 3582).length, 1, 'ใกล้แนวที่เพิ่งผ่าน เข้าได้'); A.equal(f(WAYS.multi, 3577.9).length, 0, 'ไกลทั้งคู่ ไม่เข้า'); near(globalThis.GoldSim.limit(WAYS.multi, o), 3578.14); }
 { const w = WAYS.multi, m = { open: [], log: [] }, s = (id, x = {}) => ({ id, dir: 1, stop: 90, ...x }), n = [s('db'), s('db'), s('tb'), s('fw', { early: true }), s('rb')];
   A.equal(step(WAYS.cut, z, [s('fw', { early: true })], 1, bar(0, 100, 101, 99, 100)).open, null, 'วิธีเดิมไม่ใช้รูปก่อนครบ');
   const a = step(w, m, n, 1, bar(0, 100, 101, 99, 100)); A.deepEqual(a.open.map(p => p.id), ['db', 'tb', 'fw'], 'ไม่เกิน 3 ไม้ รูปซ้ำไม่เปิด'); A.equal(m.open.length, 0);

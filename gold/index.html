@@ -570,11 +570,12 @@ keyUI();
 
 /* ---- กราฟ ---- */
 const cv = $('cv'), cx = cv.getContext('2d'); let G = null; const AHEAD = 10;      // จำนวนแท่งในอนาคตที่ต่อเส้นกรอบแพทเทิร์นออกไป
-/* แท่งที่กราฟแสดง: 1H ถ่ายภาพราคาไว้ทุก 5 นาที กรอบอื่นแสดงเฉพาะแท่งที่ปิดแล้ว ราคาด้านบน สัญญาณ และการเตือนยังใช้ราคาสด */
+/* แท่งที่กราฟแสดง: 1H ถ่ายภาพราคาไว้ทุก 5 นาที 4H ทุก 15 นาที วันและสัปดาห์แสดงเฉพาะแท่งที่ปิดแล้ว ราคาด้านบน สัญญาณ และการเตือนยังใช้ราคาสด */
 let SNAP = {}, drawn = '';
+const EVERY = { '1h': 5, '4h': 15 };                             // นาที
 function shown() {
   const C = data[tf].C; if (RP) return C;
-  const now = Date.now(), m = TF.find(t => t[0] === tf)[2] * 6e4, slot = tf === '1h' ? Math.floor(now / 3e5) : 0, n = tf === '1h' ? C.length : C.length - (C.at(-1).t + m > now ? 1 : 0);
+  const now = Date.now(), m = TF.find(t => t[0] === tf)[2] * 6e4, slot = EVERY[tf] ? Math.floor(now / (EVERY[tf] * 6e4)) : 0, n = EVERY[tf] ? C.length : C.length - (C.at(-1).t + m > now ? 1 : 0);
   const id = [src?.name, tf, slot, C[0].t, C[n - 1].t].join(); if (SNAP.id === id) return SNAP.C;
   SNAP = { id, at: now, C: C.slice(0, n).map(c => ({ ...c })) }; return SNAP.C;
 }
@@ -620,7 +621,7 @@ function draw() {
   if (!data[tf] || !view) return;
   volUI(); const C = shown(), end = C.length - 1; drawn = SNAP.id;
   if (end !== view.last) { if (view.b >= view.last) { const d = end - view.last; view.a = view.user ? view.a + d : Math.max(0, view.a + d); view.b = view.user ? view.b + d : end; } if (!view.user) view.b = Math.min(view.b, end); view.last = end; }
-  $('upd').textContent = RP ? '' : tf === '1h' ? `กราฟอัปเดตทุก 5 นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
+  $('upd').textContent = RP ? '' : EVERY[tf] ? `กราฟอัปเดตทุก ${EVERY[tf]} นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
   const BK = o ? GoldEngine.breaks(o) : [];                  // จุดเบรกที่รออยู่
   const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 78 / Math.max(120, W - R - 78) : .05), o && !o.held && (o.res || o.sup) ? AHEAD + 1 - (far - C.length + 1) : 0) : view.b;

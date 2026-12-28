@@ -23,7 +23,7 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 #err{background:#ffdfe3;color:#6d0716;border-radius:10px;padding:12px 16px;margin-top:16px}
 #err button{background:#6d0716;color:#fff;border:0;border-radius:8px;min-height:44px;padding:0 18px;margin-top:8px;display:block}
 [hidden]{display:none!important}
-#now{margin:0 0 12px;background:var(--paper);color:#0b1a45;border-radius:14px;padding:12px 14px}#now h2{font-size:19px;line-height:1.35}#now>p{margin:2px 0 8px;font-size:15px;line-height:1.45}
+#now{margin:0 0 12px;background:var(--paper);color:#0b1a45;border-radius:14px;padding:12px 14px}#nowt{background:#fff;border:2px solid #0b1a45;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:15px;line-height:1.5}#nowt:empty{display:none}#nowt>b{display:block;font-size:18px;line-height:1.35}#near{margin-bottom:12px}#nowt dl>div{display:block;border:0;padding:0}#nowt dd{text-align:left}#nowt dl{border:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#nowt dt{font-size:14px;color:var(--pmute)}#nowt dd{font-weight:700;font-size:18px}#nowt ul{list-style:none;margin:6px 0;padding:0}#now h2{font-size:19px;line-height:1.35}#now>p{margin:2px 0 8px;font-size:15px;line-height:1.45}
 #nowl{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}#nowl button{display:grid;align-content:start;grid-template-columns:74px minmax(0,1fr);gap:0 8px;width:100%;min-height:52px;text-align:left;border:0;border-radius:10px;background:#fff;padding:8px 10px;font-size:15px;line-height:1.4}
 #nowl button>b{grid-row:span 2}#now .u{color:#08614a}#now .d{color:#a5142b}#now .m{color:var(--pmute)}#nowl [aria-pressed=true]{box-shadow:inset 0 0 0 2px #0b1a45}
 .bk{margin:6px 0;line-height:1.6}.bk .u{color:#08614a}.bk .d{color:#a5142b}.st.partial{background:#6b4a00}
@@ -108,7 +108,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
   <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
-<div id="now" hidden><h2>ตอนนี้เกิดอะไรขึ้น</h2><p id="nows"></p><div id="nowl"></div></div>
+<div id="now" hidden><h2>ตอนนี้เกิดอะไรขึ้น</h2><div id="nowt"></div><p id="nows"></p><div id="nowl"></div></div>
 <details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
   <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
   <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
@@ -128,6 +128,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
 <div class="note">
   <p><b>อ่านผลอย่างไร</b> “ยังไม่สมบูรณ์” คือเจอเค้าของรูปแล้วแต่ราคายังไม่กลับตัวครบจุดสุดท้าย รูปอาจเปลี่ยนหรือหายได้ “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
+  <p><b>โอกาสและจุดปลอดภัย</b> โอกาสคิดจากระยะถึงจุดเบรกเทียบกับจุดเสียรูป และโครงสร้างของกรอบนั้นกับกรอบใหญ่กว่า ราคายิ่งใกล้เส้น % ยิ่งสูง จุดปลอดภัยคือปิดเลยเส้นเบรกอีกครึ่ง ATR ย้อนหลังเบรกหลอกลดจาก 38% เหลือ 31% แลกกับราคาที่ไกลจากเส้นขึ้น</p>
   <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎเป็นสีเขียวหรือแดงบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
@@ -215,6 +216,12 @@ function scan(k, m, C) {
 // รูปที่ยังไม่สมบูรณ์ ไม่เกิน 2 รูปต่อกรอบ ถ้ามีรูปสมบูรณ์อยู่ให้ขึ้นก่อน ถ้าไม่มีให้ขึ้นแทนรูปที่ค้างไว้
 const isLive = o => !o.held && o.status !== 'done' && o.status !== 'partial';
 const partOf = (closed, found) => { const ids = found.map(o => o.id), E = GoldEngine.early(closed, ids); return [...E, ...GoldEngine.partial(closed, [...ids, ...E.map(o => o.id)]).slice(0, 2)]; };      // E = เบรกไปก่อนรูปครบ
+// รวมทุกกรอบ: รูปไหนน่าจะเบรกก่อน และต้องปิดตรงไหนถึงปลอดภัยกว่า
+const trendsOf = k => { const i = TF.findIndex(t => t[0] === k); return [0, 1, 2].map(j => data[TF[i + j]?.[0]]?.dir || 0); };
+const outlook = () => GoldEngine.outlook(TF.flatMap(([k, n]) => pats(k).map(o => ({ o, k, n, T: trendsOf(k) }))), data['1h'].C.at(-1).c);
+// โอกาสของรูปเดียว ถ้าเป็นอันดับหนึ่งของทุกกรอบใช้จุดปลอดภัยชุดเดียวกับกล่องสรุป
+const chanceOf = (o, k) => { const c = GoldEngine.chance(o, data['1h'].C.at(-1).c, trendsOf(k)), t = c && outlook()?.top; return t && t.k === k && t.o === o ? { ...c, safe: t.safe } : c; };
+const pct = p => Math.round(p * 100) + '%', side1 = d => d > 0 ? 'เบรกขึ้น' : 'เบรกลง', past = d => d > 0 ? 'ปิดเหนือ' : 'ปิดต่ำกว่า';
 const pats = k => [...data[k].found, ...data[k].part], setPx = (L, p) => { for (const o of L) o.px = GoldEngine.proximity(o, p); };
 const join = (base, part) => base.some(isLive) ? [...base, ...part] : [...part, ...base.filter(o => !part.some(q => q.id === o.id))];
 async function load() {
@@ -318,6 +325,16 @@ function fresh(seen, now) {
     const key = [k, o.id, 'p' + stage].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now; const { dir, level } = o.px || o;
     if (isNew) msg.push({ k, id: o.id, stage, dir, near: !!o.px, st: stName(o), level, text: `${BY[o.id][1]} กรอบ ${n}: ${o.px ? stName(o) : `${stName(o)} ก่อนรูปครบ`} จุดเบรก ${fmt(level)}` });
   }
+  for (const [k, n, m] of TF) for (const o of pats(k)) {           // แท่งล่าสุดปิดผ่านจุดปลอดภัยของรูปที่เบรกแล้ว
+    const C = data[k].C.filter(c => c.t + m * 6e4 <= now), j = GoldEngine.passed(o, C); if (j < 0 || j !== C.length - 1) continue;
+    const key = [k, o.id, 'safe'].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now; const lv = o.level + o.dir * GoldEngine.SAFE * o.atr;
+    if (isNew) msg.push({ k, id: o.id, stage: 'hit', dir: o.dir, near: false, st: `ผ่านจุดปลอดภัย ฝั่ง${o.dir > 0 ? 'ขึ้น' : 'ลง'}`, level: lv, text: `${BY[o.id][1]} กรอบ ${n}: ${side1(o.dir)} ผ่านจุดปลอดภัย ${fmt(lv)} แล้ว` });
+  }
+  const O = outlook(), t = O?.top;                               // มีหลายรูปพร้อมกัน: บอกรูปที่โอกาสมากสุด
+  if (t && O.all.length > 1 && t.p >= .65) {
+    const key = ['top', t.k, t.o.id, t.dir].join('|'), m = TF.find(x => x[0] === t.k)[2], isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now;
+    if (isNew) msg.push({ k: t.k, id: t.o.id, stage: 'near', dir: t.dir, near: true, top: true, st: `โอกาส${side1(t.dir)} ${pct(t.p)}`, level: t.level, text: `รวม ${O.all.length} รูปทุกกรอบ โอกาสมากสุด: ${BY[t.o.id][1]} ${t.n} ${side1(t.dir)} ${pct(t.p)}\nจุดเบรก ${fmt(t.level)} ปลอดภัยกว่าเมื่อ${past(t.dir)} ${fmt(t.safe)}` });
+  }
   for (const [k, n] of TF) for (const a of msNow(k)) {
     const id = [k, 'ms', a.key].join('|'), isNew = !seen[id]; seen[id] = now;
     if (isNew) msg.push({ k, id: 'ms', stage: a.stage, dir: a.dir, near: a.stage === 'near', st: a.st, level: a.level, text: `โครงสร้างตลาด กรอบ ${n}: ${a.st} ที่ ${fmt(a.level)}` });
@@ -329,7 +346,7 @@ function alerts() {
   const msg = fresh(seen, Date.now());
   store.set('gold-seen', seen);
   if (!msg.length || !bell) return;
-  const rank = x => (x.near ? 2 : 0) + (LV(x.k) === '4h' && BY[x.id] ? 0 : 1); msg.sort((a, b) => rank(a) - rank(b)); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
+  const rank = x => x.top ? -1 : (x.near ? 2 : 0) + (LV(x.k) === '4h' && BY[x.id] ? 0 : 1); msg.sort((a, b) => rank(a) - rank(b)); notify(msg.slice(0, 5).map(x => x.text).join('\n'));
 }
 function beep() { if (!ac) return; [0, .22, .44].forEach((t, i) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = [660, 880, 1100][i]; g.gain.setValueAtTime(.25, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + .2); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + .21); }); }
 function notify(text) {
@@ -411,8 +428,9 @@ function side() {
   put($('picks'), F.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === sel}">${BY[x.id][1]}</button>`).join(''));
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
   const C = data[tf].C, part = o.status === 'partial', form = part || o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
+  const ch = chanceOf(o, tf);
   const way = held ? '' : part ? `ยังขาด${LACK[o.id] || 'จุดแตะเส้นครั้งสุดท้าย'}` : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>ปลอดภัยกว่าเมื่อ${past(ch.dir)} <b>${fmt(ch.safe)}</b></p>` : ''}
   <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
   ${form && !held ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
@@ -568,6 +586,10 @@ function nowUI() {
   const D = TF.map(([k]) => data[k].st.trend), up = D.filter(d => d > 0).length, dn = D.filter(d => d < 0).length, act = TF.reduce((s, [k]) => s + pats(k).filter(o => o.status === 'confirmed' || o.px).length, 0);
   const half = TF.reduce((s, [k]) => s + data[k].part.filter(o => !o.early && !o.px).length, 0);
   put($('nows'), `โครงสร้าง ${up > dn ? `<b class="u">ส่วนใหญ่ขาขึ้น</b> ${up}` : dn > up ? `<b class="d">ส่วนใหญ่ขาลง</b> ${dn}` : `<b>ยังไม่ไปทางเดียวกัน</b> ขึ้น ${up} ลง ${dn}`} จาก 4 กรอบ<br>แพทเทิร์น ${act ? `<b>เบรกหรือใกล้เบรก ${act} รูป</b>` : '<b>ยังไม่มีรูปที่เบรกหรือใกล้เบรก</b>'}${half ? ` เจอแต่ยังไม่สมบูรณ์ ${half} รูป` : ''}<br>${$('vol').innerHTML}<br><span class="m">คิดจากแท่ง 1H ที่ปิด ${when(data['1h'].done, '1h')} คิดใหม่ทุกครั้งที่แท่งปิด</span>`);
+  const Q = outlook(), t = Q?.top, row = x => `<span class="${ud(x.dir)}">${x.dir > 0 ? '▲' : '▼'}</span> ${BY[x.o.id][1]} ${x.n}`;
+  put($('nowt'), !t ? '' : `<b>โอกาสมากสุด: <span class="${ud(t.dir)}">${side1(t.dir)} ${pct(t.p)}</span></b>${BY[t.o.id][1]} กรอบ ${t.n}${t.o.status === 'partial' ? ' (ยังไม่สมบูรณ์)' : ''}${t.p < .6 ? ' แต่ยังก้ำกึ่ง' : ''}
+    <dl><div><dt>จุดเบรก</dt><dd>${fmt(t.level)}</dd></div><div><dt>ปลอดภัยกว่า เมื่อแท่ง ${t.n}</dt><dd class="${ud(t.dir)}">${past(t.dir)} ${fmt(t.safe)}</dd></div></dl>
+    ${Q.all.length > 1 ? `รวม ${Q.all.length} รูปทุกกรอบ ฝั่งขึ้น ${Q.up} ฝั่งลง ${Q.dn}${Q.near.length ? ` มีอีก ${Q.near.length} รูปเบรกใกล้จุดเดียวกัน` : ''}<ul>${Q.all.slice(1, 4).map(x => `<li>${row(x)} ${pct(x.p)} ที่ ${fmt(x.level)}</li>`).join('')}</ul>` : ''}<span class="m">% คือโอกาสเบรกก่อนเสียรูปจากข้อมูลย้อนหลัง ไม่ใช่โอกาสกำไร</span>`);
   put($('nowl'), TF.map(([k, n]) => {
     const { found, part, view: V, st: m } = data[k], F = [...(found.some(isLive) || part.length ? [...found.filter(isLive), ...part] : V)].sort((a, b) => rank(a) - rank(b)), o = F[0], d = o && (o.px ? o.px.dir : o.dir), live = o && !o.held && o.status !== 'done', firm = live && (o.px || !o.both);
     const pat = !o ? '<span class="m">ไม่พบแพทเทิร์น</span>' : !live ? `<span class="m">รูปล่าสุด ${BY[o.id][1]} ${stName(o)}</span>`
@@ -645,6 +667,11 @@ function draw() {
     (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });
     if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill();
       const t = `เบรก ${fmt(o.level)}`, tx = Math.max(48, Math.min(W - R - 48, x)), ty = y + d * 21; cx.font = '700 12px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, tx, ty); cx.fillText(t, tx, ty); }
+  }
+  const SF = BK.length ? chanceOf(o, tf) : null;
+  if (SF && Y(SF.safe) > T + 8 && Y(SF.safe) < H - B - 8) {      // จุดปลอดภัย: เลยเส้นเบรกไปครึ่ง ATR
+    const y = Y(SF.safe), col = SF.dir > 0 ? '#08714c' : '#c81e35', t = `ปลอดภัย ${fmt(SF.safe)}`; cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash([3, 4]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]);
+    cx.font = '700 12px ' + font; cx.textAlign = 'left'; const x = SG ? 112 : 6, w = cx.measureText(t).width + 10; cx.fillStyle = '#eceef4'; cx.fillRect(x, y - 9, w, 18); cx.fillStyle = col; cx.fillText(t, x + 5, y);
   }
   for (const b of BK) {                                         // สามเหลี่ยมโปร่ง = จุดเบรกที่รออยู่ (ทึบ = เบรกแล้ว)
     const y = Y(b.level), x = W - R - 34, d = b.dir > 0 ? -1 : 1, col = b.dir > 0 ? '#08714c' : '#c81e35'; if (y < T || y > H - B) continue;

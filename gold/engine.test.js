@@ -75,4 +75,10 @@ console.log('ราคาสุ่ม: เฉลี่ย', (hits / R).toFixed(2
   const P = partial(C), d = P.find(o => o.id === 'dt'), b = d && breaks(d); if (!d || d.status !== 'partial' || b[0].dir !== -1 || Math.abs(b[0].level - 1029) > 1.5 || detect(C).some(o => o.id === 'dt') || partial(C, ['dt']).some(o => o.id === 'dt')) { fail++; console.log('FAIL ยอดคู่ไม่สมบูรณ์', JSON.stringify(P.map(o => [o.id, o.level]))); }
   if (partial([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).some(o => o.id === 'dt')) { fail++; console.log('FAIL เบรกแล้วยังค้าง'); }
   const E = globalThis.GoldEngine.early([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).find(o => o.id === 'dt'); if (!E || E.dir !== -1 || E.breakIdx !== C.length || !(E.stop > E.level && E.target < E.level)) { fail++; console.log('FAIL เบรกก่อนรูปครบ', E); } }
+// โอกาสและจุดปลอดภัย
+{ const { chance, outlook, passed } = globalThis.GoldEngine, o = { id: 'dt', status: 'forming', dir: -1, level: 90, stop: 110, atr: 4, score: 60 }, near = chance(o, 92), far = chance(o, 108), ok = (v, n) => { if (!v) { fail++; console.log('FAIL', n); } };
+  ok(near.p > 0.8 && far.p < 0.2 && near.safe === 88, 'ใกล้จุดเบรกต้องโอกาสสูงกว่า'); ok(chance(o, 92, [-1, -1, -1]).p > near.p && chance(o, 92, [1, 1, 1]).p < near.p, 'ตามโครงสร้างต้องสูงกว่า');
+  const b = { ...o, id: 'sym', both: true, alt: 110 }, u = chance(b, 108); ok(u.dir === 1 && u.level === 110 && u.p > 0.5, 'สองทาง เลือกฝั่งที่ใกล้'); ok(chance(o, 89) === null && chance({ ...o, id: 'abcd' }, 92) === null, 'เลยเส้นแล้ว');
+  const z = outlook([{ o, k: 'a', T: [] }, { o: { ...o, level: 87 }, k: 'b', T: [] }, { o: { ...o, dir: 1, level: 120, stop: 80 }, k: 'c', T: [] }], 92); ok(z.top.k === 'a' && z.near.length === 1 && z.top.safe < 87 && z.dn === 2 && z.up === 1, 'รวมกรอบ'); ok(outlook([], 1) === null, 'ว่าง');
+  const c = { ...o, status: 'confirmed', breakIdx: 0 }; ok(passed(c, [{ c: 89 }, { c: 87 }]) === 1 && passed(c, [{ c: 89 }, { c: 93 }, { c: 80 }]) === -1, 'ผ่านจุดปลอดภัย'); }
 console.log(fail ? `ไม่ผ่าน ${fail}` : 'ผ่านทั้งหมด'); process.exit(fail ? 1 : 0);

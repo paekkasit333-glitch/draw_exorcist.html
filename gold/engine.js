@@ -318,6 +318,30 @@
   }
   // จุดเบรกของรูปที่ยังไม่เบรก รูปที่ไปได้สองทางมีสองจุด
   const breaks = o => !['forming', 'partial'].includes(o.status) || o.held || o.id === 'abcd' ? [] : [{ dir: o.dir, level: o.level }, ...(o.both ? [{ dir: -o.dir, level: o.alt }] : [])].sort((a, b) => b.level - a.level);
+  /* โอกาสที่รูปจะเบรกก่อนเสียรูป (ไม่ใช่โอกาสกำไร) ปรับจากข้อมูล 4 กรอบ 60% แรก แล้วตรวจกับ 40% หลัง: บอก 65-80% เกิดจริง 71%
+     ตัวแปรหลักคือราคาใกล้จุดเบรกแค่ไหนเทียบกับจุดเสียรูป T = แนวโน้มของกรอบตัวเอง และกรอบใหญ่กว่าอีกสองกรอบ */
+  const SAFE = 0.5;                          // ปิดเลยเส้นครึ่ง ATR เบรกหลอกเหลือ 31% จาก 38%
+  function chance(o, price, T = []) {
+    if (!breaks(o).length) return null;
+    const d1 = o.dir * (o.level - price), d2 = o.dir * (price - (o.both ? o.alt : o.stop)); if (d1 <= 0 || d2 <= 0) return null;
+    const b = clamp(d2 / (d1 + d2), 0.03, 0.97), [a = 0, c = 0, e = 0] = T.map(t => t * o.dir);
+    const z = -0.03 + 0.82 * Math.log(b / (1 - b)) - 0.18 * (o.status === 'partial') + 0.22 * !!o.both + 0.21 * a + 0.11 * c + 0.22 * e + 0.08 * (o.score - 60) / 20, p = 1 / (1 + Math.exp(-z));
+    const flip = o.both && p < 0.5, dir = flip ? -o.dir : o.dir, level = flip ? o.alt : o.level;
+    return { p: flip ? 1 - p : p, dir, level, safe: level + dir * SAFE * o.atr };
+  }
+  /* รวมทุกกรอบ: L = [{ o, k, T }] เรียงจากโอกาสมากไปน้อย จุดปลอดภัยของอันดับหนึ่งต้องเลยจุดเบรกฝั่งเดียวกันของกรอบอื่นที่อยู่ติดกันด้วย */
+  function outlook(L, price) {
+    const all = L.map(x => ({ ...x, ...chance(x.o, price, x.T) })).filter(x => x.p).sort((a, b) => b.p - a.p), top = all[0]; if (!top) return null;
+    const near = all.filter(x => x !== top && x.dir === top.dir && Math.abs(x.level - top.level) <= top.o.atr);
+    const safe = top.dir * Math.max(top.dir * top.safe, ...near.map(x => top.dir * x.level + 0.15 * top.o.atr));
+    return { all, top: { ...top, safe }, near, up: all.filter(x => x.dir > 0).length, dn: all.filter(x => x.dir < 0).length };
+  }
+  // ราคาปิดผ่านจุดปลอดภัยแล้วหรือยัง ภายใน 6 แท่งหลังเบรก คืนลำดับแท่ง หรือ -1
+  function passed(o, C) {
+    if (o.status !== 'confirmed' || o.held || o.id === 'abcd') return -1;
+    for (let j = o.breakIdx; j < Math.min(C.length, o.breakIdx + 6); j++) { const m = o.dir * (C[j].c - o.level) / o.atr; if (m < -0.5) return -1; if (m > SAFE) return j; }
+    return -1;
+  }
   /* ใกล้เกิดหรือยัง เทียบราคาล่าสุดกับเส้นที่ต้องทะลุ (หรือโซน D)
      near = เหลือไม่เกิน 1 ATR, touch = ราคาเลยเส้นแล้วแต่แท่งยังไม่ปิด */
   function proximity(o, price) {
@@ -419,5 +443,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, SAFE, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

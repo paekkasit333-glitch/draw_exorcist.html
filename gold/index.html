@@ -45,6 +45,7 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 .main{display:grid;grid-template-columns:minmax(0,1fr) 330px;background:var(--paper);color:var(--pink);border-radius:14px;overflow:hidden}
 .plot{position:relative;padding:8px 0 4px}
 .cw{position:relative}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
+.plot:not(.full) #fpk{display:none}#fpk{display:flex;gap:8px;overflow-x:auto;padding:2px 10px 4px;flex:none}#fpk button{flex:none;min-height:48px;text-align:left;border:1px solid #b4bbce;border-radius:10px;background:#fff;color:#0b1a45;padding:5px 12px;font-size:15px;line-height:1.3;white-space:nowrap}#fpk small{display:block;font-size:13px;color:var(--pmute)}#fpk [aria-pressed=true]{border-color:#0b1a45;box-shadow:inset 0 0 0 2px #0b1a45;font-weight:700}#fpk .u{color:#08614a}#fpk .d{color:#a5142b}#fpk p{color:var(--pmute);font-size:15px;padding:12px 2px}
 .plot.free canvas{touch-action:none}canvas.drag{cursor:grabbing}body.full{overflow:hidden}
 .plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#upd,#zh,.bar>span:not(.zoom)){display:none!important}
 canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
@@ -119,6 +120,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div class="main">
   <div class="plot"><div class="cw"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="axp" title="ลากขึ้นลงเพื่อยืดหดราคา"></div><div id="axt" title="ลากซ้ายขวาเพื่อยืดหดเวลา"></div></div><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
+    <div id="fpk" role="group" aria-label="เลือกแพทเทิร์น"></div>
     <p id="vol" role="status"></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span>
@@ -444,10 +446,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
   if (b.dataset.tf) tf = b.dataset.tf;
   sel = b.dataset.id || (data[tf].view[0]?.id ?? null);
-  const card = b.closest('.card,#near,#now'), box = b.closest('.tabs,#picks,.card')?.id; hover = null; const y0 = $('tabs').getBoundingClientRect().top; fitView(); render();
+  const card = b.closest('.card,#near,#now'), box = b.closest('.tabs,#picks,#fpk,.card')?.id; hover = null; const y0 = $('tabs').getBoundingClientRect().top; fitView(); render();
   if (box === 'tabs') scrollBy({ top: $('tabs').getBoundingClientRect().top - y0, behavior: 'instant' });      // ส่วนเหนือกราฟสูงไม่เท่ากันในแต่ละกรอบ ให้ปุ่มอยู่ใต้นิ้วที่เดิม
   if (card) document.querySelector('.main').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
-  else document.querySelector(box === 'tabs' ? `#tabs [data-tf="${tf}"]` : `#picks [data-id="${sel}"]`)?.focus({ preventScroll: true });
+  else document.querySelector(box === 'tabs' ? `#tabs [data-tf="${tf}"]` : `#${box === 'fpk' ? 'fpk' : 'picks'} [data-id="${sel}"]`)?.focus({ preventScroll: true });
 });
 /* ---- เล่นย้อนหลัง ---- */
 const HOUR = 36e5, DAYMS = 864e5, iso = t => new Date(t).toISOString().slice(0, 19).replace('T', ' ');
@@ -583,8 +585,13 @@ function volUI() {
   put($('vol'), d ? `<b class="${d > 0 ? 'u' : 'd'}">มีวอลุ่ม ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}</b> 1H 2 แท่งติดกัน ${d > 0 ? 'ขึ้น' : 'ลง'} ${pts} จุด` : `<b>ยังไม่มีวอลุ่ม</b> ${same ? `1H 2 แท่งไปทางเดียวกัน แต่ได้ ${pts} จุด ต้องเกิน 1,000` : '1H 2 แท่งล่าสุดไม่ได้ไปทางเดียวกัน'}`);
 }
 // สรุปแพทเทิร์น โครงสร้าง และวอลุ่มของทุกกรอบ บอกสถานะอย่างเดียว ไม่ใช่สัญญาณเข้าเทรด
+// แถบเลือกแพทเทิร์นใต้ปุ่มกรอบเวลา ใช้ตอนดูกราฟเต็มจอ
+function fpUI() {
+  put($('fpk'), data[tf].view.map(o => { const c = GoldEngine.breaks(o).length ? chanceOf(o, tf) : null;
+    return `<button data-id="${o.id}" aria-pressed="${o.id === sel}">${BY[o.id][1]}<small>${c ? `<span class="${c.dir > 0 ? 'u' : 'd'}">${c.dir > 0 ? '▲' : '▼'} ${fmt(c.level)}</span> โอกาส ${pct(c.p)}` : (o.held ? 'ล่าสุด ' : '') + stName(o)}</small></button>`; }).join('') || '<p>ไม่พบแพทเทิร์นในกรอบนี้</p>');
+}
 function nowUI() {
-  $('now').hidden = !data[tf]; if (!data[tf]) return;
+  $('now').hidden = !data[tf]; if (!data[tf]) return; fpUI();
   const price = data['1h'].C.at(-1).c, ud = d => d > 0 ? 'u' : d < 0 ? 'd' : 'm', trend = d => d > 0 ? 'ขาขึ้น' : d < 0 ? 'ขาลง' : 'ยังไม่ชัด', rank = o => o.px ? 0 : { confirmed: 1, forming: 2, partial: 2.5, done: 3 }[o.status];
   const D = TF.map(([k]) => data[k].st.trend), up = D.filter(d => d > 0).length, dn = D.filter(d => d < 0).length, act = TF.reduce((s, [k]) => s + pats(k).filter(o => o.status === 'confirmed' || o.px).length, 0);
   const half = TF.reduce((s, [k]) => s + data[k].part.filter(o => !o.early && !o.px).length, 0);

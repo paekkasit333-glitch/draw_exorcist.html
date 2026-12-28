@@ -1,21 +1,22 @@
-/* จำลองเทรด: 1H เบรกแพทเทิร์นตามทิศโครงสร้าง 4H เข้าที่ราคาเปิดแท่งถัดไป SL ตามจุดเสียรูป ถือทีละไม้
+/* จำลองเทรด: 1H เบรกแพทเทิร์นตามทิศโครงสร้าง 4H เข้าที่ราคาเปิดแท่งถัดไป SL ตามจุดเสียรูป ถือทีละไม้ (วิธี multi ถือได้หลายไม้ฝั่งเดียวกัน)
    คิดจากแท่งที่ปิดแล้วเท่านั้น เปิดเว็บเมื่อไรก็ไล่ต่อจากแท่งที่ค้างไว้ได้ ผลจึงไม่ขึ้นกับว่าเปิดหน้าเว็บอยู่หรือไม่ */
 (function (root) {
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 7;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 8;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tp = กี่เท่าของ SL, flip = แพทเทิร์น 1H เบรกฝั่งตรงข้ามแล้วทำอย่างไร: win ออกเฉพาะตอนมีกำไร, all ออกทุกกรณี
-  const WAYS = { cut: { tp: 3, flip: 'win' }, run: { flip: 'all' }, fix: { tp: 3 } };
+  const WAYS = { cut: { tp: 3, flip: 'win' }, run: { flip: 'all' }, fix: { tp: 3 }, multi: { tp: 3, flip: 'win', max: 3, early: true } };      // max = ถือพร้อมกันได้กี่ไม้ (open เป็นรายการ), early = ใช้รูปที่เบรกก่อนครบด้วย
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ให้ข้ามไม้นั้น (ใช้กับการเข้าเท่านั้น ไม่เกี่ยวกับการออก)
   const G = () => root.GoldEngine;
 
   // แพทเทิร์นที่เพิ่งเบรกบนแท่ง i (เห็นเฉพาะแท่งถึง i) แต่ละครั้งที่เบรกนับครั้งเดียว L = แนวที่ผู้ใช้ตั้งไว้ตอนนั้น
   function news(H, i, used, L) {
     const W = H.slice(Math.max(0, i + 1 - WIN), i + 1), out = [];
-    for (const o of G().detect(W)) {
-      if (o.status !== 'confirmed') continue; const key = o.id + o.dir + W[o.breakIdx].t;
-      if (!used.includes(key)) { used.push(key); out.push({ id: o.id, dir: o.dir, stop: o.stop, target: o.target, level: o.level, atr: o.atr, line: L ? G().nextLine(L, o.dir, o.level) : null, n: 0 }); }
+    const found = G().detect(W);
+    for (const o of [...found, ...G().early(W, found.map(o => o.id))]) {
+      if (o.status !== 'confirmed') continue; const key = o.id + o.dir + W[o.breakIdx].t + (o.early ? 'e' : '');
+      if (!used.includes(key)) { used.push(key); out.push({ id: o.id, dir: o.dir, early: !!o.early, stop: o.stop, target: o.target, level: o.level, atr: o.atr, line: L ? G().nextLine(L, o.dir, o.level) : null, n: 0 }); }
     }
     used.splice(0, used.length - 300); return out;
   }
@@ -35,13 +36,24 @@
   }
   const trend = (F, T) => { let n = F.length; while (n && F[n - 1].t + H4 > T) n--; return n < 40 ? 0 : G().structure(F.slice(Math.max(0, n - WIN), n)).trend; };
 
+  const held = s => Array.isArray(s.open) ? s.open : s.open ? [s.open] : [], fits = (o, tr, b) => o.dir === tr && o.dir * (b.o - o.stop) >= b.o * MINRISK && !(o.dir * (b.o - o.level) > FAR * o.atr) && !(o.dir * o.mac <= 0);
   // เดินหนึ่งแท่งของวิธีเดียว ไม่แก้ s เดิม: กลับฝั่งออกที่ราคาเปิด แล้วเช็ก SL ก่อน TP
   function step(w, s, sig, tr, b) {
+    const full = sig.filter(o => !o.early); if (!w.max) return one(w, s, full, tr, b);
+    // หลายไม้: ออกเพราะรูปกลับฝั่งก่อน แล้วเติมไม้ใหม่ฝั่งเดียวกับที่ถือ รูปซ้ำกันไม่เปิดเพิ่ม
+    let log = s.log; const open = [], put = r => { log = [...log, ...r.log]; if (r.open) open.push(r.open); }, mine = [...s.open];
+    const back = p => w.flip && full.some(o => o.dir === -p.dir) && (w.flip === 'all' || p.dir * (b.o - p.entry) > COST * p.entry);
+    const stay = mine.filter(p => !back(p)); for (const p of mine) if (back(p)) put(one(w, { open: p, log: [] }, full, tr, b));
+    const add = []; for (const o of w.early ? sig : full) { const all = [...stay, ...add]; if (all.length < w.max && fits(o, tr, b) && !all.some(p => p.dir !== o.dir || (p.id === o.id && !!p.early === !!o.early))) add.push(o); }
+    for (const p of stay) put(one(w, { open: p, log: [] }, [], tr, b)); for (const o of add) put(one(w, { open: null, log: [] }, [o], tr, b));
+    return { open, log };
+  }
+  function one(w, s, sig, tr, b) {
     let p = s.open, isNew = false;
     if (!p) {
-      const c = sig.find(o => o.dir === tr && o.dir * (b.o - o.stop) >= b.o * MINRISK && !(o.dir * (b.o - o.level) > FAR * o.atr) && !(o.dir * o.mac <= 0)); if (!c) return s;
+      const c = sig.find(o => fits(o, tr, b)); if (!c) return s;
       const risk = c.dir * (b.o - c.stop); isNew = true;
-      p = { id: c.id, dir: c.dir, t: b.t, entry: b.o, stop: c.stop, risk, target: w.tp ? b.o + c.dir * w.tp * risk : null };
+      p = { id: c.id, dir: c.dir, t: b.t, entry: b.o, stop: c.stop, risk, target: w.tp ? b.o + c.dir * w.tp * risk : null, ...(c.early && { early: true }) };
     }
     const d = p.dir, shut = (x, why) => ({ open: null, log: [...s.log, { ...p, end: b.t, x, why, r: (d * (x - p.entry) - COST * p.entry) / p.risk }] });
     if (!isNew && w.flip && sig.some(o => o.dir === -d) && (w.flip === 'all' || d * (b.o - p.entry) > COST * p.entry)) return shut(b.o, 'flip');
@@ -58,7 +70,7 @@
     if (i < WIN + WARM || F.filter(c => c.t + H4 <= from).length < WIN) return null;
     const used = []; let q = { sig: [], wait: [] }; for (let j = i - WARM; j <= i; j++) q = sift([...q.wait, ...news(H, j, used, lines(H[j].t + HOUR))], H[j]);
     const mac = macd(H, i); q.sig = q.sig.map(o => ({ ...o, mac }));
-    return { last: H[i].t, used, ...q, mac, tr: trend(F, H[i].t + HOUR), v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: null, log: [] }])) };
+    return { last: H[i].t, used, ...q, mac, tr: trend(F, H[i].t + HOUR), v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: WAYS[k].max ? [] : null, log: [] }])) };
   }
   // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i]
   function next(st, H, F, i, lines = () => null) {
@@ -71,5 +83,5 @@
     for (const t of L) { r += t.r; pt += t.r * t.risk * 100; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); }
     return { n: L.length, win, lose: L.length - win, r, pt, streak };
   }
-  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, init, next, live: all, step, stats };
+  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, init, next, live: all, held, step, stats };
 })(typeof window === 'undefined' ? globalThis : window);

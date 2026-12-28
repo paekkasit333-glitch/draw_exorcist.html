@@ -12,6 +12,12 @@ x = step(WAYS.cut, p, up, 1, bar(H, 95, 96, 94, 95)); A.deepEqual([x.log[0].why,
 A(step(WAYS.cut, p, up, 1, bar(H, 105, 106, 104, 105)).open, 'ขาดทุนอยู่ ถือต่อถึง SL'); A.equal(step(WAYS.run, p, up, 1, bar(H, 105, 106, 104, 105)).log[0].why, 'flip'); A(step(WAYS.fix, p, up, 1, bar(H, 95, 96, 94, 95)).open);
 { const c = [{ id: 'db', dir: 1, stop: 90, level: 99, atr: 4 }], e = o => step(WAYS.cut, z, c, 1, bar(0, o, o + 1, o - 1, o)).open;
   A(e(103), 'เลยเส้นพอดี 1 ATR ยังเข้า'); A.equal(e(103.1), null, 'ไล่ราคา ไม่เข้า'); c[0].mac = -1; A.equal(e(100), null, 'MACD สวน ไม่เข้า'); c[0].mac = 1; A(e(100)); A.equal(step(WAYS.run, p, c, 1, bar(H, 105, 106, 104, 105)).log[0].why, 'flip', 'ออกเมื่อกลับฝั่งไม่ดูระยะ'); }
+{ const w = WAYS.multi, m = { open: [], log: [] }, s = (id, x = {}) => ({ id, dir: 1, stop: 90, ...x }), n = [s('db'), s('db'), s('tb'), s('fw', { early: true }), s('rb')];
+  A.equal(step(WAYS.cut, z, [s('fw', { early: true })], 1, bar(0, 100, 101, 99, 100)).open, null, 'วิธีเดิมไม่ใช้รูปก่อนครบ');
+  const a = step(w, m, n, 1, bar(0, 100, 101, 99, 100)); A.deepEqual(a.open.map(p => p.id), ['db', 'tb', 'fw'], 'ไม่เกิน 3 ไม้ รูปซ้ำไม่เปิด'); A.equal(m.open.length, 0);
+  A.equal(step(w, a, [s('rb')], 1, bar(H, 100, 101, 99, 100)).open.length, 3); A.equal(step(w, { ...a, open: a.open.slice(0, 2) }, [{ id: 'dt', dir: -1, stop: 110 }], -1, bar(H, 99, 99.5, 98, 99)).open.length, 2, 'ถืออยู่ฝั่งหนึ่ง ไม่เปิดสวน และขาดทุนอยู่ยังไม่ออก');
+  const x = step(w, a, [{ id: 'dt', dir: -1, stop: 115 }], -1, bar(H, 105, 106, 104, 105)); A.deepEqual([x.log.length, x.log[0].why, x.open.map(p => p.dir).join()], [3, 'flip', '-1'], 'กลับฝั่งปิดทุกไม้ที่กำไร แล้วเปิดฝั่งใหม่ได้');
+  A.equal(step(w, a, [], 1, bar(H, 100, 101, 89, 95)).log.filter(t => t.why === 'stop').length, 3, 'ผิดทางเสียพร้อมกัน 3 ไม้'); }
 A.deepEqual(stats([{ r: 3, risk: 10 }, { r: -1, risk: 5 }, { r: -1, risk: 5 }]), { n: 3, win: 1, lose: 2, r: 1, pt: 2000, streak: 2 });
 // ไล่รวดเดียวกับหยุดพักแล้วเก็บเฉพาะ 400 แท่งท้าย ต้องได้ผลเดียวกัน
 let s = 11, q = 3000; const r = () => (s = s * 16807 % 2147483647) / 2147483647, mk = Array.from({ length: 2200 }, (_, i) => { const o = q, c = q += (r() - .5) * 16; return bar(i * H, o, Math.max(o, c) + r() * 5, Math.min(o, c) - r() * 5, c); });

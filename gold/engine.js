@@ -304,12 +304,24 @@
     for (const [two, big] of [['dt', ['tt', 'hs']], ['db', ['tb', 'ihs']]]) if (big.some(b => best[b])) delete best[two];
     return Object.values(best).sort((a, b) => b.score - a.score);
   }
+  /* รูปที่ยังไม่สมบูรณ์แต่แท่งปิดทะลุจุดเบรกไปแล้วใน 3 แท่งล่าสุด (คิดจากจุดเบรกก่อนแท่งนั้นปิด ไม่เห็นอนาคต) */
+  function early(C, skip = []) {
+    const out = [], n = C.length;
+    for (let i = n - 1; i >= n - 3 && i > 40; i--) for (const o of partial(C.slice(0, i), skip).slice(0, 2)) {
+      if (out.some(q => q.id === o.id)) continue;
+      const b = breaks(o).find(b => b.dir * (C[i].c - b.level) > 0.15 * o.atr); if (!b) continue;
+      const flip = b.dir !== o.dir, stop = flip ? o.level : o.stop, target = flip ? b.level + b.dir * Math.abs(o.target - o.level) : o.target;
+      if (C.slice(i + 1).some(c => b.dir * (c.c - stop) < 0 || b.dir * ((b.dir > 0 ? c.h : c.l) - target) >= 0)) continue;      // เสียรูปหรือถึงเป้าไปแล้ว
+      out.push({ ...o, status: 'confirmed', early: true, both: false, dir: b.dir, level: b.level, stop, target, breakIdx: i, end: Math.max(o.end, i) });
+    }
+    return out;
+  }
   // จุดเบรกของรูปที่ยังไม่เบรก รูปที่ไปได้สองทางมีสองจุด
   const breaks = o => !['forming', 'partial'].includes(o.status) || o.held || o.id === 'abcd' ? [] : [{ dir: o.dir, level: o.level }, ...(o.both ? [{ dir: -o.dir, level: o.alt }] : [])].sort((a, b) => b.level - a.level);
   /* ใกล้เกิดหรือยัง เทียบราคาล่าสุดกับเส้นที่ต้องทะลุ (หรือโซน D)
      near = เหลือไม่เกิน 1 ATR, touch = ราคาเลยเส้นแล้วแต่แท่งยังไม่ปิด */
   function proximity(o, price) {
-    if (o.status !== 'forming') return null;
+    if (o.status !== 'forming' && o.status !== 'partial') return null;
     const side = (level, dir) => ({ level, dir, gap: dir * (level - price) });
     let s = o.id === 'abcd' ? { level: o.level, dir: o.dir, gap: o.dir * (price - o.level) } : side(o.level, o.dir);
     if (o.both) { const t = side(o.alt, -o.dir); if (t.gap < s.gap) s = t; }
@@ -395,7 +407,7 @@
   const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
-  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
+  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' + (!o.px ? '' : o.px.stage === 'touch' ? ' แตะจุดเบรก รอแท่งปิด' : ` ใกล้เบรก${o.px.dir > 0 ? 'ขึ้น' : 'ลง'}`) : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
   // สัญญาณจากแพทเทิร์น 1H/4H: ฝั่ง และทิศโครงสร้างของทั้งสองกรอบ (t1, t4 = 1 ขาขึ้น, -1 ขาลง, 0 ยังไม่ชัด)
   /* กฎวอลุ่ม: แท่ง 1 ชั่วโมง 2 แท่งติดกันไปทางเดียวกัน ราคารวมจากเปิดแท่งแรกถึงปิดแท่งสองเกิน 1,000 จุด (10 ดอลลาร์)
      คืนทิศของแต่ละแท่งที่ทำให้ครบกฎ (แท่งที่สองของคู่) ช่องว่างเกิน 3 ชั่วโมง เช่น ข้ามสุดสัปดาห์ ไม่นับว่าติดกัน */
@@ -407,5 +419,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, breaks, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

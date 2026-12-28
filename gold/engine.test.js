@@ -58,6 +58,11 @@ for (const [id, [base, form, brk]] of Object.entries(cases)) for (const [want, t
     && eq(g(1000, 50, 3639.8), [3650, 3700], [3600, 3550]) && eq(g(9000, 50, 3639.8), [3650, 3700], [3600, 3550]) && eq(g(1012, 37.5, 3639.8), [3674.5, 3712], [3637, 3599.5]) && eq(g(100, .1, 3600.3), [3600.4, 3600.5], [3600.3, 3600.2]);
   if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'แนวรับแนวต้าน'); }
 { const ok = JSON.stringify(globalThis.GoldEngine.minors(3600, 100, 3500, 3700)) === '[3525,3550,3575,3625,3650,3675]'; if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'แนวรอง'); }
+{ const H = 36e5, mk = a => a.map(([o, c], i) => ({ t: i * H, o, c, h: Math.max(o, c), l: Math.min(o, c) })), V = a => globalThis.GoldEngine.volume(mk(a)).join();
+  const gap = mk([[100, 106], [106, 112]]); gap[1].t += 40 * H;
+  const T = [['ขึ้น 2 แท่ง 12', V([[100, 106], [106, 112]]), '0,1'], ['ลง 2 แท่ง 12', V([[112, 106], [106, 100]]), '0,-1'], ['พอดี 10 ไม่นับ', V([[100, 105], [105, 110]]), '0,0'], ['คนละทาง', V([[100, 130], [130, 129]]), '0,0'],
+    ['แท่งเดียวแรงแต่แท่งสองไม่ขยับ', V([[100, 130], [130, 130]]), '0,0'], ['ต่อเนื่อง 3 แท่ง', V([[100, 106], [106, 112], [112, 118]]), '0,1,1'], ['ข้ามสุดสัปดาห์', globalThis.GoldEngine.volume(gap).join(), '0,0']];
+  for (const [n, got, want] of T) { if (got !== want) fail++; console.log(got === want ? 'ok  ' : 'FAIL', 'วอลุ่ม', n, got === want ? '' : got); } }
 // ราคาสุ่มล้วน: ดูว่าเจอเกินจริงแค่ไหน
 seed = 42; let hits = 0; const by = {}; const R = 400;
 for (let r = 0; r < R; r++) { let p = 1000; const C = []; for (let i = 0; i < 300; i++) { const o = p; let h = o, l = o; for (let k = 0; k < 8; k++) { p += (rnd() + rnd() + rnd() - 1.5) * 2; h = Math.max(h, p); l = Math.min(l, p); } C.push({ t: i, o, h, l, c: p }); }

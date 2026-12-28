@@ -4,19 +4,28 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 2;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 3;                                                 // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tp = กี่เท่าของ SL, flip = แพทเทิร์น 1H เบรกฝั่งตรงข้ามแล้วทำอย่างไร: win ออกเฉพาะตอนมีกำไร, all ออกทุกกรณี
   const WAYS = { cut: { tp: 3, flip: 'win' }, run: { flip: 'all' }, fix: { tp: 3 } };
   const G = () => root.GoldEngine;
 
-  // แพทเทิร์นที่เพิ่งเบรกบนแท่ง i (เห็นเฉพาะแท่งถึง i) แต่ละครั้งที่เบรกนับครั้งเดียว
-  function news(H, i, used) {
+  // แพทเทิร์นที่เพิ่งเบรกบนแท่ง i (เห็นเฉพาะแท่งถึง i) แต่ละครั้งที่เบรกนับครั้งเดียว L = แนวที่ผู้ใช้ตั้งไว้ตอนนั้น
+  function news(H, i, used, L) {
     const W = H.slice(Math.max(0, i + 1 - WIN), i + 1), out = [];
     for (const o of G().detect(W)) {
       if (o.status !== 'confirmed') continue; const key = o.id + o.dir + W[o.breakIdx].t;
-      if (!used.includes(key)) { used.push(key); out.push({ id: o.id, dir: o.dir, stop: o.stop }); }
+      if (!used.includes(key)) { used.push(key); out.push({ id: o.id, dir: o.dir, stop: o.stop, target: o.target, level: o.level, line: L ? G().nextLine(L, o.dir, o.level) : null, n: 0 }); }
     }
     used.splice(0, used.length - 300); return out;
+  }
+  // กันเบรกหลอก: เบรกแล้วต้องมีแท่งปิดผ่านแนวที่ใกล้จุดเบรกที่สุดด้วย ระหว่างรอถ้าเสียรูป ถึงเป้าไปก่อน หรือเกิน HOLDON แท่ง ตัดทิ้ง
+  function sift(wait, b) {
+    const sig = [], left = [];
+    for (const o of wait) {
+      const d = o.dir; if (d * (b.c - o.stop) < 0 || o.n > G().HOLDON) continue;
+      if (o.line == null || d * (b.c - o.line) > 0) sig.push(o); else if (d * ((d > 0 ? b.h : b.l) - o.target) < 0) left.push({ ...o, n: o.n + 1 });
+    }
+    return { sig, wait: left };
   }
   const trend = (F, T) => { let n = F.length; while (n && F[n - 1].t + H4 > T) n--; return n < 40 ? 0 : G().structure(F.slice(Math.max(0, n - WIN), n)).trend; };
 
@@ -37,16 +46,18 @@
   const all = (st, b) => Object.fromEntries(Object.keys(WAYS).map(k => [k, step(WAYS[k], st.v[k], st.sig, st.tr, b)]));
 
   // สถานะว่างก่อนแท่งแรกที่เปิดตั้งแต่ from คืน null ถ้าข้อมูลย้อนหลังไม่พอ
-  function init(H, F, from = START) {
+  // lines(t) = แนวที่ใช้อยู่ ณ เวลา t
+  function init(H, F, lines = () => null, from = START) {
     let i = H.length - 1; while (i >= 0 && H[i].t >= from) i--;
     if (i < WIN + WARM || F.filter(c => c.t + H4 <= from).length < WIN) return null;
-    const used = []; let sig = []; for (let j = i - WARM; j <= i; j++) sig = news(H, j, used);
-    return { last: H[i].t, used, sig, tr: trend(F, H[i].t + HOUR), v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: null, log: [] }])) };
+    const used = []; let q = { sig: [], wait: [] }; for (let j = i - WARM; j <= i; j++) q = sift([...q.wait, ...news(H, j, used, lines(H[j].t + HOUR))], H[j]);
+    return { last: H[i].t, used, ...q, tr: trend(F, H[i].t + HOUR), v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: null, log: [] }])) };
   }
   // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i]
-  function next(st, H, F, i) {
+  function next(st, H, F, i, lines = () => null) {
     const used = [...st.used], v = all(st, H[i]);
-    return { last: H[i].t, v, sig: news(H, i, used), used, tr: trend(F, H[i].t + HOUR) };
+    const q = sift([...st.wait, ...news(H, i, used, lines(H[i].t + HOUR))], H[i]);
+    return { last: H[i].t, v, ...q, used, tr: trend(F, H[i].t + HOUR) };
   }
   function stats(L) {
     let win = 0, r = 0, pt = 0, run = 0, streak = 0;

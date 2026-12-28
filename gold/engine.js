@@ -338,18 +338,28 @@
     const b = clamp(d2 / (d1 + d2), 0.03, 0.97), [a = 0, c = 0, e = 0] = T.map(t => t * o.dir);
     const z = -0.03 + 0.82 * Math.log(b / (1 - b)) - 0.18 * (o.status === 'partial') + 0.22 * !!o.both + 0.21 * a + 0.11 * c + 0.22 * e + 0.08 * (o.score - 60) / 20, p = 1 / (1 + Math.exp(-z));
     const flip = o.both && p < 0.5, dir = flip ? -o.dir : o.dir, level = flip ? o.alt : o.level;
-    return { p: flip ? 1 - p : p, dir, level, safe: level + dir * SAFE * o.atr };
+    return { p: flip ? 1 - p : p, dir, level, safe: safeAt(o, dir, level) };
   }
+  /* จุดที่แท่งต้องปิดผ่านถึงนับว่าเบรกจริง: ถ้าผู้ใช้ตั้งแนวรับแนวต้านไว้ (o.lines) = แนวถัดไปจากจุดเบรกตามทิศที่เบรก นับแนวรองด้วย
+     เบรกลงต้องปิดต่ำกว่าแนวนั้น เบรกขึ้นต้องปิดเหนือ ถ้าไม่ได้ตั้งแนวใช้ครึ่ง ATR */
+  function nextLine({ base, step }, dir, level) { const u = step / SUB, q = (level - base) / u, k = dir > 0 ? Math.ceil(q - 1e-9) : Math.floor(q + 1e-9); return Math.round((base + k * u) * 1e4) / 1e4; }
+  const safeAt = (o, dir, level) => o.lines ? nextLine(o.lines, dir, level) : level + dir * SAFE * o.atr;
+  const lineKind = ({ base, step }, v) => { const q = (v - base) / step; return Math.abs(q - Math.round(q)) < 1e-6 ? 'แนวหลัก' : 'แนวรอง'; };
+  const HOLDON = 24;                         // รอปิดผ่านแนวไม่เกินกี่แท่งหลังเบรก
   /* รวมทุกกรอบ: L = [{ o, k, T }] เรียงจากโอกาสมากไปน้อย จุดปลอดภัยของอันดับหนึ่งต้องเลยจุดเบรกฝั่งเดียวกันของกรอบอื่นที่อยู่ติดกันด้วย */
   function outlook(L, price) {
     const all = L.map(x => ({ ...x, ...chance(x.o, price, x.T) })).filter(x => x.p).sort((a, b) => b.p - a.p), top = all[0]; if (!top) return null;
     const near = all.filter(x => x !== top && x.dir === top.dir && Math.abs(x.level - top.level) <= top.o.atr);
-    const safe = top.dir * Math.max(top.dir * top.safe, ...near.map(x => top.dir * x.level + 0.15 * top.o.atr));
+    const safe = top.o.lines ? top.safe : top.dir * Math.max(top.dir * top.safe, ...near.map(x => top.dir * x.level + 0.15 * top.o.atr));
     return { all, top: { ...top, safe }, near, up: all.filter(x => x.dir > 0).length, dn: all.filter(x => x.dir < 0).length };
   }
   // ราคาปิดผ่านจุดปลอดภัยแล้วหรือยัง ภายใน 6 แท่งหลังเบรก คืนลำดับแท่ง หรือ -1
   function passed(o, C) {
     if (o.status !== 'confirmed' || o.held || o.id === 'abcd') return -1;
+    if (o.lines) {
+      const lv = safeAt(o, o.dir, o.level); for (let j = o.breakIdx; j < Math.min(C.length, o.breakIdx + HOLDON + 1); j++) { if (o.dir * (C[j].c - o.stop) < 0) return -1; if (o.dir * (C[j].c - lv) > 0) return j; }
+      return -1;
+    }
     for (let j = o.breakIdx; j < Math.min(C.length, o.breakIdx + 6); j++) { const m = o.dir * (C[j].c - o.level) / o.atr; if (m < -0.5) return -1; if (m > SAFE) return j; }
     return -1;
   }
@@ -442,7 +452,7 @@
   const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
-  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' + (!o.px ? '' : o.px.stage === 'touch' ? ' แตะจุดเบรก รอแท่งปิด' : ` ใกล้เบรก${o.px.dir > 0 ? 'ขึ้น' : 'ลง'}`) : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว';
+  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' + (!o.px ? '' : o.px.stage === 'touch' ? ' แตะจุดเบรก รอแท่งปิด' : ` ใกล้เบรก${o.px.dir > 0 ? 'ขึ้น' : 'ลง'}`) : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : (o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว') + (o.lines ? o.ok ? ' ผ่านแนวแล้ว' : ` รอปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'}${lineKind(o.lines, safeAt(o, o.dir, o.level))} ${safeAt(o, o.dir, o.level).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '');
   // สัญญาณจากแพทเทิร์น 1H/4H: ฝั่ง และทิศโครงสร้างของทั้งสองกรอบ (t1, t4 = 1 ขาขึ้น, -1 ขาลง, 0 ยังไม่ชัด)
   /* กฎวอลุ่ม: แท่ง 1 ชั่วโมง 2 แท่งติดกันไปทางเดียวกัน ราคารวมจากเปิดแท่งแรกถึงปิดแท่งสองเกิน 1,000 จุด (10 ดอลลาร์)
      คืนทิศของแต่ละแท่งที่ทำให้ครบกฎ (แท่งที่สองของคู่) ช่องว่างเกิน 3 ชั่วโมง เช่น ข้ามสุดสัปดาห์ ไม่นับว่าติดกัน */
@@ -454,5 +464,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, SAFE, chance, outlook, passed, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

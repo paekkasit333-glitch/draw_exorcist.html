@@ -142,6 +142,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 <div class="note">
   <p><b>อ่านผลอย่างไร</b> “ยังไม่สมบูรณ์” คือเจอเค้าของรูปแล้วแต่ราคายังไม่กลับตัวครบจุดสุดท้าย รูปอาจเปลี่ยนหรือหายได้ “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
   <p><b>โอกาสและจุดปลอดภัย</b> โอกาสคิดจากระยะถึงจุดเบรกเทียบกับจุดเสียรูป และโครงสร้างของกรอบนั้นกับกรอบใหญ่กว่า ราคายิ่งใกล้เส้น % ยิ่งสูง จุดปลอดภัยคือปิดเลยเส้นเบรกอีกครึ่ง ATR ย้อนหลังเบรกหลอกลดจาก 38% เหลือ 31% แลกกับราคาที่ไกลจากเส้นขึ้น</p>
+  <p><b>กันเบรกหลอกด้วยแนวของคุณ</b> ถ้าตั้งแนวรับแนวต้านของกรอบนั้นไว้ เบรกลงต้องมีแท่งปิดต่ำกว่าแนวที่ใกล้จุดเบรกที่สุดด้วย เบรกขึ้นต้องปิดเหนือ นับทั้งแนวหลักและแนวรอง แล้วเว็บจะขึ้นว่า ผ่านแนวแล้ว</p>
   <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎเป็นสีเขียวหรือแดงบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
@@ -225,8 +226,15 @@ function scan(k, m, C) {
   const closed = C.filter(c => c.t + m * 6e4 <= Date.now()), found = GoldEngine.detect(closed); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
   const mark = src.name + closed.at(-1).t, prev = data[k], st = GoldEngine.structure(closed), part = partOf(closed, found); setPx(part, C.at(-1).c);
   const base = found.length ? found : prev?.mark === mark && !prev.found.length ? prev.base : [GoldEngine.last(closed)].filter(Boolean);
+  setLines(k, [...found, ...part], closed);
   return { C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, part, base, view: join(base, part), done: closed.at(-1).t + m * 6e4 };
 }
+// ผูกแนวรับแนวต้านที่ตั้งไว้กับแต่ละรูป ใช้ยืนยันการเบรก ok = มีแท่งปิดผ่านแนวแล้ว
+function setLines(k, L, closed) { const s = SR[LV(k)]; for (const o of L) { o.lines = s ? { base: s.base, step: s.step } : null; o.pass = GoldEngine.passed(o.status === 'done' ? { ...o, status: 'confirmed' } : o, closed); o.ok = o.pass >= 0; } }
+// จุดเบรกที่ใช้จริง: ตั้งแนวไว้ = แนวหลักหรือแนวรองที่ใกล้เส้นรูปที่สุด ไม่ได้ตั้ง = เส้นของรูป
+const brk = (o, dir, level) => o.lines ? GoldEngine.safeAt(o, dir, level) : level, kindOf = (o, v) => o.lines ? GoldEngine.lineKind(o.lines, v) : '';
+const relines = () => { for (const [k, , m] of TF) if (data[k]) setLines(k, pats(k), RP ? RP.R.at(RP.i).tf[k].closed : data[k].C.filter(c => c.t + m * 6e4 <= Date.now())); if (data[tf]) render(); };
+const safeWord = o => o.lines ? 'เบรกจริงเมื่อ' : 'ปลอดภัยกว่าเมื่อ';
 // รูปที่ยังไม่สมบูรณ์ ไม่เกิน 2 รูปต่อกรอบ ถ้ามีรูปสมบูรณ์อยู่ให้ขึ้นก่อน ถ้าไม่มีให้ขึ้นแทนรูปที่ค้างไว้
 const isLive = o => !o.held && o.status !== 'done' && o.status !== 'partial';
 const partOf = (closed, found) => { const ids = found.map(o => o.id), E = GoldEngine.early(closed, ids); return [...E, ...GoldEngine.partial(closed, [...ids, ...E.map(o => o.id)]).slice(0, 2)]; };      // E = เบรกไปก่อนรูปครบ
@@ -337,17 +345,17 @@ function fresh(seen, now) {
   for (const [k, n, m] of TF) for (const o of data[k].part) {      // รูปที่ยังไม่สมบูรณ์: เตือนตอนใกล้จุดเบรก และตอนปิดทะลุแล้ว
     const stage = o.px ? 'near' : o.early ? 'hit' : null; if (!stage) continue;
     const key = [k, o.id, 'p' + stage].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now; const { dir, level } = o.px || o;
-    if (isNew) msg.push({ k, id: o.id, stage, dir, near: !!o.px, st: stName(o), level, text: `${BY[o.id][1]} กรอบ ${n}: ${o.px ? stName(o) : `${stName(o)} ก่อนรูปครบ`} จุดเบรก ${fmt(level)}` });
+    if (isNew) msg.push({ k, id: o.id, stage, dir, near: !!o.px, st: stName(o), level, text: `${BY[o.id][1]} กรอบ ${n}: ${o.px ? stName(o) : stName(o).replace('แล้ว', 'แล้ว ก่อนรูปครบ')} จุดเบรก ${fmt(brk(o, dir, level))}` });
   }
   for (const [k, n, m] of TF) for (const o of pats(k)) {           // แท่งล่าสุดปิดผ่านจุดปลอดภัยของรูปที่เบรกแล้ว
     const C = data[k].C.filter(c => c.t + m * 6e4 <= now), j = GoldEngine.passed(o, C); if (j < 0 || j !== C.length - 1) continue;
-    const key = [k, o.id, 'safe'].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now; const lv = o.level + o.dir * GoldEngine.SAFE * o.atr;
-    if (isNew) msg.push({ k, id: o.id, stage: 'hit', dir: o.dir, near: false, st: `ผ่านจุดปลอดภัย ฝั่ง${o.dir > 0 ? 'ขึ้น' : 'ลง'}`, level: lv, text: `${BY[o.id][1]} กรอบ ${n}: ${side1(o.dir)} ผ่านจุดปลอดภัย ${fmt(lv)} แล้ว` });
+    const key = [k, o.id, 'safe'].join('|'), isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now; const lv = GoldEngine.safeAt(o, o.dir, o.level), w = o.lines ? 'ผ่านแนว' : 'ผ่านจุดปลอดภัย';
+    if (isNew) msg.push({ k, id: o.id, stage: 'hit', dir: o.dir, near: false, st: `${w} ฝั่ง${o.dir > 0 ? 'ขึ้น' : 'ลง'}`, level: lv, text: `${BY[o.id][1]} กรอบ ${n}: ${side1(o.dir)}${o.lines ? 'จริง' : ''} ${w} ${fmt(lv)} แล้ว` });
   }
   const O = outlook(), t = O?.top;                               // มีหลายรูปพร้อมกัน: บอกรูปที่โอกาสมากสุด
   if (t && O.all.length > 1 && t.p >= .65) {
     const key = ['top', t.k, t.o.id, t.dir].join('|'), m = TF.find(x => x[0] === t.k)[2], isNew = !seen[key] || now - seen[key] > 3 * m * 6e4; seen[key] = now;
-    if (isNew) msg.push({ k: t.k, id: t.o.id, stage: 'near', dir: t.dir, near: true, top: true, st: `โอกาส${side1(t.dir)} ${pct(t.p)}`, level: t.level, text: `รวม ${O.all.length} รูปทุกกรอบ โอกาสมากสุด: ${BY[t.o.id][1]} ${t.n} ${side1(t.dir)} ${pct(t.p)}\nจุดเบรก ${fmt(t.level)} ปลอดภัยกว่าเมื่อ${past(t.dir)} ${fmt(t.safe)}` });
+    if (isNew) msg.push({ k: t.k, id: t.o.id, stage: 'near', dir: t.dir, near: true, top: true, st: `โอกาส${side1(t.dir)} ${pct(t.p)}`, level: t.level, text: `รวม ${O.all.length} รูปทุกกรอบ โอกาสมากสุด: ${BY[t.o.id][1]} ${t.n} ${side1(t.dir)} ${pct(t.p)}\nจุดเบรก ${fmt(t.level)} ${safeWord(t.o)}${past(t.dir)} ${fmt(t.safe)}` });
   }
   for (const [k, n] of TF) for (const a of msNow(k)) {
     const id = [k, 'ms', a.key].join('|'), isNew = !seen[id]; seen[id] = now;
@@ -407,6 +415,10 @@ function render() {
 }
 /* ---- แนวรับแนวต้านที่กำหนดเอง 1H กับ 4H ใช้ชุดเดียวกัน (เก็บที่ 4h) ---- */
 const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR = store.get('gold-sr', {}); let srFor = '';
+// จำว่าแนว 1H/4H ชุดไหนใช้ตั้งแต่เมื่อไร การจำลองเทรดจะได้ไม่เอาแนวใหม่ไปตัดสินไม้เก่า
+let srh = store.get('gold-srh', null) ?? (SR['4h'] ? [{ t: 0, base: SR['4h'].base, step: SR['4h'].step }] : []); store.set('gold-srh', srh);
+const srLog = () => { const s = SR['4h'], l = srh.at(-1); if (s ? l?.step === s.step && l.base === s.base : !l?.step) return; srh.push({ t: Date.now(), base: s?.base, step: s?.step }); store.set('gold-srh', srh); };
+const linesAt = t => { const s = srh.findLast(x => x.t <= t); return s?.step ? s : null; };
 const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, shown().at(-1).c), ...s } : null; };
 function srText() {
   const g = srNow(); if (g) $('srm').textContent = `ระยะห่าง ${fmt(g.step)}\nต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}\nแนวรองรอบราคา ${GoldEngine.minors(g.base, g.step, g.sup[0], g.res[0]).map(fmt).join(' / ')}`;
@@ -428,16 +440,16 @@ $('sr').onsubmit = e => {
   e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), x = num('srt'), y = num('srb'), p = data['1h'].C.at(-1).c, base = Math.min(x, y), step = +Math.abs(x - y).toFixed(4);      // กรอกสลับช่องก็ได้
   if (!(x > 0 && y > 0)) { $('srm').textContent = 'กรอกแนวต้านและแนวรับเป็นตัวเลขทั้งสองช่อง เช่น 3650 และ 3600'; return; }
   if (!(step >= .1 && step < p)) { $('srm').textContent = step < .1 ? 'แนวต้านกับแนวรับต้องห่างกันอย่างน้อย 0.1' : 'แนวต้านกับแนวรับห่างกันเกินไป ตรวจตัวเลขอีกครั้ง'; return; }
-  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); draw();
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srLog(); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); relines();
 };
-$('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); draw(); };
+$('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srLog(); srFor = ''; srUI(); relines(); };
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 /* ---- โครงสร้างตลาด ---- */
 const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
 $('mso').checked = store.get('gold-ms', true); $('mso').onchange = () => { store.set('gold-ms', $('mso').checked); draw(); };
 // ส่วนที่ขาดของรูปที่ยังไม่สมบูรณ์ และข้อความจุดเบรก ▲ ▼
 const LACK = { dt: 'ยอดที่สอง', db: 'ก้นที่สอง', tt: 'ยอดที่สาม', tb: 'ก้นที่สาม', hs: 'ไหล่ขวา', ihs: 'ไหล่ขวา' };
-const breakText = (o, a, z, now) => { const B = GoldEngine.breaks(o); return B.length ? a + B.map(b => `<b class="${b.dir > 0 ? 'u' : 'd'}">${b.dir > 0 ? '▲ เบรกขึ้น ปิดเหนือ' : '▼ เบรกลง ปิดต่ำกว่า'} ${fmt(b.level)}</b>${now ? ` ห่าง ${fmt(Math.abs(b.level - now))}` : ''}`).join('<br>') + z : ''; };
+const breakText = (o, a, z, now) => { const B = GoldEngine.breaks(o); return B.length ? a + B.map(b => `<b class="${b.dir > 0 ? 'u' : 'd'}">${b.dir > 0 ? '▲ เบรกขึ้น ปิดเหนือ' : '▼ เบรกลง ปิดต่ำกว่า'} ${fmt(brk(o, b.dir, b.level))}</b>${o.lines ? ` ${kindOf(o, brk(o, b.dir, b.level))} (เส้นรูป ${fmt(b.level)})` : ''}${now ? ` ห่าง ${fmt(Math.abs(brk(o, b.dir, b.level) - now))}` : ''}`).join('<br>') + z : ''; };
 function side() {
   if (!data[tf]) return;
   const F = data[tf].view, o = F.find(x => x.id === sel);
@@ -446,8 +458,8 @@ function side() {
   const C = data[tf].C, part = o.status === 'partial', form = part || o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
   const ch = chanceOf(o, tf);
   const way = held ? '' : part ? `ยังขาด${LACK[o.id] || 'จุดแตะเส้นครั้งสุดท้าย'}` : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>ปลอดภัยกว่าเมื่อ${past(ch.dir)} <b>${fmt(ch.safe)}</b></p>` : ''}
-  <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>${safeWord(o)}${past(ch.dir)} <b>${fmt(ch.safe)}</b></p>` : ''}
+  <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : o.lines ? 'เส้นของรูป' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : o.lines ? 'เส้นรูปที่ทะลุ' : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
   ${form && !held ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
   <div><dt>ความชัดเจนของรูป</dt><dd>${o.score}%</dd></div><div><dt>${o.breakIdx != null ? (ab ? 'เวลาที่เกิด D' : 'เบรกเมื่อ') : 'เริ่มก่อตัว'}</dt><dd>${when(o.when ?? C[o.breakIdx ?? o.start].t, tf)}</dd></div></dl>
@@ -516,7 +528,7 @@ function show(i) {
       else if (prev && RP.ver[k]) v = prev.base.slice(0, 1).map(o => GoldEngine.hold(o, closed, Math.max(0, prev.C.findIndex(c => c.t === closed[0].t)))).filter(Boolean);
       else v = [GoldEngine.last(closed)].filter(Boolean);
     }
-    const part = same ? prev.part : partOf(closed, found); setPx(part, x.price);
+    const part = same ? prev.part : partOf(closed, found); setPx(part, x.price); setLines(k, [...found, ...part], closed);
     RP.ver[k] = mark; data[k] = { C, found, part, base: v, view: join(v, part), done: x.T, dir: same ? prev.dir : GoldEngine.structure(closed).trend, st: same ? prev.st : GoldEngine.structure(closed), ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
   }
   const C = data[tf].C;
@@ -601,11 +613,11 @@ async function simSync() {
       const X = x.filter(c => c.t + HOUR <= T1), Y = y.filter(c => c.t + H4 <= T4); h1 = st ? join(h1, X) : X; h4 = st ? join(h4, Y) : Y;
     }
     h1 = join(h1, H); h4 = join(h4, F);
-    if (!st) { st = SIM.init(h1, h4); if (!st) throw Error('แท่งย้อนหลังไม่พอ'); }
+    if (!st) { st = SIM.init(h1, h4, linesAt); if (!st) throw Error('แท่งย้อนหลังไม่พอ'); }
     let i = h1.findIndex(c => c.t > st.last), n = 0;
     for (; i >= 0 && i < h1.length; i++) {
       if (T4 < Math.floor((h1[i].t + HOUR) / H4) * H4) break;      // แท่ง 4H ที่ปิดพร้อมกันยังไม่มา รอรอบหน้า
-      st = SIM.next(st, h1, h4, i); if (++n % 40 === 0) await new Promise(r => setTimeout(r));
+      st = SIM.next(st, h1, h4, i, linesAt); if (++n % 40 === 0) await new Promise(r => setTimeout(r));
     }
     if (usedKey !== key) throw Error('เปลี่ยนแหล่งราคา');
     const till = h1.findIndex(c => c.t === st.last) + 1; sims[id] = { ...st, ver: SIM.VER, H: h1.slice(Math.max(0, till - SIM.WIN), till), F: h4.filter(c => c.t + H4 <= st.last + HOUR).slice(-SIM.WIN) }; store.set('gold-sim', sims); simMsg = '';
@@ -629,10 +641,10 @@ function simUI() {
     const p = v[simWay].open, s = S[simWay], L = v[simWay].log, side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, cls = x => x > 0 ? 'u' : 'd';
     if (p) { const r = (p.dir * (px - p.entry) - SIM.COST * p.entry) / p.risk, pt = r * p.risk * 100;
       out += `<div class="hr"><h3>ถืออยู่ ${side(p.dir)} ${BY[p.id][1]}</h3><p class="m">เข้า ${when(p.t, '1h')} น.</p><dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}</dd></div><div><dt>TP</dt><dd>${p.target ? fmt(p.target) : 'รอรูปกลับฝั่ง'}</dd></div>${off ? '' : `<div><dt>ตอนนี้</dt><dd class="${cls(r)}">${sgn(r, 2)}R (${sgn(pt)} จุด)</dd></div>`}</dl></div>`; }
-    else out += `<div class="hr"><h3>ยังไม่มีไม้</h3><p>${st.tr ? `โครงสร้าง 4H ${st.tr > 0 ? 'ขาขึ้น' : 'ขาลง'} รอ 1H เบรก${st.tr > 0 ? 'ขึ้นแล้วจะ Buy' : 'ลงแล้วจะ Sell'}` : 'โครงสร้าง 4H ยังไม่ชัด รอก่อน'}</p></div>`;
+    else out += `<div class="hr"><h3>ยังไม่มีไม้</h3><p>${st.tr ? `โครงสร้าง 4H ${st.tr > 0 ? 'ขาขึ้น' : 'ขาลง'} รอ 1H เบรก${st.tr > 0 ? 'ขึ้นแล้วจะ Buy' : 'ลงแล้วจะ Sell'}` : 'โครงสร้าง 4H ยังไม่ชัด รอก่อน'}</p>${st.wait.filter(o => o.dir === st.tr).map(o => `<p><b class="${cls(o.dir)}">${BY[o.id][1]} เบรก${o.dir > 0 ? 'ขึ้น' : 'ลง'}แล้ว</b> รอ 1H ${past(o.dir)}แนว ${fmt(o.line)}</p>`).join('')}</div>`;
     out += `<div class="hr"><h3>ผลรวม ${s.n} ไม้ที่จบแล้ว</h3>${s.n ? `<dl><div><dt>ชนะ / แพ้</dt><dd>${s.win} / ${s.lose} (${pct(s.win / s.n)})</dd></div><div><dt>รวม</dt><dd class="${cls(s.r)}">${sgn(s.r, 1)}R</dd></div><div><dt>รวมจุด</dt><dd class="${cls(s.pt)}">${sgn(s.pt)}</dd></div><div><dt>ต่อ 0.01 ล็อต</dt><dd class="${cls(s.pt)}">${usd(s.pt)}</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${s.streak} ไม้</dd></div></dl>${s.n < 30 ? '<p class="m">ยังไม่ถึง 30 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}
       <ol>${L.slice(-30).reverse().map(t => `<li><span>${side(t.dir)} ${BY[t.id][1]}<small>${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small></span><span class="${cls(t.r)}">${sgn(t.r, 2)}R<small>${sgn(t.r * t.risk * 100)} จุด</small></span></li>`).join('')}</ol>${L.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}` : '<p class="m">ไม้แรกที่จบจะขึ้นตรงนี้</p>'}</div>`;
-    out += `<p class="m hr">กติกา: 1H ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H เข้าที่ราคาเปิดแท่งถัดไป SL ที่จุดเสียรูป ถือทีละไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
+    out += `<p class="m hr">กติกา: 1H ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H ${SR['4h'] ? 'และปิดผ่านแนวรับแนวต้าน 1H/4H ของคุณเส้นที่ใกล้จุดเบรกที่สุด (นับแนวรอง) ภายใน 24 แท่ง' : '(ยังไม่ได้ตั้งแนวรับแนวต้าน 1H/4H จึงยังไม่มีตัวกันเบรกหลอก)'} เข้าที่ราคาเปิดแท่งถัดไป SL ที่จุดเสียรูป ถือทีละไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
     if (!off) simAlert(v[simWay]);
   }
   put($('simb'), out); posUI(v, px, off);
@@ -678,7 +690,7 @@ function volUI() {
 // แถบเลือกแพทเทิร์นใต้ปุ่มกรอบเวลา ใช้ตอนดูกราฟเต็มจอ
 function fpUI() {
   put($('fpk'), data[tf].view.map(o => { const c = GoldEngine.breaks(o).length ? chanceOf(o, tf) : null;
-    return `<button data-id="${o.id}" aria-pressed="${o.id === sel}">${BY[o.id][1]}<small>${c ? `<span class="${c.dir > 0 ? 'u' : 'd'}">${c.dir > 0 ? '▲' : '▼'} ${fmt(c.level)}</span> โอกาส ${pct(c.p)}` : (o.held ? 'ล่าสุด ' : '') + stName(o)}</small></button>`; }).join('') || '<p>ไม่พบแพทเทิร์นในกรอบนี้</p>');
+    return `<button data-id="${o.id}" aria-pressed="${o.id === sel}">${BY[o.id][1]}<small>${c ? `<span class="${c.dir > 0 ? 'u' : 'd'}">${c.dir > 0 ? '▲' : '▼'} ${fmt(brk(o, c.dir, c.level))}</span> โอกาส ${pct(c.p)}` : (o.held ? 'ล่าสุด ' : '') + stName(o)}</small></button>`; }).join('') || '<p>ไม่พบแพทเทิร์นในกรอบนี้</p>');
 }
 function nowUI() {
   $('now').hidden = !data[tf]; if (!data[tf]) return; fpUI();
@@ -688,8 +700,8 @@ function nowUI() {
   put($('nows'), `โครงสร้าง ${up > dn ? `<b class="u">ส่วนใหญ่ขาขึ้น</b> ${up}` : dn > up ? `<b class="d">ส่วนใหญ่ขาลง</b> ${dn}` : `<b>ยังไม่ไปทางเดียวกัน</b> ขึ้น ${up} ลง ${dn}`} จาก 4 กรอบ<br>แพทเทิร์น ${act ? `<b>เบรกหรือใกล้เบรก ${act} รูป</b>` : '<b>ยังไม่มีรูปที่เบรกหรือใกล้เบรก</b>'}${half ? ` เจอแต่ยังไม่สมบูรณ์ ${half} รูป` : ''}<br>${$('vol').innerHTML}<br><span class="m">คิดจากแท่ง 1H ที่ปิด ${when(data['1h'].done, '1h')} คิดใหม่ทุกครั้งที่แท่งปิด</span>`);
   const Q = outlook(), t = Q?.top, row = x => `<span class="${ud(x.dir)}">${x.dir > 0 ? '▲' : '▼'}</span> ${BY[x.o.id][1]} ${x.n}`;
   put($('nowt'), !t ? '' : `<b>โอกาสมากสุด: <span class="${ud(t.dir)}">${side1(t.dir)} ${pct(t.p)}</span></b>${BY[t.o.id][1]} กรอบ ${t.n}${t.o.status === 'partial' ? ' (ยังไม่สมบูรณ์)' : ''}${t.p < .6 ? ' แต่ยังก้ำกึ่ง' : ''}
-    <dl><div><dt>จุดเบรก</dt><dd>${fmt(t.level)}</dd></div><div><dt>ปลอดภัยกว่า เมื่อแท่ง ${t.n}</dt><dd class="${ud(t.dir)}">${past(t.dir)} ${fmt(t.safe)}</dd></div></dl>
-    ${Q.all.length > 1 ? `รวม ${Q.all.length} รูปทุกกรอบ ฝั่งขึ้น ${Q.up} ฝั่งลง ${Q.dn}${Q.near.length ? ` มีอีก ${Q.near.length} รูปเบรกใกล้จุดเดียวกัน` : ''}<ul>${Q.all.slice(1, 4).map(x => `<li>${row(x)} ${pct(x.p)} ที่ ${fmt(x.level)}</li>`).join('')}</ul>` : ''}<span class="m">% คือโอกาสเบรกก่อนเสียรูปจากข้อมูลย้อนหลัง ไม่ใช่โอกาสกำไร</span>`);
+    <dl><div><dt>${t.o.lines ? 'เส้นของรูป' : 'จุดเบรก'}</dt><dd>${fmt(t.level)}</dd></div><div><dt>${t.o.lines ? `จุดเบรก ${kindOf(t.o, t.safe)}` : 'ปลอดภัยกว่า'} เมื่อแท่ง ${t.n}</dt><dd class="${ud(t.dir)}">${past(t.dir)} ${fmt(t.safe)}</dd></div></dl>
+    ${Q.all.length > 1 ? `รวม ${Q.all.length} รูปทุกกรอบ ฝั่งขึ้น ${Q.up} ฝั่งลง ${Q.dn}${Q.near.length ? ` มีอีก ${Q.near.length} รูปเบรกใกล้จุดเดียวกัน` : ''}<ul>${Q.all.slice(1, 4).map(x => `<li>${row(x)} ${pct(x.p)} ที่ ${fmt(brk(x.o, x.dir, x.level))}</li>`).join('')}</ul>` : ''}<span class="m">% คือโอกาสเบรกก่อนเสียรูปจากข้อมูลย้อนหลัง ไม่ใช่โอกาสกำไร</span>`);
   put($('nowl'), TF.map(([k, n]) => {
     const { found, part, view: V, st: m } = data[k], F = [...(found.some(isLive) || part.length ? [...found.filter(isLive), ...part] : V)].sort((a, b) => rank(a) - rank(b)), o = F[0], d = o && (o.px ? o.px.dir : o.dir), live = o && !o.held && o.status !== 'done', firm = live && (o.px || !o.both);
     const pat = !o ? '<span class="m">ไม่พบแพทเทิร์น</span>' : !live ? `<span class="m">รูปล่าสุด ${BY[o.id][1]} ${stName(o)}</span>`
@@ -712,11 +724,12 @@ function draw() {
   if (end !== view.last) { if (view.b >= view.last) { const d = end - view.last; view.a = view.user ? view.a + d : Math.max(0, view.a + d); view.b = view.user ? view.b + d : end; } if (!view.user) view.b = Math.min(view.b, end); view.last = end; }
   $('upd').textContent = RP ? '' : `กราฟอัปเดตทุก${{ '1h': ' 5 นาที', '4h': ' 15 นาที', '1d': ' 4 ชั่วโมง', '1w': 'วัน' }[tf]} ล่าสุด ${when(SNAP.at, '1h')} น. ราคาด้านบนวิ่งสด`;
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
-  const BK = o ? GoldEngine.breaks(o) : [];                  // จุดเบรกที่รออยู่
+  const LN = o && !o.held && o.lines, wait = LN && o.status === 'confirmed' && !o.ok && o.id !== 'abcd';      // wait = ทะลุเส้นรูปแล้ว รอปิดผ่านแนว
+  const BK = !o ? [] : (wait ? [{ dir: o.dir, level: o.level }] : GoldEngine.breaks(o)).map(b => ({ dir: b.dir, level: brk(o, b.dir, b.level) }));      // จุดเบรกที่รออยู่ อยู่บนแนวหลักหรือแนวรองถ้าตั้งแนวไว้
   const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 78 / Math.max(120, W - R - 78) : .05), o && !o.held && (o.res || o.sup) ? AHEAD + 1 - (far - C.length + 1) : 0) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
   const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
-  if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
+  if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target, ...BK.map(b => b.level)]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
   const room = (hi - lo) / (H - T - B) * 40; for (const b of BK) if (b.level >= lo && b.level <= hi) { if (b.dir < 0) lo = Math.min(lo, b.level - room); else hi = Math.max(hi, b.level + room); }      // เผื่อที่ให้ป้ายจุดเบรก
   const SG = srNow(), mid = !view.y && SG && SG.center !== false && atEnd; if (mid) { const c = C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
@@ -725,7 +738,7 @@ function draw() {
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
   const L = [];                                            // ป้ายราคาขวามือ
-  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [o.level, o.id === 'abcd' ? 'D' : BK.length ? 'เบรก' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); if (o.both && BK[1]) L.push([o.alt, 'เบรก', '#0b1a45']); }
+  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [LN && o.id !== 'abcd' ? (BK.find(b => b.dir === o.dir)?.level ?? brk(o, o.dir, o.level)) : o.level, o.id === 'abcd' ? 'D' : BK.length || LN ? 'เบรก' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); if (o.both && BK[1]) L.push([brk(o, -o.dir, o.alt), 'เบรก', '#0b1a45']); }
   const now = C.at(-1).c; L.push([now, '', '#8a5a00']);
   const lab = L.filter(l => l[0] > lo && l[0] < hi).map(l => ({ v: l[0], t: l[1], c: l[2], y: Y(l[0]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 19);
@@ -770,19 +783,13 @@ function draw() {
     path(ext(o.res), '#c81e35', 2.5, [8, 5]); path(ext(o.sup), '#1f4fd8', 2.5);
     cx.textAlign = 'center'; cx.font = '700 14px ' + font;
     (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });
-    if (o.breakIdx != null && o.id !== 'abcd') { const q = o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill();
-      const t = `เบรก ${fmt(o.level)}`, tx = Math.max(48, Math.min(W - R - 48, x)), ty = y + d * 21; cx.font = '700 12px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, tx, ty); cx.fillText(t, tx, ty); }
+    if (o.breakIdx != null && o.id !== 'abcd' && !wait) { const q = LN && o.ok ? o.pass : o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill();
+      const lv = brk(o, o.dir, o.level), t = LN ? o.ok ? `เบรก${kindOf(o, lv)} ${fmt(lv)}` : `ทะลุเส้นรูป ${fmt(o.level)}` : `เบรก ${fmt(o.level)}`, tx = Math.max(68, Math.min(W - R - 68, x)), ty = y + d * 21; cx.font = '700 12px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, tx, ty); cx.fillText(t, tx, ty); }
   }
-  const SF = BK.length ? chanceOf(o, tf) : null;
+  const SF = BK.length && !LN ? chanceOf(o, tf) : null;
   if (SF && Y(SF.safe) > T + 8 && Y(SF.safe) < H - B - 8) {      // จุดปลอดภัย: เลยเส้นเบรกไปครึ่ง ATR
     const y = Y(SF.safe), col = SF.dir > 0 ? '#08714c' : '#c81e35', t = `ปลอดภัย ${fmt(SF.safe)}`; cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash([3, 4]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]);
     cx.font = '700 12px ' + font; cx.textAlign = 'left'; const x = SG ? 112 : 6, w = cx.measureText(t).width + 10; cx.fillStyle = '#eceef4'; cx.fillRect(x, y - 9, w, 18); cx.fillStyle = col; cx.fillText(t, x + 5, y);
-  }
-  for (const b of BK) {                                         // สามเหลี่ยมโปร่ง = จุดเบรกที่รออยู่ (ทึบ = เบรกแล้ว)
-    const y = Y(b.level), x = W - R - 34, d = b.dir > 0 ? -1 : 1, col = b.dir > 0 ? '#08714c' : '#c81e35'; if (y < T || y > H - B) continue;
-    cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(C.length - 1), y); cx.lineTo(W - R, y); cx.stroke();
-    cx.fillStyle = '#eceef4'; cx.beginPath(); cx.moveTo(x - 9, y + d * 4); cx.lineTo(x + 9, y + d * 4); cx.lineTo(x, y + d * 19); cx.closePath(); cx.fill(); cx.stroke();
-    cx.font = '700 12px ' + font; cx.textAlign = 'center'; const t = b.dir > 0 ? 'เบรกขึ้น' : 'เบรกลง', ty = y + d * 28; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, ty); cx.fillStyle = col; cx.fillText(t, x, ty);
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
   if (SG) for (const v of GoldEngine.minors(SG.base, SG.step, SG.sup.at(-1), SG.res.at(-1))) {   // แนวรอง เส้นบาง เขียนราคาเฉพาะช่องที่ราคาอยู่
@@ -797,6 +804,12 @@ function draw() {
     const t = `${name} ${j + 1}  ${fmt(v)}`; cx.font = '500 12px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 12, ty = Math.max(T + 5, Math.min(H - B - 9, y));
     cx.fillStyle = col; cx.fillRect(4, ty - 9, w, 18); cx.fillStyle = '#fff'; cx.fillText(t, 10, ty);
   });
+  for (const b of BK) {                                         // สามเหลี่ยมโปร่ง = จุดเบรกที่รออยู่ (ทึบ = เบรกแล้ว)
+    const y = Y(b.level), x = W - R - 34, d = b.dir > 0 ? -1 : 1, col = b.dir > 0 ? '#08714c' : '#c81e35'; if (y < T || y > H - B) continue;
+    cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(C.length - 1), y); cx.lineTo(W - R, y); cx.stroke();
+    cx.fillStyle = '#eceef4'; cx.beginPath(); cx.moveTo(x - 9, y + d * 4); cx.lineTo(x + 9, y + d * 4); cx.lineTo(x, y + d * 19); cx.closePath(); cx.fill(); cx.stroke();
+    cx.font = '700 12px ' + font; cx.textAlign = 'center'; const k = LN ? kindOf(o, b.level) : '', t = (wait ? 'รอปิด' + (b.dir > 0 ? 'เหนือ' : 'ต่ำกว่า') : b.dir > 0 ? 'เบรกขึ้น' : 'เบรกลง') + (k && (wait ? k : ' ' + k)), ty = y + d * 28; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; const tx = Math.min(x, W - R - 4 - cx.measureText(t).width / 2); cx.strokeText(t, tx, ty); cx.fillStyle = col; cx.fillText(t, tx, ty);
+  }
   if (hover != null && C[hover]) { cx.strokeStyle = '#0b1a45'; cx.lineWidth = 1; cx.beginPath(); cx.setLineDash([4, 4]); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); if (hy != null) { cx.moveTo(0, hy); cx.lineTo(W - R, hy); } cx.stroke(); cx.setLineDash([]); }
   cx.restore(); cx.textAlign = 'left';
   for (const l of lab) {

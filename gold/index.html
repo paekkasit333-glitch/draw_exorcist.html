@@ -51,7 +51,7 @@ canvas{display:block;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-
 #sr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 #sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 #sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
-#sig{min-height:124px;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:var(--paper);color:var(--pink);font-size:15px;line-height:1.5}#sig b.s{display:block;font-size:22px;line-height:1.3}#sig.buy{background:#cdeedd;color:#063f2b}#sig.sell{background:#ffd3d9;color:#5b0716}#sig dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}#sig dl div{display:block;border:0;padding:0}#sig dt{font-size:13px;color:inherit}#sig dd{margin:0;font-weight:700;text-align:left}#sig small{display:block;font-size:13px;margin-top:6px}#vol{margin:10px 12px 0;font-size:15px;line-height:1.45}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
+#sig{min-height:124px;margin:0 0 12px;padding:14px 16px;border-radius:12px;background:var(--paper);color:var(--pink);font-size:15px;line-height:1.5}#sig b.s{display:block;font-size:22px;line-height:1.3}#sig.buy{background:#cdeedd;color:#063f2b}#sig.sell{background:#ffd3d9;color:#5b0716}#sig dl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 4px}#sig dl div{display:block;border:0;padding:0}#sig dt{font-size:13px;color:inherit}#sig dd{margin:0;font-weight:700;text-align:left}#sig small{display:block;font-size:13px;margin-top:6px}#stb{margin-top:12px;background:var(--paper);color:var(--pink);border-radius:14px;padding:14px;font-size:14px;line-height:1.4}#stb table{border-collapse:collapse;width:100%}#stb :is(th,td){text-align:right;padding:8px 3px;border-top:1px solid #cfd5e4;font-weight:400}#stb thead th{border-top:0;color:var(--pmute);font-size:13px}#stb :is(th,td):first-child{text-align:left}#stb .w{color:#08614a;font-weight:700}#stb .l{color:#a5142b;font-weight:700}#stb h3{font-size:16px;margin:16px 0 4px}#stb summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}#stb small{color:var(--pmute);font-size:13px}#vol{margin:10px 12px 0;font-size:15px;line-height:1.45}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar label input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}#rpx{margin-left:auto}
 #log ol{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow:auto;background:var(--paper);color:var(--pink);border-radius:12px}#log li button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:48px;text-align:left;border:0;border-bottom:1px solid #cfd5e4;background:none;padding:8px 12px;align-items:center}
@@ -119,6 +119,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button></span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
+<section id="st" hidden><h2 class="t">สถิติสัญญาณ 1H</h2><p class="sub" id="sts"></p><div id="stb"></div></section>
 <section id="log" hidden><h2 class="t">บันทึกการเตือน</h2><p class="sub" id="logs"></p><ol id="logl"></ol></section>
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
@@ -540,17 +541,18 @@ function shown() {
 }
 /* ---- สัญญาณ 1H: แพทเทิร์นเบรก + วอลุ่ม ----
    SGM เก็บสถานะหลังแท่งที่ปิดแต่ละแท่ง ของจริงจำลง localStorage ด้วย เพื่อให้ไม้ที่ถืออยู่ไม่เปลี่ยนเมื่อเปิดเว็บใหม่ */
+const SFROM = Date.parse('2026-03-01T00:00:00Z'), SREAL = Date.parse('2026-12-28T02:00:00Z');      // เริ่มนับย้อนหลัง และวันที่เริ่มใช้สัญญาณจริง
 const SGM = new Map(), SGL = { at: 0, on: false }, BS = d => d > 0 ? 'Buy' : 'Sell', WHY = { stop: 'โดนจุดหยุด', target: 'ถึงเป้า', time: 'ครบ 60 แท่ง' };
-const sigSave = (who, st) => { SGM.set(who + st.last, st); if (!who.startsWith('rp')) store.set('gold-sig', { ...store.get('gold-sig', {}), [who]: st }); };
+const sigSave = (who, st) => { SGM.set(who + st.last, st); if (!who.startsWith('rp')) store.set('gold-sig2', { ...store.get('gold-sig2', {}), [who]: st }); };
 function sigNow() {
   const D = data['1h']?.C; if (!D || (!RP && !src)) return null;
   const now = RP ? RP.T : Date.now(), C = D.filter(c => c.t + 36e5 <= now); if (C.length < 60) return null;
   const who = RP ? `rp${RP.name}${RP.R.T0}` : src.name, last = C.at(-1), id = t => who + t; let st = SGM.get(id(last.t));
   if (!st) {
     for (let i = C.length - 2; i >= 0 && !st; i--) st = SGM.get(id(C[i].t));
-    if (!st && !RP) { const s = store.get('gold-sig', {})[who]; if (s && C.some(c => c.t === s.last)) st = s; }
+    if (!st && !RP) { const s = store.get('gold-sig2', {})[who]; if (s && C.some(c => c.t === s.last)) st = s; }
     if (!st && RP) st = GoldSignal.run(RP.R.hours(RP.i));
-    if (!st && (src === TD || src === SOURCES[0])) return sigLoad(who), null;      // ครั้งแรกต้องใช้ประวัติราว 900 แท่ง
+    if (!st && (src === TD || src === SOURCES[0])) return sigLoad(who), null;      // ครั้งแรกโหลดประวัติตั้งแต่ มี.ค. 69 เพื่อให้สถิติครบ
     st = GoldSignal.run(C, st); sigSave(who, st);
   }
   const run = D.at(-1).t > last.t ? D.at(-1) : { t: last.t + 36e5, o: last.c, h: last.c, l: last.c, c: last.c };      // แท่งที่กำลังวิ่ง ยังไม่จำลงสถานะ
@@ -558,8 +560,8 @@ function sigNow() {
 }
 function sigLoad(who) {
   if (SGL.on || Date.now() - SGL.at < 65e3) return; SGL.on = true; SGL.at = Date.now();
-  const b = Date.now(), td = src === TD; (td ? histTD : histBN)('1h', b - (td ? 62 : 40) * 864e5, b).then(H => {
-    const C = H.filter(c => c.t + 36e5 <= Date.now()); if (C.length > 700) sigSave(who, GoldSignal.run(C));
+  const b = Date.now(), td = src === TD; (td ? histTD : histBN)('1h', SFROM - 30 * 864e5, b).then(H => {
+    const C = H.filter(c => c.t + 36e5 <= Date.now()); const i = C.findIndex(c => c.t >= SFROM); if (i > 300 && C.length > 700) sigSave(who, GoldSignal.run(C, GoldSignal.start(C, i - 1)));
   }).catch(e => console.warn('signal', e.message)).finally(() => { SGL.on = false; if (!RP && data[tf]) { render(); alerts(); } });
 }
 function sigUI() {
@@ -570,13 +572,24 @@ function sigUI() {
   const B = data['1h'].found.filter(o => o.status === 'confirmed'), C = data['1h'].C, w = B.filter(o => !S.used.includes(GoldSignal.keyOf(o, C)));
   put(el, `<b class="s">สัญญาณ 1H: ยังไม่เข้า</b>${w.length ? w.slice(0, 2).map(o => `${BY[o.id][1]} เบรก${o.dir > 0 ? 'ขึ้น' : 'ลง'}แล้ว รอวอลุ่มฝั่ง${o.dir > 0 ? 'ขึ้น' : 'ลง'}`).join('<br>') : B.length ? 'แพทเทิร์นนี้เข้าไปแล้ว รอรูปใหม่' : 'รอแพทเทิร์นเบรกใน 1H'}${old}`);
 }
+// สถิติ: แยกไม้ที่เกิดหลังเริ่มใช้จริงออกจากไม้ย้อนหลัง ไม่รวมไม้ที่ยังถืออยู่
+function stUI() {
+  const S = RP ? null : sigNow(); $('st').hidden = !S?.log; if (!S?.log) return;
+  const real = S.log.filter(t => t.t >= SREAL), old = S.log.filter(t => t.t < SREAL), R = v => `<td class="${v > 0 ? 'w' : v < 0 ? 'l' : ''}">${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(2)}</td>`, day = t => when(t, '1d');
+  const row = (n, L) => { const s = GoldSignal.stats(L); return `<tr><td>${n}</td><td>${s.win}</td><td>${s.lose}</td><td>${s.n ? Math.round(s.win / s.n * 100) + '%' : '–'}</td>${R(s.sum)}<td>${s.streak}</td></tr>`; };
+  const list = L => `<table><thead><tr><th>เข้าเมื่อ</th><th>เข้า</th><th>ปิด</th><th>ผล (R)</th></tr></thead><tbody>${L.map(t => `<tr><td>${when(t.t, '1h')}<br><b class="${t.dir > 0 ? 'w' : 'l'}">${BS(t.dir)}</b> <small>${BY[t.id][1]}</small></td><td>${fmt(t.entry)}</td><td>${fmt(t.x)}<br><small>${WHY[t.why]}</small></td>${R(t.r)}</tr>`).join('')}</tbody></table>`;
+  const L = [...S.log].reverse();
+  $('sts').textContent = `ราคา ${src.name} หักสเปรดแล้ว 1R คือเงินที่ยอมเสียต่อไม้${S.pos ? ' ยังไม่รวมไม้ที่ถืออยู่' : ''}`;
+  if (stUI.k === S.log.length + src.name) return; stUI.k = S.log.length + src.name;
+  put($('stb'), `<table><thead><tr><th>ช่วง</th><th>ชนะ</th><th>แพ้</th><th>% ชนะ</th><th>รวม R</th><th>แพ้ติด</th></tr></thead><tbody>${row(`<b>ใช้จริง</b><br><small>ตั้งแต่ ${day(SREAL)}</small>`, real)}${row(`ย้อนหลัง<br><small>${day(Math.max(S.from, SFROM))} ถึง ${day(SREAL - 864e5)}</small>`, old)}</tbody></table>${L.length ? `<h3>10 ไม้ล่าสุด</h3>${list(L.slice(0, 10))}` : ''}${L.length > 10 ? `<details><summary>ดูไม้ก่อนหน้าอีก ${L.length - 10} ไม้</summary>${list(L.slice(10))}</details>` : ''}`);
+}
 // วอลุ่มจากแท่ง 1H ที่ปิดแล้ว 2 แท่งล่าสุด แสดงทุกกรอบ
 function volUI() {
   const now = RP ? RP.T : Date.now(), C = data['1h'].C.filter(c => c.t + 36e5 <= now).slice(-2); if (C.length < 2) return;
   const d = GoldEngine.volume(C)[1], [a, b] = C, m = b.c - a.o, pts = Math.round(Math.abs(m) * 100).toLocaleString('en-US'), same = Math.sign(a.c - a.o) === Math.sign(b.c - b.o);
   put($('vol'), d ? `<b class="${d > 0 ? 'u' : 'd'}">มีวอลุ่ม ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}</b> 1H 2 แท่งติดกัน ${d > 0 ? 'ขึ้น' : 'ลง'} ${pts} จุด` : `<b>ยังไม่มีวอลุ่ม</b> ${same ? `1H 2 แท่งไปทางเดียวกัน แต่ได้ ${pts} จุด ต้องเกิน 1,000` : '1H 2 แท่งล่าสุดไม่ได้ไปทางเดียวกัน'}`);
 }
-function repaint() { if (!data[tf]) return; sigUI(); volUI(); shown(); if (RP || SNAP.id !== drawn) { srText(); draw(); } }
+function repaint() { if (!data[tf]) return; sigUI(); stUI(); volUI(); shown(); if (RP || SNAP.id !== drawn) { srText(); draw(); } }
 function fitView() {
   const n = shown().length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));
@@ -586,7 +599,7 @@ function draw() {
   const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W) return;
   cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
   if (!data[tf] || !view) return;
-  sigUI(); volUI(); const PS = tf === '1h' && sigNow()?.pos; const C = shown(), end = C.length - 1; drawn = SNAP.id;
+  sigUI(); stUI(); volUI(); const PS = tf === '1h' && sigNow()?.pos; const C = shown(), end = C.length - 1; drawn = SNAP.id;
   if (end !== view.last) { if (view.b >= view.last) { view.a = Math.max(0, view.a + end - view.last); view.b = end; } view.b = Math.min(view.b, end); view.last = end; }
   $('upd').textContent = RP ? '' : tf === '1h' ? `กราฟอัปเดตทุก 5 นาที ล่าสุด ${new Date(SNAP.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น. ราคาด้านบนวิ่งสด` : 'กราฟแสดงแท่งที่ปิดแล้ว อัปเดตเมื่อเปลี่ยนแท่ง ราคาด้านบนวิ่งสด';
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;

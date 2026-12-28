@@ -25,7 +25,7 @@
       }
       return out;
     }
-    return { start, end: H1.length - 1, at, hours: i => H1.slice(Math.max(0, i - 899), i + 1), T0, last: H1.at(-1).t + HOUR };
+    return { start, end: H1.length - 1, at, T0, last: H1.at(-1).t + HOUR };
   }
   root.GoldReplay = { make, bucket, MS };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -78,6 +78,12 @@ console.log('ราคาสุ่ม: เฉลี่ย', (hits / R).toFixed(2
   const P = partial(C), d = P.find(o => o.id === 'dt'), b = d && breaks(d); if (!d || d.status !== 'partial' || b[0].dir !== -1 || Math.abs(b[0].level - 1029) > 1.5 || detect(C).some(o => o.id === 'dt') || partial(C, ['dt']).some(o => o.id === 'dt')) { fail++; console.log('FAIL ยอดคู่ไม่สมบูรณ์', JSON.stringify(P.map(o => [o.id, o.level]))); }
   if (partial([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).some(o => o.id === 'dt')) { fail++; console.log('FAIL เบรกแล้วยังค้าง'); }
   const E = globalThis.GoldEngine.early([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).find(o => o.id === 'dt'); if (!E || E.dir !== -1 || E.breakIdx !== C.length || !(E.stop > E.level && E.target < E.level)) { fail++; console.log('FAIL เบรกก่อนรูปครบ', E); } }
+// LQ: ยอดเท่ากันรวมเป็นกองเดียว ไส้ทะลุแล้วปิดกลับ = กวาด ปิดทะลุ = เบรก ไม่ใช่กวาด
+{ const { liquidity } = globalThis.GoldEngine, b = (o, c, h = Math.max(o, c) + .2, l = Math.min(o, c) - .2) => ({ o, c, h, l }), T = [[0, 100], [16, 100.5], [24, 112], [32, 101], [40, 111.9], [48, 103]], z = [];
+  for (let s = 0; s < T.length - 1; s++) for (let q = T[s][0]; q < T[s + 1][0]; q++) { const f = k => T[s][1] + (T[s + 1][1] - T[s][1]) * (k - T[s][0]) / (T[s + 1][0] - T[s][0]); z.push(b(f(q), f(q + 1))); }
+  const go = (...x) => liquidity([...z, ...x].map((c, t) => ({ ...c, t }))), a = go(), s = go(b(103, 108), b(108, 111, 113)), k = go(b(103, 108), b(108, 114));
+  const ok = a.hi.length === 1 && a.hi[0].n === 2 && Math.abs(a.hi[0].p - 112.2) < .01 && a.sweeps.length === 0 && s.sweeps.length === 1 && s.sweeps[0].dir === -1 && s.sweeps[0].n === 2 && s.sweeps[0].i === 49 && s.hi.length === 0 && k.sweeps.length === 0 && k.hi.length === 0;
+  if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', 'LQ กอง กวาด เบรก', ok ? '' : JSON.stringify([a, s, k])); }
 // แนวยืนยัน: เบรกลงต้องปิดต่ำกว่าแนวถัดลงไป เบรกขึ้นต้องปิดเหนือแนวถัดขึ้นไป (นับแนวรอง ช่องละ step/4)
 { const { nextLine, passed, stName, chance } = globalThis.GoldEngine, L = { base: 3600, step: 50 }, o = { id: 'dt', status: 'confirmed', dir: -1, level: 3585, stop: 3610, atr: 10, breakIdx: 0, lines: L }, c = (...a) => a.map(x => ({ c: x }));
   const ok = nextLine(L, -1, 3585) === 3575 && nextLine(L, 1, 3585) === 3587.5 && nextLine(L, -1, 3575) === 3575 && passed(o, c(3582, 3576, 3574)) === 2 && passed(o, c(3582, 3611, 3574)) === -1 && passed(o, c(...Array(26).fill(3580), 3570)) === -1

@@ -420,6 +420,20 @@
   }
   const msName = (type, dir) => `${type} ${dir > 0 ? 'ขึ้น' : 'ลง'}`;
   // เรื่องที่ควรเตือน: เกิดใน 3 แท่งล่าสุด หรือราคาห่างสวิงไม่เกินครึ่ง ATR
+  /* สภาพคล่อง (LQ): SL มักกองอยู่เหนือยอดสวิงและใต้ก้นสวิง C = แท่งที่ปิดแล้ว st = structure(C)
+     hi/lo = กองที่ราคายังไม่แตะ เรียงใกล้ราคาก่อน n = จำนวนยอดหรือก้นที่เท่ากัน (ห่างไม่เกิน 0.25 ATR)
+     sweeps = ไส้แท่งทะลุกองแล้วปิดกลับเข้ามา (กวาด LQ) dir = ฝั่งที่ปิดกลับ (ย้อนหลังไปต่อฝั่งนี้แค่ 43-48% ใช้เป็นข้อมูล ไม่ใช่สัญญาณ) ปิดทะลุไปเลยนับเป็นเบรก ไม่ใช่กวาด */
+  function liquidity(C, st = structure(C)) {
+    const open = { 1: [], '-1': [] }, by = {}, price = C[C.length - 1].c;
+    for (const s of st.swings) {
+      let j = s.i + 1; while (j < C.length && s.t * ((s.t > 0 ? C[j].h : C[j].l) - s.p) <= 0) j++;
+      if (j === C.length) { open[s.t].push(s); continue; }
+      if (s.t * (C[j].c - s.p) > 0) continue;
+      const k = j + '|' + s.t, q = by[k]; if (!q) by[k] = { i: j, tm: C[j].t, dir: -s.t, level: s.p, from: s.i, n: 1 }; else { q.n++; if (s.t * (s.p - q.level) > 0) { q.level = s.p; q.from = s.i; } }
+    }
+    const pool = t => { const out = []; for (const s of open[t].sort((a, b) => t * (a.p - b.p))) { const q = out[out.length - 1]; if (q && Math.abs(s.p - q.first) <= 0.25 * st.atr) { q.n++; q.p = s.p; q.i = Math.min(q.i, s.i); } else out.push({ p: s.p, first: s.p, i: s.i, n: 1, dir: t }); } return out.filter(q => t * (q.p - price) > 0); };
+    return { hi: pool(1), lo: pool(-1), sweeps: Object.values(by).sort((a, b) => a.i - b.i) };
+  }
   function msAlerts(m, price) {
     const out = m.events.filter(e => e.i >= m.n - 3).map(e => ({ stage: 'hit', dir: e.dir, type: e.type, level: e.level, key: `${e.type}${e.dir}|${e.tm}`,
       st: `${msName(e.type, e.dir)} ${e.type === 'BOS' ? 'ไปต่อตามแนวโน้ม' : `โครงสร้างเปลี่ยนเป็นขา${e.dir > 0 ? 'ขึ้น' : 'ลง'}`}` }));
@@ -464,5 +478,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

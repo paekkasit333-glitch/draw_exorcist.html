@@ -47,7 +47,7 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 .cw{position:relative}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
 .plot:not(.full) #fpk{display:none}#fpk{display:flex;gap:8px;overflow-x:auto;padding:2px 10px 4px;flex:none}#fpk button{flex:none;min-height:48px;text-align:left;border:1px solid #b4bbce;border-radius:10px;background:#fff;color:#0b1a45;padding:5px 12px;font-size:15px;line-height:1.3;white-space:nowrap}#fpk small{display:block;font-size:13px;color:var(--pmute)}#fpk [aria-pressed=true]{border-color:#0b1a45;box-shadow:inset 0 0 0 2px #0b1a45;font-weight:700}#fpk .u{color:#08614a}#fpk .d{color:#a5142b}#fpk p{color:var(--pmute);font-size:15px;padding:12px 2px}
 .plot.free canvas{touch-action:none}canvas.drag{cursor:grabbing}body.full{overflow:hidden}
-.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#upd,#zh,.bar>span:not(.zoom)){display:none!important}
+.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#upd,#zh,.bar>span:not(.zoom)){display:none!important}
 canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
 #tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
@@ -59,7 +59,7 @@ canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height
 #sr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 #sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 #sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
-#vol{margin:10px 12px 0;font-size:15px;line-height:1.45}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
+:is(#vol,#lqt){margin:10px 12px 0;font-size:15px;line-height:1.45}#lqt{margin-top:4px}#lqt>b:first-child{color:#7a2fa0}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar label input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}#rpx{margin-left:auto}
 #log ol{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow:auto;background:var(--paper);color:var(--pink);border-radius:12px}#log li button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:48px;text-align:left;border:0;border-bottom:1px solid #cfd5e4;background:none;padding:8px 12px;align-items:center}
@@ -136,10 +136,11 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <div class="plot"><div class="cw"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="axp" title="ลากขึ้นลงเพื่อยืดหดราคา"></div><div id="axt" title="ลากซ้ายขวาเพื่อยืดหดเวลา"></div></div><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
     <div id="fpk" role="group" aria-label="เลือกแพทเทิร์น"></div>
-    <p id="vol" role="status"></p>
+    <p id="vol" role="status"></p><p id="lqt" hidden></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
     <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span>
       <label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
+      <label><input type="checkbox" id="lqo" checked>LQ</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
@@ -152,6 +153,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <p><b>โอกาสและจุดปลอดภัย</b> โอกาสคิดจากระยะถึงจุดเบรกเทียบกับจุดเสียรูป และโครงสร้างของกรอบนั้นกับกรอบใหญ่กว่า ราคายิ่งใกล้เส้น % ยิ่งสูง จุดปลอดภัยคือปิดเลยเส้นเบรกอีกครึ่ง ATR ย้อนหลังเบรกหลอกลดจาก 38% เหลือ 31% แลกกับราคาที่ไกลจากเส้นขึ้น</p>
   <p><b>กันเบรกหลอกด้วยแนวของคุณ</b> ถ้าตั้งแนวรับแนวต้านของกรอบนั้นไว้ เบรกลงต้องมีแท่งปิดต่ำกว่าแนวที่ใกล้จุดเบรกที่สุดด้วย เบรกขึ้นต้องปิดเหนือ นับทั้งแนวหลักและแนวรอง แล้วเว็บจะขึ้นว่า ผ่านแนวแล้ว</p>
   <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎเป็นสีเขียวหรือแดงบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
+  <p><b>LQ (สภาพคล่อง)</b> จุดที่มักมี SL กองอยู่ คือเหนือยอดและใต้ก้นที่ราคายังไม่กลับไปแตะ ยอดหรือก้นที่เท่ากันหลายจุดมักกองหนากว่า “กวาด” คือไส้แท่งทะลุแล้วปิดกลับเข้ามา คำนวณจากกราฟ ไม่ใช่ข้อมูลคำสั่งซื้อขายจริง ย้อนหลังหลังโดนกวาดราคากลับฝั่งแค่ราว 43–48% จึงไม่ใช่สัญญาณเข้าไม้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
   <p id="srcnote"></p>
@@ -235,7 +237,7 @@ function scan(k, m, C) {
   const mark = src.name + closed.at(-1).t, prev = data[k], st = GoldEngine.structure(closed), part = partOf(closed, found); setPx(part, C.at(-1).c);
   const base = found.length ? found : prev?.mark === mark && !prev.found.length ? prev.base : [GoldEngine.last(closed)].filter(Boolean);
   setLines(k, [...found, ...part], closed);
-  return { C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, part, base, view: join(base, part), done: closed.at(-1).t + m * 6e4 };
+  return { C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, lq: GoldEngine.liquidity(closed, st), part, base, view: join(base, part), done: closed.at(-1).t + m * 6e4 };
 }
 // ผูกแนวรับแนวต้านที่ตั้งไว้กับแต่ละรูป ใช้ยืนยันการเบรก ok = มีแท่งปิดผ่านแนวแล้ว
 function setLines(k, L, closed) { const s = SR[LV(k)]; for (const o of L) { o.lines = s ? { base: s.base, step: s.step } : null; o.pass = GoldEngine.passed(o.status === 'done' ? { ...o, status: 'confirmed' } : o, closed); o.ok = o.pass >= 0; } }
@@ -490,6 +492,7 @@ $('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srLog();
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 /* ---- โครงสร้างตลาด ---- */
 const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
+$('lqo').checked = store.get('gold-lq', true); $('lqo').onchange = () => { store.set('gold-lq', $('lqo').checked); lqUI(); draw(); };
 $('mso').checked = store.get('gold-ms', true); $('mso').onchange = () => { store.set('gold-ms', $('mso').checked); draw(); };
 // ส่วนที่ขาดของรูปที่ยังไม่สมบูรณ์ และข้อความจุดเบรก ▲ ▼
 const LACK = { dt: 'ยอดที่สอง', db: 'ก้นที่สอง', tt: 'ยอดที่สาม', tb: 'ก้นที่สาม', hs: 'ไหล่ขวา', ihs: 'ไหล่ขวา' };
@@ -573,7 +576,7 @@ function show(i) {
       else v = [GoldEngine.last(closed)].filter(Boolean);
     }
     const part = same ? prev.part : partOf(closed, found); setPx(part, x.price); setLines(k, [...found, ...part], closed);
-    RP.ver[k] = mark; data[k] = { C, found, part, base: v, view: join(v, part), done: x.T, dir: same ? prev.dir : GoldEngine.structure(closed).trend, st: same ? prev.st : GoldEngine.structure(closed), ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
+    RP.ver[k] = mark; data[k] = { C, found, part, base: v, view: join(v, part), done: x.T, dir: same ? prev.dir : GoldEngine.structure(closed).trend, st: same ? prev.st : GoldEngine.structure(closed), lq: same ? prev.lq : GoldEngine.liquidity(closed), ms: !MSTF.includes(k) ? null : same ? prev.ms : GoldEngine.structure(closed) };
   }
   const C = data[tf].C;
   if (old && view) {                                           // เลื่อนมุมมองตามแท่งใหม่ ถ้าไม่ได้ลากไปดูอดีตอยู่
@@ -726,6 +729,12 @@ function shown() {
   const now = Date.now(), id = [src?.name, tf, Math.floor(now / (EVERY[tf] * 6e4)), C[0].t, C.at(-1).t].join(); SNAP = SNAPS[tf] || {}; if (SNAP.id === id) return SNAP.C;
   return (SNAP = SNAPS[tf] = { id, at: now, C: C.map(c => ({ ...c })) }).C;
 }
+// LQ ของกรอบที่เปิดอยู่: กองที่ใกล้ราคาที่สุดสองฝั่ง และการกวาดล่าสุด
+const lqNear = (Q, now) => ({ hi: Q.hi.filter(q => q.p > now), lo: Q.lo.filter(q => q.p < now) });
+function lqUI() {
+  const Q = data[tf]?.lq; $('lqt').hidden = !Q || !$('lqo').checked; if ($('lqt').hidden) return; const { hi: [a], lo: [b] } = lqNear(Q, data[tf].C.at(-1).c), s = Q.sweeps.at(-1), one = (q, w) => q ? `<b>${fmt(q.p)}</b>${q.n > 1 ? ` (${w}เท่ากัน ${q.n})` : ''}` : 'ไม่มี';
+  put($('lqt'), `<b>LQ</b> เหนือราคา ${one(a, 'ยอด')} ใต้ราคา ${one(b, 'ก้น')}${s ? `<br>กวาดล่าสุด: ${s.dir < 0 ? 'กวาดด้านบน' : 'กวาดด้านล่าง'} ${fmt(s.level)} แล้วปิดกลับ เมื่อ ${when(s.tm, tf)}` : ''}`);
+}
 // วอลุ่มจากแท่ง 1H ที่ปิดแล้ว 2 แท่งล่าสุด แสดงทุกกรอบ
 function volUI() {
   const now = RP ? RP.T : Date.now(), C = data['1h'].C.filter(c => c.t + 36e5 <= now).slice(-2); if (C.length < 2) return;
@@ -766,7 +775,7 @@ function draw() {
   const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W) return;
   cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
   if (!data[tf] || !view) return;
-  volUI(); const C = shown(), end = C.length - 1; drawn = SNAP.id;
+  volUI(); lqUI(); const C = shown(), end = C.length - 1; drawn = SNAP.id;
   if (end !== view.last) { if (view.b >= view.last) { const d = end - view.last; view.a = view.user ? view.a + d : Math.max(0, view.a + d); view.b = view.user ? view.b + d : end; } if (!view.user) view.b = Math.min(view.b, end); view.last = end; }
   $('upd').textContent = RP ? '' : `กราฟอัปเดตทุก${{ '1h': ' 5 นาที', '4h': ' 15 นาที', '1d': ' 4 ชั่วโมง', '1w': 'วัน' }[tf]} ล่าสุด ${when(SNAP.at, '1h')} น. ราคาด้านบนวิ่งสด`;
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
@@ -815,6 +824,12 @@ function draw() {
     for (const [s, dir] of [[M.hi, 1], [M.lo, -1]]) if (s) { const col = dir > 0 ? '#08714c' : '#c81e35'; seg(s.i, W - R, s.p, col, [2, 4]); if (Y(s.p) > T && Y(s.p) < H - B) tag(M.trend === -dir ? 'CHoCH?' : 'BOS?', W - R - 28, Y(s.p) + (dir > 0 ? -9 : 10), col, '12px '); }
     for (const e of [...M.events].reverse()) if (e.i >= view.a && e.from <= view.b) { const col = e.dir > 0 ? '#08714c' : '#c81e35'; seg(e.from, X(e.i), e.level, col, []); const x = (Math.max(0, X(e.from)) + X(e.i)) / 2; tag(e.type, Math.max(24, x), Y(e.level) + (e.dir > 0 ? -9 : 10), col, '700 12px '); }
     for (const s of [...M.swings].reverse()) if (s.label && s.i >= view.a && s.i <= view.b) tag(s.label, X(s.i), Y(s.p) + (s.t > 0 ? -10 : 11), '#4e5878', '12px ');
+  }
+  const Q = $('lqo').checked && data[tf].lq;
+  if (Q) {                                                      // LQ: เส้นจุดม่วงจากยอด/ก้นที่ยังไม่ถูกแตะ × = แท่งที่กวาดแล้วปิดกลับ
+    const N = lqNear(Q, C.at(-1).c), col = '#7a2fa0', put1 = (t, x, y) => { cx.font = '700 11px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); };
+    cx.textAlign = 'right'; for (const q of [...N.hi.slice(0, 1), ...N.lo.slice(0, 1)]) { const y = Y(q.p); if (y < T || y > H - B) continue; cx.strokeStyle = col; cx.lineWidth = q.n > 1 ? 2.5 : 1.5; cx.setLineDash([1.5, 4]); cx.beginPath(); cx.moveTo(X(q.i), y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]); put1(q.n > 1 ? `LQ ×${q.n}` : 'LQ', W - R - 62, y + (q.dir > 0 ? -8 : 9)); }
+    cx.textAlign = 'center'; for (const s of Q.sweeps.slice(-1)) { if (s.i < view.a || s.i > view.b) continue; const x = X(s.i), y = Y(s.level); cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 5, y - 5); cx.lineTo(x + 5, y + 5); cx.moveTo(x + 5, y - 5); cx.lineTo(x - 5, y + 5); cx.stroke(); put1('กวาด', Math.max(18, Math.min(W - R - 18, x)), s.dir < 0 ? Y(C[s.i].h) - 10 : Y(C[s.i].l) + 12); }
   }
   const path = (p, col, w, dash = []) => { if (!p || p.length < 2) return; cx.beginPath(); p.forEach((q, j) => cx[j ? 'lineTo' : 'moveTo'](X(q.i), Y(q.p))); cx.strokeStyle = col; cx.lineWidth = w; cx.setLineDash(dash); cx.lineJoin = 'round'; cx.stroke(); cx.setLineDash([]); };
   if (o) {

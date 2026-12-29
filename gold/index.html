@@ -226,10 +226,10 @@ async function tdGet(k, m) {
   try {
     let j; const ab = new AbortController(), t = setTimeout(() => ab.abort(), 12000);
     try { j = await (await fetch(`https://api.twelvedata.com/time_series?symbol=XAU/USD&interval=${TDI[k]}&outputsize=400&timezone=UTC&apikey=${encodeURIComponent(key)}`, { signal: ab.signal, cache: 'no-store' })).json(); } finally { clearTimeout(t); }
-    if (j.status !== 'ok') throw Object.assign(Error('Twelve Data ' + j.code), { code: j.code });
+    if (j.status !== 'ok') throw Object.assign(Error('Twelve Data ' + j.code), { code: j.code, soon: /minute/i.test(j.message || '') });
     const C = rows(j.values.map(v => [Date.parse(v.datetime.replace(' ', 'T') + (v.datetime.length > 10 ? 'Z' : 'T00:00:00Z')), v.open, v.high, v.low, v.close]).reverse().filter(r => realBar(r[0], k)));
     cache[k] = { at: now, C }; store.set('gold-td', cache); return C;
-  } catch (e) { if (e.code === 401 || e.code === 429) hold = { code: e.code, until: e.code === 401 ? Infinity : now + 6e5 };
+  } catch (e) { if (e.code === 401 || e.code === 429) hold = { code: e.code, until: e.code === 401 ? Infinity : now + (e.soon ? 61e3 : 6e5) };      // เกินโควตาต่อนาที รอแค่นาทีเดียว เกินโควตาต่อวัน พัก 10 นาที
     if (e.code !== 401 && age < 18e5) return c.C; throw e; }
 }
 const touch = (l, p) => { l.c = p; l.h = Math.max(l.h, p); l.l = Math.min(l.l, p); };

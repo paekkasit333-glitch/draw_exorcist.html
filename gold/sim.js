@@ -1,13 +1,14 @@
 /* จำลองเทรด: แพทเทิร์นเบรกตามทิศโครงสร้าง 4H และ MACD เข้าที่ราคาเปิดแท่ง 1H ถัดไป ถือได้หลายไม้ฝั่งเดียวกัน
    ออกเมื่อโดน SL ถึง TP รูปกลับฝั่ง หรือ 4H ทำ HH/LL ใหม่ที่ยืนยันแล้ว (สองอย่างหลังเฉพาะไม้ที่มีกำไร)
+   วิธีที่มีไม้เติม: เมื่อราคาวิ่งถูกทางผ่านแนวรองถัดไปจะเติมไม้ ล็อตลดลงเรื่อย ๆ ใช้ SL TP และปิดพร้อมไม้หลัก
    คิดจากแท่งที่ปิดแล้วเท่านั้น เปิดเว็บเมื่อไรก็ไล่ต่อจากแท่งที่ค้างไว้ได้ ผลจึงไม่ขึ้นกับว่าเปิดหน้าเว็บอยู่หรือไม่ */
 (function (root) {
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 11;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
-  // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL, max = ถือพร้อมกันได้กี่ไม้
-  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 } };
+  const VER = 12;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL, max = ถือไม้หลักพร้อมกันได้กี่ไม้, adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก
+  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] } };
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;
 
@@ -30,25 +31,41 @@
 
   const limit = o => o.level + o.dir * FAR * o.atr;              // ราคาไกลสุดที่ยังเข้าได้
   const fits = (o, tr, b) => o.dir === tr && o.dir === o.mac && o.dir * (b.o - o.stop) >= b.o * MINRISK && o.dir * (b.o - limit(o)) <= 0;
+  // แนวรองถัดไปในทิศของไม้ เว้นอย่างน้อย 15% ของช่องจากราคาเข้า ไม่เอาแนวที่เลย TP (lines = แนว 4H ที่ผู้ใช้ตั้ง)
+  function rungs(w, lines, dir, entry, target) {
+    if (!w.adds || !(lines?.step > 0)) return []; const g = lines.step / G().SUB, x = (entry - lines.base) / g, k = dir > 0 ? Math.ceil(x + .15) : Math.floor(x - .15);
+    return w.adds.map((a, n) => ({ v: lines.base + (k + dir * n) * g, w: a, n: n + 1 })).filter(a => dir * (target - a.v) > 0);
+  }
+  const mine = (m, p) => p.add && p.mt === m.t && p.id === m.id && !!p.early === !!m.early;      // p เป็นไม้เติมของไม้หลัก m
   // เดินหนึ่งแท่ง 1H ของวิธีเดียว ไม่แก้ s เดิม: ออกที่ราคาเปิดก่อน แล้วเปิดไม้ใหม่ แล้วเช็ก SL ก่อน TP
   // sig = รูปที่เบรกในกรอบของวิธีนี้ piv = 1 เมื่อ 4H เพิ่งยืนยัน HH ใหม่ -1 เมื่อเพิ่งยืนยัน LL ใหม่
-  function step(w, s, sig, tr, b, piv = 0) {
-    const log = [...s.log], open = [], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk });
-    const gain = p => p.dir * (b.o - p.entry) > COST * p.entry;
-    for (const p of s.open) {
-      if (gain(p) && sig.some(o => !o.early && o.dir === -p.dir)) shut(p, b.o, 'flip'); else if (gain(p) && piv === p.dir) shut(p, b.o, 'swing'); else open.push(p);
+  // ไม้เติม: risk คือระยะ SL ของไม้หลัก r จึงเทียบกันได้และคูณสัดส่วนล็อต w แล้ว ถ้าแท่งเดียวแตะทั้งแนวเติมและ SL นับว่าเติมก่อนแล้วโดน SL
+  function step(w, s, sig, tr, b, piv = 0, lines = null) {
+    const log = [...s.log], open = [], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk * (p.w ?? 1) });
+    const gain = p => p.dir * (b.o - p.entry) > COST * p.entry, mains = s.open.filter(p => !p.add).map(p => ({ m: p, kids: s.open.filter(q => mine(p, q)) }));
+    for (const g of mains) {
+      const p = g.m, why = !gain(p) ? '' : sig.some(o => !o.early && o.dir === -p.dir) ? 'flip' : piv === p.dir ? 'swing' : '';
+      if (why) for (const q of [p, ...g.kids]) shut(q, b.o, why); else open.push(g);
     }
     for (const o of sig) {
-      if (open.length >= w.max || !fits(o, tr, b) || open.some(p => p.dir !== o.dir || (p.id === o.id && !!p.early === o.early))) continue;
-      const risk = o.dir * (b.o - o.stop); open.push({ id: o.id, tf: w.tf, dir: o.dir, t: b.t, entry: b.o, stop: o.stop, risk, target: b.o + o.dir * w.tp * risk, ...(o.early && { early: true }) });
+      if (open.length >= w.max || !fits(o, tr, b) || open.some(({ m }) => m.dir !== o.dir || (m.id === o.id && !!m.early === o.early))) continue;
+      const risk = o.dir * (b.o - o.stop), target = b.o + o.dir * w.tp * risk, next = rungs(w, lines, o.dir, b.o, target);
+      open.push({ m: { id: o.id, tf: w.tf, dir: o.dir, t: b.t, entry: b.o, stop: o.stop, risk, target, ...(o.early && { early: true }), ...(next.length && { next }) }, kids: [] });
     }
-    const left = open.filter(p => {
-      const d = p.dir; if (d * ((d > 0 ? b.l : b.h) - p.stop) <= 0) return shut(p, d * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop'), false;
-      if (d * ((d > 0 ? b.h : b.l) - p.target) >= 0) return shut(p, p.target, 'target'), false; return true;
-    });
+    const left = [];
+    for (const g of open) {
+      let m = g.m, kids = g.kids; const d = m.dir, far = d > 0 ? b.h : b.l, near = d > 0 ? b.l : b.h, gap = d * (b.o - m.stop) < 0;
+      const hit = gap ? [] : (m.next || []).filter(a => d * (far - a.v) >= 0);
+      if (hit.length) {
+        const { next, ...rest } = m, wait = next.filter(a => !hit.includes(a)); m = { ...rest, ...(wait.length && { next: wait }) };
+        for (const a of hit) { const entry = d * (b.o - a.v) > 0 ? b.o : a.v; if (d * (m.target - entry) > 0) kids = [...kids, { ...rest, t: b.t, mt: m.t, entry, add: a.n, w: a.w }]; }
+      }
+      const L = [m, ...kids];
+      if (d * (near - m.stop) <= 0) for (const p of L) shut(p, gap ? b.o : m.stop, 'stop'); else if (d * (far - m.target) >= 0) for (const p of L) shut(p, m.target, 'target'); else left.push(...L);
+    }
     return { open: left, log };
   }
-  const all = (st, b) => Object.fromEntries(Object.keys(WAYS).map(k => [k, step(WAYS[k], st.v[k], st.sig[WAYS[k].tf], st.tr, b, st.piv)]));
+  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, step(WAYS[k], st.v[k], st.sig[WAYS[k].tf], st.tr, b, st.piv, lines)]));
 
   // สถานะว่างก่อนแท่งแรกที่เปิดตั้งแต่ from คืน null ถ้าข้อมูลย้อนหลังไม่พอ
   function init(H, F, from = START) {
@@ -59,9 +76,9 @@
     const { tr, sw } = shape(F, n);
     return { last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, piv: 0, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
   }
-  // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i]
-  function next(st, H, F, i) {
-    const used = { '1h': [...st.used['1h']], '4h': [...st.used['4h']] }, v = all(st, H[i]), n = closed(F, H[i].t + HOUR);
+  // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i] lines = แนว 4H ตอนนี้ ใช้กับไม้หลักที่เปิดใหม่
+  function next(st, H, F, i, lines) {
+    const used = { '1h': [...st.used['1h']], '4h': [...st.used['4h']] }, v = all(st, H[i], lines), n = closed(F, H[i].t + HOUR);
     let { last4, tr, sw } = st, mac4 = st.mac['4h'], piv = 0; const sig4 = [];
     for (let j = F.findIndex(c => c.t > last4); j >= 0 && j < n; j++) {
       sig4.push(...news(F, j, used['4h'])); mac4 = macd(F, j); last4 = F[j].t; const s = shape(F, j + 1); tr = s.tr; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
@@ -73,5 +90,5 @@
     for (const t of L) { r += t.r; pt += t.r * t.risk * 100; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); }
     return { n: L.length, win, lose: L.length - win, r, pt, streak };
   }
-  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, limit, init, next, live: all, step, stats };
+  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stats };
 })(typeof window === 'undefined' ? globalThis : window);

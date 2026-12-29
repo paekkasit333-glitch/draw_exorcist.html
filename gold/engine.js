@@ -34,9 +34,9 @@
   function follow(x, o) {
     const { C, A } = x, n = C.length;
     for (let i = o.from + 1; i < n; i++) {
-      if (o.dir * (C[i].c - o.level(i)) > 0.15 * A) {
+      if (x.jump ? o.dir * ((o.dir > 0 ? C[i].h : C[i].l) - o.level(i)) > x.jump : o.dir * (C[i].c - o.level(i)) > 0.15 * A) {
         const lv = o.level(i), stop = safeStop(o, lv, o.stop(i), A), target = lv + o.dir * o.height;
-        let status = 'confirmed';
+        let status = 'confirmed'; if (x.jump && o.dir * (C[i].c - stop) < 0) return null;
         for (let j = i + 1; j < n; j++) {
           if (o.dir * (C[j].c - stop) < 0) return null;
           if (o.dir * ((o.dir > 0 ? C[j].h : C[j].l) - target) >= 0) { status = 'done'; break; }
@@ -270,22 +270,24 @@
     return { ...o, id: FLIP[o.id], dir: -o.dir, level: -o.level, stop: -o.stop, target: -o.target, pts: l(o.pts), sup: l(o.res), res: l(o.sup) };
   }
 
-  function detect(C) {
+  /* jump = กติกาเบรกของกรอบที่ไม่รอปิดแท่ง: ราคาไปเลยเส้นของรูปเกินกี่ดอลลาร์ถึงนับว่าเบรก (0 = รอแท่งปิดทะลุตามปกติ) ไม่ใช้กับ ABCD */
+  const JUMP = { '4h': 7 }, tag = (L, jump) => { if (jump) for (const o of L) if (o.id !== 'abcd') o.jump = jump; return L; };
+  function detect(C, jump = 0) {
     if (C.length < 40) return [];
     const A = avgRange(C); if (!(A > 0)) return [];
     const N = C.map(c => ({ t: c.t, o: -c.o, h: -c.l, l: -c.h, c: -c.c })), all = [];
     for (const k of SCALES) {
-      const x = { C, A, P: zigzag(C, k * A) }, y = { C: N, A, P: zigzag(N, k * A) }, neg = [];
+      const x = { C, A, P: zigzag(C, k * A), jump }, y = { C: N, A, P: zigzag(N, k * A), jump }, neg = [];
       tops(x, all); abcd(x, all); channels(x, all); diamond(x, all); bump(x, all);
       tops(y, neg); abcd(y, neg); all.push(...neg.map(unflip));
     }
-    channels({ C, A, P: zigzag(C, A) }, all);      // ปลายสามเหลี่ยมสวิงเล็กลง ต้องใช้เกณฑ์ละเอียดกว่า
-    rounding({ C, A }, all);
+    channels({ C, A, P: zigzag(C, A), jump }, all);      // ปลายสามเหลี่ยมสวิงเล็กลง ต้องใช้เกณฑ์ละเอียดกว่า
+    rounding({ C, A, jump }, all);
     for (const o of all) {
       o.score = Math.round(clamp(45 + 40 * clamp(o.q, 0, 1) + 15 * clamp((o.size - 2.5) / 6, 0, 1), 0, 99));
       const xs = [...o.pts, ...(o.curve || [])].map(p => p.i); o.start = Math.floor(Math.min(...xs)); o.end = Math.ceil(Math.max(...xs));
     }
-    for (const o of all) o.atr = A;
+    for (const o of all) o.atr = A; tag(all, jump);
     // เหลือแพทเทิร์นละหนึ่งรายการ: ที่ยังไม่จบมาก่อน แล้วดูความชัดเจน
     const best = {}, rank = o => (o.status === 'done' ? 0 : 100) + o.score;
     for (const o of all) if (!best[o.id] || rank(o) > rank(best[o.id])) best[o.id] = o;
@@ -297,36 +299,40 @@
   }
   /* รูปที่ยังไม่สมบูรณ์: สมมุติว่าจุดปลายที่ราคายังวิ่งอยู่คือจุดกลับตัวสุดท้าย แล้วหารูปด้วยกฎเดิม
      คืนเฉพาะรูปที่ใช้จุดปลายนั้นและยังไม่เบรก เส้นที่ต้องปิดทะลุ (level) คือจุดเบรก */
-  function partial(C, skip = []) {
+  function partial(C, skip = [], jump = 0) {
     if (C.length < 40) return [];
     const A = avgRange(C); if (!(A > 0)) return [];
     const N = C.map(c => ({ t: c.t, o: -c.o, h: -c.l, l: -c.h, c: -c.c })), all = [];
     for (const k of SCALES) {
-      const x = { C, A, P: zigzag(C, k * A, true), kmin: 4 }, y = { C: N, A, P: zigzag(N, k * A, true) }, neg = [];
+      const x = { C, A, P: zigzag(C, k * A, true), kmin: 4, jump }, y = { C: N, A, P: zigzag(N, k * A, true), jump }, neg = [];
       tops(x, all); channels(x, all); diamond(x, all); tops(y, neg); all.push(...neg.map(unflip));
     }
     const best = {}, price = C.at(-1).c;
     for (const o of all) {
       if (o.status !== 'forming' || !o.pts.at(-1).open || skip.includes(o.id)) continue;
-      if (o.dir * (o.level - price) <= 0 || (o.both && o.dir * (price - o.alt) <= 0)) continue;      // ราคาอยู่เลยเส้นไปแล้ว
+      if (o.dir * (o.level - price) <= -jump || (o.both && o.dir * (price - o.alt) <= -jump)) continue;      // ราคาอยู่เลยเส้นไปแล้ว
       Object.assign(o, { status: 'partial', atr: A, score: Math.round(clamp(30 + 40 * clamp(o.q, 0, 1) + 10 * clamp((o.size - 2.5) / 6, 0, 1), 0, 80)), start: Math.min(...o.pts.map(p => p.i)), end: Math.max(...o.pts.map(p => p.i)) });
       if (!best[o.id] || o.score > best[o.id].score) best[o.id] = o;
     }
     for (const [two, big] of [['dt', ['tt', 'hs']], ['db', ['tb', 'ihs']]]) if (big.some(b => best[b])) delete best[two];
-    return Object.values(best).sort((a, b) => b.score - a.score);
+    return tag(Object.values(best).sort((a, b) => b.score - a.score), jump);
   }
-  /* รูปที่ยังไม่สมบูรณ์แต่แท่งปิดทะลุจุดเบรกไปแล้วใน 3 แท่งล่าสุด (คิดจากจุดเบรกก่อนแท่งนั้นปิด ไม่เห็นอนาคต) */
-  function early(C, skip = []) {
+  // จุดเบรกที่แท่ง c ไปถึง และรูปหลังเบรกทางนั้น (รูปสองทางที่ออกอีกฝั่ง สลับจุดหยุดกับเป้า)
+  const crossed = (o, c) => breaks(o).find(b => o.jump ? b.dir * ((b.dir > 0 ? c.h : c.l) - b.level) > o.jump : b.dir * (c.c - b.level) > 0.15 * o.atr);
+  const turned = (o, b, i) => { const flip = b.dir !== o.dir; return { status: 'confirmed', both: false, dir: b.dir, level: b.level, stop: flip ? o.level : o.stop, target: flip ? b.level + b.dir * Math.abs(o.target - o.level) : o.target, breakIdx: i, end: Math.max(o.end, i), ...(o.status === 'partial' && { early: true }) }; };
+  /* รูปที่ยังไม่สมบูรณ์แต่ทะลุจุดเบรกไปแล้วใน 3 แท่งล่าสุด (คิดจากจุดเบรกก่อนแท่งนั้นปิด ไม่เห็นอนาคต) */
+  function early(C, skip = [], jump = 0) {
     const out = [], n = C.length;
-    for (let i = n - 1; i >= n - 3 && i > 40; i--) for (const o of partial(C.slice(0, i), skip).slice(0, 2)) {
+    for (let i = n - 1; i >= n - 3 && i > 40; i--) for (const o of partial(C.slice(0, i), skip, jump).slice(0, 2)) {
       if (out.some(q => q.id === o.id)) continue;
-      const b = breaks(o).find(b => b.dir * (C[i].c - b.level) > 0.15 * o.atr); if (!b) continue;
-      const flip = b.dir !== o.dir, stop = flip ? o.level : o.stop, target = flip ? b.level + b.dir * Math.abs(o.target - o.level) : o.target;
-      if (C.slice(i + 1).some(c => b.dir * (c.c - stop) < 0 || b.dir * ((b.dir > 0 ? c.h : c.l) - target) >= 0)) continue;      // เสียรูปหรือถึงเป้าไปแล้ว
-      out.push({ ...o, status: 'confirmed', early: true, both: false, dir: b.dir, level: b.level, stop, target, breakIdx: i, end: Math.max(o.end, i) });
+      const b = crossed(o, C[i]); if (!b) continue; const q = { ...o, ...turned(o, b, i) };
+      if (C.slice(jump ? i : i + 1).some((c, k) => q.dir * (c.c - q.stop) < 0 || ((!jump || k) && q.dir * ((q.dir > 0 ? c.h : c.l) - q.target) >= 0))) continue;      // เสียรูปหรือถึงเป้าไปแล้ว
+      out.push(q);
     }
     return out;
   }
+  // แท่งที่ยังวิ่งอยู่ (ลำดับ i) ไปเลยเส้นเกิน jump แล้วหรือยัง ถ้าใช่รูปนั้นเบรกทันที ค้างไว้แม้ราคาย้อนกลับ
+  function strike(o, c, i) { const b = o.jump && crossed(o, c); if (!b) return false; Object.assign(o, turned(o, b, i), { px: null, ok: true, pass: i }); return true; }
   // จุดเบรกของรูปที่ยังไม่เบรก รูปที่ไปได้สองทางมีสองจุด
   const breaks = o => !['forming', 'partial'].includes(o.status) || o.held || o.id === 'abcd' ? [] : [{ dir: o.dir, level: o.level }, ...(o.both ? [{ dir: -o.dir, level: o.alt }] : [])].sort((a, b) => b.level - a.level);
   /* โอกาสที่รูปจะเบรกก่อนเสียรูป (ไม่ใช่โอกาสกำไร) ปรับจากข้อมูล 4 กรอบ 60% แรก แล้วตรวจกับ 40% หลัง: บอก 65-80% เกิดจริง 71%
@@ -334,8 +340,8 @@
   const SAFE = 0.5;                          // ปิดเลยเส้นครึ่ง ATR เบรกหลอกเหลือ 31% จาก 38%
   function chance(o, price, T = []) {
     if (!breaks(o).length) return null;
-    const d1 = o.dir * (o.level - price), d2 = o.dir * (price - (o.both ? o.alt : o.stop)); if (d1 <= 0 || d2 <= 0) return null;
-    const b = clamp(d2 / (d1 + d2), 0.03, 0.97), [a = 0, c = 0, e = 0] = T.map(t => t * o.dir);
+    const d1 = o.dir * (o.level - price), d2 = o.dir * (price - (o.both ? o.alt : o.stop)); if (d1 <= -(o.jump || 0) || d2 <= -(o.both && o.jump || 0)) return null;
+    const b = clamp(Math.max(d2, 0) / (Math.max(d1, 0) + Math.max(d2, 0)), 0.03, 0.97), [a = 0, c = 0, e = 0] = T.map(t => t * o.dir);
     const z = -0.03 + 0.82 * Math.log(b / (1 - b)) - 0.18 * (o.status === 'partial') + 0.22 * !!o.both + 0.21 * a + 0.11 * c + 0.22 * e + 0.08 * (o.score - 60) / 20, p = 1 / (1 + Math.exp(-z));
     const flip = o.both && p < 0.5, dir = flip ? -o.dir : o.dir, level = flip ? o.alt : o.level;
     return { p: flip ? 1 - p : p, dir, level, safe: safeAt(o, dir, level) };
@@ -343,19 +349,20 @@
   /* จุดที่แท่งต้องปิดผ่านถึงนับว่าเบรกจริง: ถ้าผู้ใช้ตั้งแนวรับแนวต้านไว้ (o.lines) = แนวถัดไปจากจุดเบรกตามทิศที่เบรก นับแนวรองด้วย
      เบรกลงต้องปิดต่ำกว่าแนวนั้น เบรกขึ้นต้องปิดเหนือ ถ้าไม่ได้ตั้งแนวใช้ครึ่ง ATR */
   function nextLine({ base, step }, dir, level) { const u = step / SUB, q = (level - base) / u, k = dir > 0 ? Math.ceil(q - 1e-9) : Math.floor(q + 1e-9); return Math.round((base + k * u) * 1e4) / 1e4; }
-  const safeAt = (o, dir, level) => o.lines ? nextLine(o.lines, dir, level) : level + dir * SAFE * o.atr;
+  const safeAt = (o, dir, level) => o.jump ? level + dir * o.jump : o.lines ? nextLine(o.lines, dir, level) : level + dir * SAFE * o.atr;
   const lineKind = ({ base, step }, v) => { const q = (v - base) / step; return Math.abs(q - Math.round(q)) < 1e-6 ? 'แนวหลัก' : 'แนวรอง'; };
   const HOLDON = 24;                         // รอปิดผ่านแนวไม่เกินกี่แท่งหลังเบรก
   /* รวมทุกกรอบ: L = [{ o, k, T }] เรียงจากโอกาสมากไปน้อย จุดปลอดภัยของอันดับหนึ่งต้องเลยจุดเบรกฝั่งเดียวกันของกรอบอื่นที่อยู่ติดกันด้วย */
   function outlook(L, price) {
     const all = L.map(x => ({ ...x, ...chance(x.o, price, x.T) })).filter(x => x.p).sort((a, b) => b.p - a.p), top = all[0]; if (!top) return null;
     const near = all.filter(x => x !== top && x.dir === top.dir && Math.abs(x.level - top.level) <= top.o.atr);
-    const safe = top.o.lines ? top.safe : top.dir * Math.max(top.dir * top.safe, ...near.map(x => top.dir * x.level + 0.15 * top.o.atr));
+    const safe = top.o.lines || top.o.jump ? top.safe : top.dir * Math.max(top.dir * top.safe, ...near.map(x => top.dir * x.level + 0.15 * top.o.atr));
     return { all, top: { ...top, safe }, near, up: all.filter(x => x.dir > 0).length, dn: all.filter(x => x.dir < 0).length };
   }
   // ราคาปิดผ่านจุดปลอดภัยแล้วหรือยัง ภายใน 6 แท่งหลังเบรก คืนลำดับแท่ง หรือ -1
   function passed(o, C) {
     if (o.status !== 'confirmed' || o.held || o.id === 'abcd') return -1;
+    if (o.jump) return o.breakIdx;
     if (o.lines) {
       const lv = safeAt(o, o.dir, o.level); for (let j = o.breakIdx; j < Math.min(C.length, o.breakIdx + HOLDON + 1); j++) { if (o.dir * (C[j].c - o.stop) < 0) return -1; if (o.dir * (C[j].c - lv) > 0) return j; }
       return -1;
@@ -374,8 +381,8 @@
   }
 
   /* แพทเทิร์นล่าสุดที่เคยเจอ ใช้ค้างบนกราฟตอนที่ปัจจุบันไม่มีรูปใด */
-  function last(C) {
-    for (let i = C.length - 2; i >= 40; i--) { const F = detect(C.slice(0, i + 1)); if (F.length) return hold(F[0], C); }
+  function last(C, jump = 0) {
+    for (let i = C.length - 2; i >= 40; i--) { const F = detect(C.slice(0, i + 1), jump); if (F.length) return hold(F[0], C); }
     return null;
   }
   // ค้างรูป o ไว้บนกราฟ C โดยแท่งหน้าสุดหลุดไปแล้ว cut แท่ง พร้อมผลจริงหลังจากนั้น
@@ -466,7 +473,8 @@
   const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
-  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' + (!o.px ? '' : o.px.stage === 'touch' ? ' แตะจุดเบรก รอแท่งปิด' : ` ใกล้เบรก${o.px.dir > 0 ? 'ขึ้น' : 'ลง'}`) : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : (o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว') + (o.lines ? o.ok ? ' ผ่านแนวแล้ว' : ` รอปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'}${lineKind(o.lines, safeAt(o, o.dir, o.level))} ${safeAt(o, o.dir, o.level).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '');
+  const points = v => (v * 100).toLocaleString('en-US') + ' จุด';
+  const stName = o => o.status === 'partial' ? 'ยังไม่สมบูรณ์' + (!o.px ? '' : o.px.stage === 'touch' ? o.jump ? ' เลยเส้นแล้ว รอเกิน ' + points(o.jump) : ' แตะจุดเบรก รอแท่งปิด' : ` ใกล้เบรก${o.px.dir > 0 ? 'ขึ้น' : 'ลง'}`) : o.held ? (o.id === 'abcd' ? HELD_D : HELD)[o.result] : o.px ? (o.id === 'abcd' ? 'ใกล้ถึงจุด D' : o.px.stage === 'touch' ? o.jump ? 'เลยเส้นแล้ว รอเกิน ' + points(o.jump) : 'แตะเส้นแล้ว รอแท่งปิด' : 'ใกล้เบรก' + (o.px.dir > 0 ? 'ขึ้น' : 'ลง')) : o.status === 'done' ? 'ถึงเป้าแล้ว' : o.status === 'forming' ? 'กำลังก่อตัว' : o.id === 'abcd' ? 'ครบจุด D แล้ว' : (o.dir > 0 ? 'เบรกขึ้นแล้ว' : 'เบรกลงแล้ว') + (o.lines && !o.jump ? o.ok ? ' ผ่านแนวแล้ว' : ` รอปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'}${lineKind(o.lines, safeAt(o, o.dir, o.level))} ${safeAt(o, o.dir, o.level).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '');
   // สัญญาณจากแพทเทิร์น 1H/4H: ฝั่ง และทิศโครงสร้างของทั้งสองกรอบ (t1, t4 = 1 ขาขึ้น, -1 ขาลง, 0 ยังไม่ชัด)
   /* กฎวอลุ่ม: แท่ง 1 ชั่วโมง 2 แท่งติดกันไปทางเดียวกัน ราคารวมจากเปิดแท่งแรกถึงปิดแท่งสองเกิน 1,000 จุด (10 ดอลลาร์)
      คืนทิศของแต่ละแท่งที่ทำให้ครบกฎ (แท่งที่สองของคู่) ช่องว่างเกิน 3 ชั่วโมง เช่น ข้ามสุดสัปดาห์ ไม่นับว่าติดกัน */
@@ -478,5 +486,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -15,18 +15,20 @@
     if (j.status !== 'ok') throw Error(j.code === 401 ? 'คีย์ Twelve Data ไม่ถูกต้อง' : j.code === 429 ? 'โควตา Twelve Data ครบแล้ว' : 'Twelve Data ตอบผิดพลาด ' + j.code);
     return check(j.values.map(v => [Date.parse(v.datetime.replace(' ', 'T') + (v.datetime.length > 10 ? 'Z' : 'T00:00:00Z')), v.open, v.high, v.low, v.close]).reverse().filter(r => root.GoldEngine.realBar(r[0], k)));
   }
+  // run = แท่งที่ยังวิ่งอยู่ ใช้กับกรอบที่นับเบรกทันทีเมื่อราคาเลยเส้นเกินกำหนด (GoldEngine.JUMP)
   // เรื่องเบรกที่เพิ่งเกิดจากแท่งที่ปิดแล้ว A = { '1h': [...], ... } คืน [{ keys, dir, text }]
-  function events(A, LINES) {
+  function events(A, LINES, run = {}) {
     const G = root.GoldEngine, out = [];
     for (const [k, n] of TF) {
-      const C = A[k], N = C.length, found = G.detect(C), all = [...found, ...G.early(C, found.map(o => o.id))], S = LINES[k === '1h' ? '4h' : k] || null;
+      const J = G.JUMP[k] || 0, base = A[k], C = J && run[k] ? [...base, run[k]] : base, N = C.length, found = G.detect(base, J), ids = found.map(o => o.id), soon = G.early(base, ids, J), all = [...found, ...soon, ...(J ? G.partial(base, [...ids, ...soon.map(o => o.id)], J).slice(0, 2) : [])], S = LINES[k === '1h' ? '4h' : k] || null;
+      if (C !== base) for (const o of all) G.strike(o, run[k], N - 1);
       for (const o of all) {
-        if (o.status !== 'confirmed') continue; o.lines = S; const j = G.passed(o, C); o.ok = j >= 0;
-        const id = [k, o.id, o.dir, C[o.breakIdx].t].join('|'), keys = []; if (o.breakIdx >= N - 3) keys.push(id); if (j >= N - 3) keys.push(id + '|p'); if (!keys.length) continue;
-        const lv = G.safeAt(o, o.dir, o.level), st = S ? o.ok ? `ปิดผ่าน${G.lineKind(S, lv)} ${fmt(lv)} แล้ว` : `รอปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'}${G.lineKind(S, lv)} ${fmt(lv)}` : o.ok ? `ผ่านจุดปลอดภัย ${fmt(lv)} แล้ว` : `ปลอดภัยกว่าเมื่อปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'} ${fmt(lv)}`;
+        if (o.status !== 'confirmed') continue; o.lines = o.jump ? null : S; const j = G.passed(o, C); o.ok = j >= 0;
+        const id = [k, o.id, o.dir, C[o.breakIdx].t].join('|'), keys = []; if (o.breakIdx >= N - 3) keys.push(id); if (!o.jump && j >= N - 3) keys.push(id + '|p'); if (!keys.length) continue;
+        const lv = G.safeAt(o, o.dir, o.level), st = o.jump ? `ราคาเลยเส้นเกิน ${G.points(o.jump)} แล้ว` : S ? o.ok ? `ปิดผ่าน${G.lineKind(S, lv)} ${fmt(lv)} แล้ว` : `รอปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'}${G.lineKind(S, lv)} ${fmt(lv)}` : o.ok ? `ผ่านจุดปลอดภัย ${fmt(lv)} แล้ว` : `ปลอดภัยกว่าเมื่อปิด${o.dir > 0 ? 'เหนือ' : 'ต่ำกว่า'} ${fmt(lv)}`;
         out.push({ keys, dir: o.dir, text: `${arrow(o.dir)} ${NAME[o.id]} ${n} เบรก${way(o.dir)}${o.early ? ' ก่อนรูปครบ' : ''}\nเส้นรูป ${fmt(o.level)} ${st}\nเป้า ${fmt(o.target)} จุดเสียรูป ${fmt(o.stop)}` });
       }
-      if (k === '4h' || k === '1d') for (const a of G.msAlerts(G.structure(C), C[N - 1].c)) if (a.stage === 'hit') out.push({ keys: [k + '|ms|' + a.key], dir: a.dir, text: `${arrow(a.dir)} โครงสร้าง ${n} ${a.st}\nแนว ${fmt(a.level)}` });
+      if (k === '4h' || k === '1d') for (const a of G.msAlerts(G.structure(base), base[base.length - 1].c)) if (a.stage === 'hit') out.push({ keys: [k + '|ms|' + a.key], dir: a.dir, text: `${arrow(a.dir)} โครงสร้าง ${n} ${a.st}\nแนว ${fmt(a.level)}` });
     }
     return out;
   }
@@ -35,9 +37,9 @@
   function tick({ now, KEY = '', LINES = {}, SITE = '', get, send, st = {} }) {
     const G = root.GoldEngine, hour = Math.floor(now / HR), first = !st.seen; if (st.hour === hour) return st;
     if (!first && KEY && G.isShut(now) && G.isShut(now - HR)) return { ...st, hour };
-    const A = {}; for (const [k, , m, api] of TF) A[k] = candles(get, KEY, k, api).filter(c => c.t + m * HR <= now);
+    const A = {}, run = {}; for (const [k, , m, api] of TF) { const L = candles(get, KEY, k, api); A[k] = L.filter(c => c.t + m * HR <= now); run[k] = L.find(c => c.t <= now && c.t + m * HR > now); }
     if (!first && now - hour * HR < 20 * 6e4 && A['1h'][A['1h'].length - 1].t < (hour - 1) * HR && !(KEY && G.isShut(now - HR))) throw Error('แท่งล่าสุดยังไม่มา');
-    const seen = { ...(st.seen || {}) }, E = events(A, LINES), fresh = E.filter(e => e.keys.some(k => !seen[k])), price = A['1h'][A['1h'].length - 1].c, src = KEY ? 'XAU/USD' : 'PAXG';
+    const seen = { ...(st.seen || {}) }, E = events(A, LINES, run), fresh = E.filter(e => e.keys.some(k => !seen[k])), price = A['1h'][A['1h'].length - 1].c, src = KEY ? 'XAU/USD' : 'PAXG';
     if (first) send(`เชื่อมแจ้งเตือนทองสำเร็จ\nราคา ${src} ${fmt(price)}\nจากนี้จะเตือนเมื่อแพทเทิร์นหรือโครงสร้างเบรก ตรวจทุกครั้งที่แท่ง 1H ปิด${E.length ? `\n\nที่เพิ่งเบรกไปแล้ว\n${E.slice(0, 6).map(e => e.text).join('\n\n')}` : ''}`);
     else if (fresh.length) send(`ทองเบรก ${src} ${fmt(price)}\n\n${fresh.slice(0, 8).map(e => e.text).join('\n\n')}${fresh.length > 8 ? `\n\nและอีก ${fresh.length - 8} เรื่อง` : ''}${SITE ? '\n\n' + SITE : ''}`);
     for (const e of E) for (const k of e.keys) seen[k] = now;

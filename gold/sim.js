@@ -7,12 +7,13 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 17;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 18;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL (ไม่มี = ปิดที่ HH/LL อย่างเดียว), max = ถือไม้หลักพร้อมกันได้กี่ไม้
   // adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก, back = รอรีเทสเส้นรูปเปิดไม้ที่สองได้กี่แท่ง 1H
   // day = เข้าเฉพาะเมื่อโครงสร้างกราฟวันไปทางเดียวกับไม้ ใช้คู่กับ line เป็นชุดจับคู่ (PAIR)
+  // jump = เบรกทันทีที่ราคาเลยเส้นรูปเกิน GoldEngine.JUMP ไม่รอปิดแท่ง เข้าไม้ที่ราคานั้น
   // line = ไม่ใช้แพทเทิร์น ไม่จำกัดไม้ SL ที่ LL/HH ล่าสุดฝั่งตรงข้าม, wait = รอรีเทสกี่แท่ง 4H
-  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, two: { tf: '1h', tp: 5, max: 6, back: 24 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
+  const WAYS = { h4: { tf: '4h', tp: 3, max: 3, jump: true }, h1: { tf: '1h', tp: 5, max: 3 }, two: { tf: '1h', tp: 5, max: 6, back: 24 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
     line: { tf: '4h', line: true, wait: 6 }, day: { tf: '1h', tp: 5, max: 10, back: 24, day: true } }, PAIR = ['day', 'line'], DAYS = 250;
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;
@@ -26,6 +27,13 @@
     }
     used.splice(0, used.length - 300); return out;
   }
+  // รูป 4H ที่รอเบรกหลังแท่ง j ปิด หนึ่งรายการต่อหนึ่งทิศ used = รูปที่เบรกไปแล้ว
+  function ready(F, j, used) {
+    const W = F.slice(Math.max(0, j + 1 - WIN), j + 1), J = G().JUMP['4h'], found = G().detect(W, J), mac = macd(F, j);
+    return [...found, ...G().partial(W, found.map(o => o.id), J).slice(0, 2)].flatMap(o => G().breaks(o).map(b => ({ id: o.id, dir: b.dir, early: o.status === 'partial', stop: b.dir === o.dir ? o.stop : o.level, level: b.level, atr: o.atr, mac, key: o.id + b.dir + W[o.start].t }))).filter(o => !used.includes(o.key));
+  }
+  // แท่ง 1H b พาราคาไปเลยเส้นของรูปไหนบ้าง x = ราคาที่เบรก เปิดกระโดดข้ามไปแล้วใช้ราคาเปิด
+  const hits = (cand, b) => cand.flatMap(o => { const v = o.level + o.dir * G().JUMP['4h']; return o.dir * ((o.dir > 0 ? b.h : b.l) - v) > 0 ? [{ ...o, x: o.dir * (b.o - v) > 0 ? b.o : v }] : []; });
   // เส้น MACD 12/26 ตอนแท่ง i ปิด: 1 เหนือศูนย์ -1 ต่ำกว่าศูนย์ เข้าไม้เฉพาะที่อยู่ฝั่งเดียวกัน
   function macd(C, i) {
     let j = Math.max(0, i + 1 - WIN), a = C[j].c, b = a; for (; j <= i; j++) { a += (C[j].c - a) * 2 / 13; b += (C[j].c - b) * 2 / 27; }
@@ -77,6 +85,19 @@
     }
     return { open: left, log };
   }
+  // วิธีเบรกทันที flip = รูปที่เบรกในแท่งก่อน ใช้ปิดไม้ฝั่งตรงข้าม แท่งที่เพิ่งเข้าถ้าแตะ SL นับว่าโดน แต่ถึง TP ยังไม่นับ
+  function stepJump(w, s, cand, flip, tr, b, piv = 0) {
+    const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk }), fresh = new Set();
+    const open = s.open.filter(p => { const why = p.dir * (b.o - p.entry) <= COST * p.entry ? '' : flip.some(o => !o.early && o.dir === -p.dir) ? 'flip' : piv === p.dir ? 'swing' : ''; if (why) shut(p, b.o, why); return !why; });
+    for (const o of hits(cand, b)) {
+      const risk = o.dir * (o.x - o.stop); if (open.length >= w.max || o.dir !== tr || o.dir !== o.mac || risk < o.x * MINRISK || o.dir * (o.x - limit(o)) > 0 || open.some(p => p.dir !== o.dir || p.id === o.id)) continue;
+      const p = { id: o.id, tf: w.tf, dir: o.dir, t: b.t, entry: o.x, stop: o.stop, risk, target: o.x + o.dir * w.tp * risk, ...(o.early && { early: true }) }; fresh.add(p); open.push(p);
+    }
+    return { open: open.filter(p => {
+      const d = p.dir, on = !fresh.has(p); if (d * ((d > 0 ? b.l : b.h) - p.stop) <= 0) return shut(p, on && d * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop'), false;
+      if (on && d * ((d > 0 ? b.h : b.l) - p.target) >= 0) return shut(p, p.target, 'target'), false; return true;
+    }), log };
+  }
   // ref = ราคา HH และ LL ล่าสุดของ 4H กับ ATR
   // วิธีรีเทสแนว bar4 = แท่ง 4H ที่เพิ่งปิดก่อนแท่งนี้ (ไม่มี = null) wait = แนวที่รอรีเทส ออกเหมือนวิธีอื่น ยกเว้นไม่มีเรื่องรูปกลับฝั่ง
   function stepLine(w, s, bar4, tr, b, piv = 0, lines = null, ref = null) {
@@ -110,26 +131,31 @@
   const dayTrend = (D, T) => { const C = D.at(-1)?.d >= dayOf(T) ? D.slice(0, -1) : D; return C.length < 20 ? 0 : G().structure(C).trend; };
   // รูปที่สวนโครงสร้างวันใช้เปิดไม้ไม่ได้ แต่ยังใช้ปิดไม้ฝั่งตรงข้ามได้
   const sigs = (st, w) => w.day ? st.sig[w.tf].map(o => o.dir === st.day ? o : { ...o, mac: 0 }) : st.sig[w.tf];
-  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, b, st.piv, lines, st.ref) : step(WAYS[k], st.v[k], sigs(st, WAYS[k]), st.tr, b, st.piv, lines)]));
+  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, b, st.piv, lines, st.ref) : WAYS[k].jump ? stepJump(WAYS[k], st.v[k], st.cand, st.sig['4h'], st.tr, b, st.piv) : step(WAYS[k], st.v[k], sigs(st, WAYS[k]), st.tr, b, st.piv, lines)]));
 
   // สถานะว่างก่อนแท่งแรกที่เปิดตั้งแต่ from คืน null ถ้าข้อมูลย้อนหลังไม่พอ
   function init(H, F, from = START) {
     let i = H.length - 1; while (i >= 0 && H[i].t >= from) i--; if (i < WIN + WARM) return null;
     const T = H[i].t + HOUR, n = closed(F, T); if (n < WIN + WARM) return null;
     const used = { '1h': [], '4h': [] }, sig = { '1h': [], '4h': [] }; for (let j = i - WARM; j <= i; j++) sig['1h'] = news(H, j, used['1h']);
-    for (let j = n - WARM; j < n; j++) { const q = news(F, j, used['4h']); sig['4h'] = F[j].t + H4 === T ? q : []; }
+    let cand = [], q = H.findIndex(c => c.t >= F[n - WARM].t + H4);
+    for (let j = n - WARM; j < n; j++) {
+      cand = ready(F, j, used['4h']); const to = j + 1 < n ? F[j + 1].t + H4 : T;
+      for (; q <= i && H[q].t < to; q++) { sig['4h'] = hits(cand, H[q]); used['4h'].push(...sig['4h'].map(o => o.key)); cand = cand.filter(o => !used['4h'].includes(o.key)); }
+    }
     const { tr, sw, ref } = shape(F, n);
     let D = []; for (let j = 0; j < n; j++) D = grow(D, F[j]);
-    return { D, day: dayTrend(D, F[n - 1].t + H4), last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, ref, piv: 0, bar4: F[n - 1].t + H4 === T ? info(F, n - 1) : null, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
+    return { cand, D, day: dayTrend(D, F[n - 1].t + H4), last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, ref, piv: 0, bar4: F[n - 1].t + H4 === T ? info(F, n - 1) : null, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
   }
   // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i] lines = แนว 4H ตอนนี้ ใช้กับไม้หลักที่เปิดใหม่
   function next(st, H, F, i, lines) {
     const used = { '1h': [...st.used['1h']], '4h': [...st.used['4h']] }, v = all(st, H[i], lines), n = closed(F, H[i].t + HOUR);
-    let { last4, tr, sw, ref, D, day } = st, mac4 = st.mac['4h'], piv = 0, bar4 = null; const sig4 = [];
+    let { last4, tr, sw, ref, D, day } = st, mac4 = st.mac['4h'], piv = 0, bar4 = null; const sig4 = hits(st.cand, H[i]);
+    used['4h'] = [...used['4h'], ...sig4.map(o => o.key)].slice(-300); let cand = st.cand.filter(o => !used['4h'].includes(o.key));
     for (let j = F.findIndex(c => c.t > last4); j >= 0 && j < n; j++) {
-      sig4.push(...news(F, j, used['4h'])); mac4 = macd(F, j); last4 = F[j].t; bar4 = info(F, j); D = grow(D, F[j]); day = dayTrend(D, last4 + H4); const s = shape(F, j + 1); tr = s.tr; ref = s.ref; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
+      cand = ready(F, j, used['4h']); mac4 = macd(F, j); last4 = F[j].t; bar4 = info(F, j); D = grow(D, F[j]); day = dayTrend(D, last4 + H4); const s = shape(F, j + 1); tr = s.tr; ref = s.ref; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
     }
-    return { D, day, last: H[i].t, last4, used, sig: { '1h': news(H, i, used['1h']), '4h': sig4 }, mac: { '1h': macd(H, i), '4h': mac4 }, tr, sw, ref, piv, bar4, v };
+    return { cand, D, day, last: H[i].t, last4, used, sig: { '1h': news(H, i, used['1h']), '4h': sig4 }, mac: { '1h': macd(H, i), '4h': mac4 }, tr, sw, ref, piv, bar4, v };
   }
   function stats(L) {
     let win = 0, r = 0, pt = 0, run = 0, streak = 0;
@@ -150,5 +176,5 @@
     till(Infinity); let float = 0, risk = 0; for (const p of open) { const q = lots.get(p) * size; risk += q * p.risk; if (px !== null) float += q * (p.dir * (px - p.entry) - COST * p.entry); }
     return { bal, float, risk, dd, skip, lots };
   }
-  root.GoldSim = { PAIR, pair, money, START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepLine, stats };
+  root.GoldSim = { PAIR, pair, money, START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepJump, stepLine, stats };
 })(typeof window === 'undefined' ? globalThis : window);

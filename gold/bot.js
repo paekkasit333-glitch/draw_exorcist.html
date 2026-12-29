@@ -4,7 +4,7 @@
    ตัวแปร: TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TWELVEDATA_KEY (ไม่ใส่จะใช้ราคา PAXG) */
 'use strict';
 const fs = require('fs'); require('./engine.js');
-const { detect, proximity, side, trends, structure, msAlerts, msName, stName, isShut, realBar } = globalThis.GoldEngine;
+const { detect, strike, JUMP, proximity, side, trends, structure, msAlerts, msName, stName, isShut, realBar } = globalThis.GoldEngine;
 const { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: CHAT, TWELVEDATA_KEY: KEY } = process.env;
 const TG = process.env.TELEGRAM_API || 'https://api.telegram.org', FILE = process.env.STATE_FILE || 'state/gold.json';
 const TF = [['1h', '1H', 60, '1h'], ['4h', '4H', 240, '4h'], ['1d', 'D', 1440, '1day'], ['1w', 'W', 10080, '1week']];
@@ -42,7 +42,8 @@ async function refresh(st, now) {
 }
 function scan(st, now) {
   const price = st.cache['1h'].C.at(-1).c, out = [];
-  for (const [k, n, m] of TF) for (const o of detect(st.cache[k].C.filter(c => c.t + m * 6e4 <= now))) {
+  for (const [k, n, m] of TF) for (const o of detect(st.cache[k].C.filter(c => c.t + m * 6e4 <= now), JUMP[k])) {
+    const run = st.cache[k].C.at(-1); if (run.t + m * 6e4 > now) strike(o, run, st.cache[k].C.length - 1);
     if (o.status === 'done') continue; o.px = proximity(o, price); out.push({ k, n, m, o });
   }
   const ms = [['4h', '4H', 240], ['1d', 'D', 1440]].map(([k, n, m]) => { const s = structure(st.cache[k].C.filter(c => c.t + m * 6e4 <= now)); return { k, n, s, al: msAlerts(s, price) }; });

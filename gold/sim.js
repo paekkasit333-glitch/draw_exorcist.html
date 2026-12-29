@@ -1,19 +1,15 @@
 /* จำลองเทรด: แพทเทิร์นเบรกตามทิศโครงสร้าง 4H และ MACD เข้าที่ราคาเปิดแท่ง 1H ถัดไป ถือได้หลายไม้ฝั่งเดียวกัน
    ออกเมื่อโดน SL ถึง TP รูปกลับฝั่ง หรือ 4H ทำ HH/LL ใหม่ที่ยืนยันแล้ว (สองอย่างหลังเฉพาะไม้ที่มีกำไร)
    วิธีที่มีไม้เติม: เมื่อราคาวิ่งถูกทางผ่านแนวรองถัดไปจะเติมไม้ ล็อตลดลงเรื่อย ๆ ใช้ SL TP และปิดพร้อมไม้หลัก
-   วิธีรีเทสแนว: ไม่ใช้แพทเทิร์น แท่ง 4H ปิดข้ามแนวรองหรือแนวหลักตามโครงสร้างและ MACD 4H แล้วรอราคาย่อมาแตะแนวนั้น
    คิดจากแท่งที่ปิดแล้วเท่านั้น เปิดเว็บเมื่อไรก็ไล่ต่อจากแท่งที่ค้างไว้ได้ ผลจึงไม่ขึ้นกับว่าเปิดหน้าเว็บอยู่หรือไม่ */
 (function (root) {
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
   const VER = 15;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
-  // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL (ไม่มี = ปิดที่ HH/LL อย่างเดียว), max = ถือไม้หลักพร้อมกันได้กี่ไม้
+  // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL, max = ถือไม้หลักพร้อมกันได้กี่ไม้
   // adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก, back = รอรีเทสเส้นรูปเปิดไม้ที่สองได้กี่แท่ง 1H
-  // line = ไม่ใช้แพทเทิร์น: sl 'ref' ที่ LL/HH ล่าสุดฝั่งตรงข้าม 'atr' ห่างแนว 1 ATR ตัวเลข = กี่จุดจากราคาเข้า, wait = รอรีเทสกี่แท่ง 4H, dup = แนวเดิมเปิดซ้ำได้
-  const line = o => ({ tf: '4h', max: 3, line: true, sl: 'ref', wait: 6, ...o });
-  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, two: { tf: '1h', tp: 5, max: 6, back: 24 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
-    line: line(), line5: line({ max: 5 }), lineu: line({ max: Infinity }), lined: line({ max: Infinity, dup: true }), linea: line({ sl: 'atr', tp: 5 }), linep: line({ sl: 1200 }) };
+  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, two: { tf: '1h', tp: 5, max: 6, back: 24 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] } };
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;
 
@@ -32,7 +28,7 @@
     return Math.sign(a - b);
   }
   const closed = (F, T) => { let n = F.length; while (n && F[n - 1].t + H4 > T) n--; return n; };      // จำนวนแท่ง 4H ที่ปิดแล้ว ณ เวลา T
-  const shape = (F, n) => { const s = G().structure(F.slice(Math.max(0, n - WIN), n)), z = s.swings.at(-1), at = l => s.swings.findLast(q => q.label === l)?.p ?? null; return { tr: s.trend, ref: { hh: at('HH'), ll: at('LL'), atr: atr(F, n - 1) }, sw: z ? z.tm + '|' + z.t : '', piv: z?.label === 'HH' ? 1 : z?.label === 'LL' ? -1 : 0 }; };
+  const shape = (F, n) => { const s = G().structure(F.slice(Math.max(0, n - WIN), n)), z = s.swings.at(-1); return { tr: s.trend, sw: z ? z.tm + '|' + z.t : '', piv: z?.label === 'HH' ? 1 : z?.label === 'LL' ? -1 : 0 }; };
 
   const limit = o => o.level + o.dir * FAR * o.atr;              // ราคาไกลสุดที่ยังเข้าได้
   const fits = (o, tr, b) => o.dir === tr && o.dir === o.mac && o.dir * (b.o - o.stop) >= b.o * MINRISK && o.dir * (b.o - limit(o)) <= 0;
@@ -77,35 +73,7 @@
     }
     return { open: left, log };
   }
-  // ref = ราคา HH และ LL ล่าสุดของ 4H กับ ATR
-  // วิธีรีเทสแนว bar4 = แท่ง 4H ที่เพิ่งปิดก่อนแท่งนี้ (ไม่มี = null) wait = แนวที่รอรีเทส ออกเหมือนวิธีอื่น ยกเว้นไม่มีเรื่องรูปกลับฝั่ง
-  function stepLine(w, s, bar4, tr, mac, b, piv = 0, lines = null, ref = null) {
-    const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk });
-    let open = s.open.filter(p => !(piv === p.dir && p.dir * (b.o - p.entry) > COST * p.entry && (shut(p, b.o, 'swing'), true))), wait = s.wait || [];
-    if (bar4) {
-      wait = wait.map(q => ({ ...q, n: q.n + 1 })).filter(q => q.dir === tr && q.dir === mac && q.n <= w.wait && q.dir * (bar4.c - q.v) > 0);
-      if (tr && tr === mac && lines?.step > 0) {
-        const g = lines.step / G().SUB, x = (bar4.c - lines.base) / g, k = tr > 0 ? Math.floor(x - 1e-9) : Math.ceil(x + 1e-9), v = lines.base + k * g;
-        if (tr * (bar4.pc - v) <= 0 && tr * (bar4.c - v) > 0 && !wait.some(q => Math.abs(q.v - v) < 1e-6)) wait = [...wait, { v, dir: tr, n: 0, main: k % G().SUB === 0 }];
-      }
-    }
-    const fresh = new Set();
-    wait = wait.filter(q => {
-      const d = q.dir; if (d * ((d > 0 ? b.l : b.h) - q.v) > 0) return true;
-      const entry = d * (b.o - q.v) < 0 ? b.o : q.v, stop = !ref ? NaN : w.sl === 'atr' ? q.v - d * ref.atr : w.sl === 'ref' ? (d > 0 ? ref.ll : ref.hh) ?? NaN : entry - d * w.sl / 100, risk = d * (entry - stop);
-      if (!(risk >= (w.sl > 0 ? 0 : .3 * ref?.atr)) || open.length >= w.max || open.some(p => p.dir !== d || (!w.dup && Math.abs(p.v - q.v) < 1e-6))) return false;
-      const p = { id: 'line', tf: w.tf, dir: d, t: b.t, v: q.v, main: q.main, entry, stop, risk, target: w.tp ? entry + d * w.tp * risk : null }; fresh.add(p); open = [...open, p]; return false;
-    });
-    open = open.filter(p => {
-      const d = p.dir; if (d * ((d > 0 ? b.l : b.h) - p.stop) <= 0) return shut(p, !fresh.has(p) && d * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop'), false;
-      if (p.target && !fresh.has(p) && d * ((d > 0 ? b.h : b.l) - p.target) >= 0) return shut(p, p.target, 'target'), false; return true;      // แท่งที่เพิ่งเข้า ไม่รู้ว่าแตะ TP ก่อนหรือหลังเข้า จึงยังไม่นับ
-    });
-    return { open, log, wait };
-  }
-  // ข้อมูลแท่ง 4H ที่ j สำหรับวิธีรีเทสแนว
-  const info = (F, j) => ({ c: F[j].c, pc: F[j - 1].c });
-  const atr = (F, j) => { let a = 0; for (let k = j - 13; k <= j; k++) a += Math.max(F[k].h, F[k - 1].c) - Math.min(F[k].l, F[k - 1].c); return a / 14; };
-  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, st.mac['4h'], b, st.piv, lines, st.ref) : step(WAYS[k], st.v[k], st.sig[WAYS[k].tf], st.tr, b, st.piv, lines)]));
+  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, step(WAYS[k], st.v[k], st.sig[WAYS[k].tf], st.tr, b, st.piv, lines)]));
 
   // สถานะว่างก่อนแท่งแรกที่เปิดตั้งแต่ from คืน null ถ้าข้อมูลย้อนหลังไม่พอ
   function init(H, F, from = START) {
@@ -113,22 +81,22 @@
     const T = H[i].t + HOUR, n = closed(F, T); if (n < WIN + WARM) return null;
     const used = { '1h': [], '4h': [] }, sig = { '1h': [], '4h': [] }; for (let j = i - WARM; j <= i; j++) sig['1h'] = news(H, j, used['1h']);
     for (let j = n - WARM; j < n; j++) { const q = news(F, j, used['4h']); sig['4h'] = F[j].t + H4 === T ? q : []; }
-    const { tr, sw, ref } = shape(F, n);
-    return { last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, ref, piv: 0, bar4: F[n - 1].t + H4 === T ? info(F, n - 1) : null, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
+    const { tr, sw } = shape(F, n);
+    return { last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, piv: 0, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
   }
   // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i] lines = แนว 4H ตอนนี้ ใช้กับไม้หลักที่เปิดใหม่
   function next(st, H, F, i, lines) {
     const used = { '1h': [...st.used['1h']], '4h': [...st.used['4h']] }, v = all(st, H[i], lines), n = closed(F, H[i].t + HOUR);
-    let { last4, tr, sw, ref } = st, mac4 = st.mac['4h'], piv = 0, bar4 = null; const sig4 = [];
+    let { last4, tr, sw } = st, mac4 = st.mac['4h'], piv = 0; const sig4 = [];
     for (let j = F.findIndex(c => c.t > last4); j >= 0 && j < n; j++) {
-      sig4.push(...news(F, j, used['4h'])); mac4 = macd(F, j); last4 = F[j].t; bar4 = info(F, j); const s = shape(F, j + 1); tr = s.tr; ref = s.ref; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
+      sig4.push(...news(F, j, used['4h'])); mac4 = macd(F, j); last4 = F[j].t; const s = shape(F, j + 1); tr = s.tr; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
     }
-    return { last: H[i].t, last4, used, sig: { '1h': news(H, i, used['1h']), '4h': sig4 }, mac: { '1h': macd(H, i), '4h': mac4 }, tr, sw, ref, piv, bar4, v };
+    return { last: H[i].t, last4, used, sig: { '1h': news(H, i, used['1h']), '4h': sig4 }, mac: { '1h': macd(H, i), '4h': mac4 }, tr, sw, piv, v };
   }
   function stats(L) {
     let win = 0, r = 0, pt = 0, run = 0, streak = 0;
     for (const t of L) { r += t.r; pt += t.r * t.risk * 100; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); }
     return { n: L.length, win, lose: L.length - win, r, pt, streak };
   }
-  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepLine, stats };
+  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stats };
 })(typeof window === 'undefined' ? globalThis : window);

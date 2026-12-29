@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Thai gold chart pattern scanner. Loads live gold candles on four timeframes (1 hour to 1 week) and checks for 18 reversal and continuation patterns such as double top, head and shoulders, wedges, triangles, flags and ABCD, drawing each one found on the chart with break level, target and stop, and alerting when a breakout is near. Navy page with pale chart panels.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#0a1a4a;--deep:#061237;--line:#2c4696;--ink:#f3f5fc;--soft:#b9c5ea;--gold:#ffd45e;
 --paper:#eceef4;--pink:#0b1a45;--pmute:#4e5878;--red:#c81e35;--blue:#1f4fd8;--up:#08714c}
@@ -47,7 +47,7 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 .cw{position:relative}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
 .plot:not(.full) #fpk{display:none}#fpk{display:flex;gap:8px;overflow-x:auto;padding:2px 10px 4px;flex:none}#fpk button{flex:none;min-height:48px;text-align:left;border:1px solid #b4bbce;border-radius:10px;background:#fff;color:#0b1a45;padding:5px 12px;font-size:15px;line-height:1.3;white-space:nowrap}#fpk small{display:block;font-size:13px;color:var(--pmute)}#fpk [aria-pressed=true]{border-color:#0b1a45;box-shadow:inset 0 0 0 2px #0b1a45;font-weight:700}#fpk .u{color:#08614a}#fpk .d{color:#a5142b}#fpk p{color:var(--pmute);font-size:15px;padding:12px 2px}
 .plot.free canvas{touch-action:none}canvas.drag{cursor:grabbing}body.full{overflow:hidden}
-.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#upd,#zh,.bar>span:not(.zoom)){display:none!important}
+.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#upd,#lg,.bar>span:not(.zoom)){display:none!important}
 canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
 #tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
@@ -95,6 +95,12 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 @media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}canvas{height:340px}}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fold>summary,.big>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500}.fold>summary::after,.big>summary::after{content:'ดู';font-weight:400;font-size:14px;margin-left:auto}:is(.fold,.big)[open]>summary::after{content:'ซ่อน'}:is(.fold,.big)>summary::-webkit-details-marker{display:none}
+#lg{margin:0 12px;border-top:1px solid #c9cfde;font-size:14px;color:var(--pmute)}#lg .bar{padding:0 0 8px}#nwd{border-top:1px solid #c9cfde}#nwd #nows{margin-bottom:8px}#simb .fold{margin-top:12px;border-top:1px solid #c9cfde}
+.big{margin-top:18px;background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:6px 14px}.big>summary{font-size:18px;min-height:48px}.big>summary b{color:var(--gold);font-size:15px;font-weight:500}.big>summary::after{margin-left:0;color:var(--soft)}#pgn{margin-left:auto}.big section h2.t{margin-top:16px;font-size:20px}.big .note{margin-top:0;border:0;padding-top:4px}.card.on{order:-1}
+#kwarn{display:block;width:100%;min-height:44px;text-align:left;margin-top:10px;border:0;border-radius:10px;background:#ffdfe3;color:#6d0716;padding:8px 14px}.main{margin-top:12px}#srd{margin-top:12px}.al{margin:0 0 12px}.foot{margin-top:12px;font-size:14px}#nav{display:none}#now,#sim,#pgd,#set{scroll-margin-top:12px}
+@media(max-width:860px){.wrap{padding:10px 12px 92px}header{display:grid;gap:0}header>div:last-child{order:-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px}#price{font-size:34px}header .sub{font-size:14px}h1{font-size:18px;font-weight:500;line-height:1.4}#subhead{display:none}#bellnote{display:none}.al button{flex:1 1 140px}
+#nav{position:fixed;z-index:4;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--deep);border-top:1px solid var(--line);padding:4px 4px max(4px,env(safe-area-inset-bottom))}#nav button{min-height:52px;border:0;border-radius:10px;background:none;color:var(--soft);font-size:14px;padding:2px}#nav button.on{color:var(--gold);font-weight:700}#toast{bottom:calc(72px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -103,20 +109,8 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <div><h1 id="head" aria-live="polite">กำลังโหลดกราฟทอง…</h1><p class="sub" id="subhead">ตรวจ 18 แพทเทิร์นใน 4 กรอบเวลา</p></div>
   <div><div id="price">–</div><p class="sub"><span id="src"></span> <span id="live"></span></p></div>
 </header>
+<button id="kwarn" hidden></button>
 <div id="err" role="alert" hidden><span></span><button id="retry">ลองโหลดใหม่</button></div>
-<div class="al"><button id="bell" aria-pressed="false">เปิดเสียงและแจ้งเตือน</button><button id="rpo" aria-pressed="false">เล่นย้อนหลัง</button><span class="sub" id="bellnote">เตือนก่อนเมื่อราคาเข้าใกล้เส้น และเตือนอีกครั้งเมื่อเบรก</span></div>
-<details id="kf"><summary id="ksum">ใช้ราคา XAU/USD จาก Twelve Data</summary>
-<form id="kform"><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง API key ที่นี่" aria-label="Twelve Data API key"><button>บันทึก</button><button type="button" id="kdel">ลบคีย์</button></form>
-<p id="kmsg" role="status">คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้ และส่งไปที่ Twelve Data เท่านั้น</p></details>
-<details id="pf"><summary>แจ้งเตือนเบรกเข้ามือถือ แม้ปิดเว็บ</summary>
-<p>เตือนเข้า Telegram เมื่อแพทเทิร์นเบรก ปิดผ่านแนวหลักหรือแนวรอง หรือโครงสร้าง 4H D เบรก อย่างใดอย่างหนึ่ง ภายในราว 5 นาทีหลังแท่ง 1H ปิด ตั้งครั้งเดียว ฟรี</p>
-<ol><li>ใน Telegram เปิด <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> ส่ง /newbot ตั้งชื่อ แล้วคัดลอก token ที่ได้</li>
-<li>เปิดบอตที่เพิ่งสร้าง กด Start แล้วพิมพ์อะไรก็ได้หนึ่งข้อความ</li>
-<li>วาง token แล้วกดคัดลอกสคริปต์<form id="pff"><input id="pft" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง token ของบอต" aria-label="Telegram bot token"><button>คัดลอกสคริปต์</button></form><p id="pfm" role="status">token ไม่ถูกบันทึกหรือส่งออกจากหน้านี้</p><textarea id="pfs" readonly hidden aria-label="สคริปต์สำหรับ Google Apps Script"></textarea></li>
-<li>เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Google Apps Script</a> ลบโค้ดเดิมทั้งหมด วางสคริปต์ แล้วกดบันทึก</li>
-<li>เลือกฟังก์ชัน start กดเรียกใช้ แล้วกดอนุญาต ถ้า Google ขึ้นว่ายังไม่ได้ยืนยันแอป ให้กด ขั้นสูง แล้วไปต่อ เพราะเป็นสคริปต์ของคุณเอง</li></ol>
-<p>สำเร็จแล้วบอตจะส่งข้อความ "เชื่อมแจ้งเตือนทองสำเร็จ" ทันที ในสคริปต์มีคีย์ของคุณ อย่าส่งให้คนอื่น ถ้าเปลี่ยนแนวรับแนวต้านให้คัดลอกไปวางทับแล้วรัน start ใหม่</p></details>
-<div id="near" hidden><h2>ใกล้เกิด เตรียมจับตา</h2><ul></ul></div>
 <div id="rp" hidden>
   <form id="rpf"><label for="rpd">เริ่มเล่นจาก</label><input id="rpd" type="datetime-local" step="3600" required><button class="p">เริ่ม</button><button type="button" id="rpr">สุ่มวัน</button></form>
   <div class="fl"><span>เตือนกรอบ</span><span id="rpa" class="fl"></span><label><input type="checkbox" id="rph" checked>หยุดเมื่อมีเตือน</label></div>
@@ -127,28 +121,45 @@ section h2.t{font-size:24px;margin:34px 0 2px}
     <select id="rps" aria-label="ความเร็ว"><option value="1000">ช้า</option><option value="400" selected>ปกติ</option><option value="150">เร็ว</option><option value="30">เร็วสุด</option></select></div>
   <p id="rpm" role="status">เลือกวันเวลาแล้วกดเริ่ม กราฟทุกกรอบจะย้อนไปวันนั้น</p></div>
 <p class="sub" id="warn" style="margin-bottom:12px;max-width:75ch"></p>
-<div id="pos" hidden></div>
-<div id="now" hidden><h2>ตอนนี้เกิดอะไรขึ้น</h2><div id="nowt"></div><p id="nows"></p><div id="nowl"></div></div>
-<details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
-  <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
-  <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
-  <p id="srm" role="status"></p></form></details>
 <div class="main">
   <div class="plot"><div class="cw"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="axp" title="ลากขึ้นลงเพื่อยืดหดราคา"></div><div id="axt" title="ลากซ้ายขวาเพื่อยืดหดเวลา"></div></div><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
     <div id="fpk" role="group" aria-label="เลือกแพทเทิร์น"></div>
     <p id="vol" role="status"></p><p id="lqt" hidden></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
-    <div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span>
-      <label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
+    <div class="bar"><label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
       <label><input type="checkbox" id="lqo" checked>LQ</label>
-      <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></div>
+      <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span></div>
+    <details id="lg" class="fold"><summary>สัญลักษณ์และวิธีเลื่อนกราฟ</summary><div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></details></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
+<details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
+  <label>แนวต้าน<input id="srt" inputmode="decimal" autocomplete="off" placeholder="เช่น 3650"></label><label>แนวรับ<input id="srb" inputmode="decimal" autocomplete="off" placeholder="เช่น 3600"></label>
+  <button class="p">แสดงแนว</button><button type="button" id="srx" hidden>ลบ</button><label id="srcl" hidden><input type="checkbox" id="src3">ราคาอยู่กลางจอ</label>
+  <p id="srm" role="status"></p></form></details>
+<div class="al"><button id="bell" aria-pressed="false">เปิดเสียงและแจ้งเตือน</button><button id="rpo" aria-pressed="false">เล่นย้อนหลัง</button><span class="sub" id="bellnote">เตือนก่อนเมื่อราคาเข้าใกล้เส้น และเตือนอีกครั้งเมื่อเบรก</span></div>
+<div id="pos" hidden></div>
+<div id="near" hidden><h2>ใกล้เกิด เตรียมจับตา</h2><ul></ul></div>
+<div id="now" hidden><h2>ตอนนี้เกิดอะไรขึ้น</h2><div id="nowt"></div><details id="nwd" class="fold"><summary>ดูทีละกรอบเวลา</summary><p id="nows"></p><div id="nowl"></div></details></div>
 <section id="sim" hidden><h2 class="t">จำลองเทรด</h2><p class="sub" id="sims"></p><div id="simw" role="group" aria-label="วิธีจำลอง"></div><form id="simm" hidden><label>ทุน (ดอลลาร์)<input id="simc" type="number" inputmode="decimal" min="10" max="100000000" step="any" required></label><label>เสี่ยงต่อไม้ (%)<input id="simr" type="number" inputmode="decimal" min="0.05" max="5" step="any" required></label><label>บัญชี<select id="sima"><option value="">ปกติ</option><option value="1">เซนต์</option></select></label><button>คำนวณ</button><p id="simk" role="status"></p></form><div id="simb"></div></section>
 <section id="log" hidden><h2 class="t">บันทึกการเตือน</h2><p class="sub" id="logs"></p><ol id="logl"></ol></section>
+<details id="pgd" class="big"><summary><span>แพทเทิร์นทั้ง 18 แบบ</span><b id="pgn"></b></summary>
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
+</details>
+<section id="set"><h2 class="t">ตั้งค่า</h2><details id="kf"><summary id="ksum">ใช้ราคา XAU/USD จาก Twelve Data</summary>
+<form id="kform"><input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง API key ที่นี่" aria-label="Twelve Data API key"><button>บันทึก</button><button type="button" id="kdel">ลบคีย์</button></form>
+<p id="kmsg" role="status">คีย์เก็บไว้ในเบราว์เซอร์เครื่องนี้ และส่งไปที่ Twelve Data เท่านั้น</p></details>
+<details id="pf"><summary>แจ้งเตือนเบรกเข้ามือถือ แม้ปิดเว็บ</summary>
+<p>เตือนเข้า Telegram เมื่อแพทเทิร์นเบรก ปิดผ่านแนวหลักหรือแนวรอง หรือโครงสร้าง 4H D เบรก อย่างใดอย่างหนึ่ง ภายในราว 5 นาทีหลังแท่ง 1H ปิด ตั้งครั้งเดียว ฟรี</p>
+<ol><li>ใน Telegram เปิด <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> ส่ง /newbot ตั้งชื่อ แล้วคัดลอก token ที่ได้</li>
+<li>เปิดบอตที่เพิ่งสร้าง กด Start แล้วพิมพ์อะไรก็ได้หนึ่งข้อความ</li>
+<li>วาง token แล้วกดคัดลอกสคริปต์<form id="pff"><input id="pft" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="วาง token ของบอต" aria-label="Telegram bot token"><button>คัดลอกสคริปต์</button></form><p id="pfm" role="status">token ไม่ถูกบันทึกหรือส่งออกจากหน้านี้</p><textarea id="pfs" readonly hidden aria-label="สคริปต์สำหรับ Google Apps Script"></textarea></li>
+<li>เปิด <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Google Apps Script</a> ลบโค้ดเดิมทั้งหมด วางสคริปต์ แล้วกดบันทึก</li>
+<li>เลือกฟังก์ชัน start กดเรียกใช้ แล้วกดอนุญาต ถ้า Google ขึ้นว่ายังไม่ได้ยืนยันแอป ให้กด ขั้นสูง แล้วไปต่อ เพราะเป็นสคริปต์ของคุณเอง</li></ol>
+<p>สำเร็จแล้วบอตจะส่งข้อความ "เชื่อมแจ้งเตือนทองสำเร็จ" ทันที ในสคริปต์มีคีย์ของคุณ อย่าส่งให้คนอื่น ถ้าเปลี่ยนแนวรับแนวต้านให้คัดลอกไปวางทับแล้วรัน start ใหม่</p></details>
+</section>
+<details class="big" id="hlp"><summary><span>วิธีอ่านและข้อจำกัด</span></summary>
 <div class="note">
   <p><b>อ่านผลอย่างไร</b> “ยังไม่สมบูรณ์” คือเจอเค้าของรูปแล้วแต่ราคายังไม่กลับตัวครบจุดสุดท้าย รูปอาจเปลี่ยนหรือหายได้ “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” คือมีแท่งที่ปิดทะลุเส้นแล้ว ระบบใช้เฉพาะแท่งที่ปิดแล้ว และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
   <p><b>โอกาสและจุดปลอดภัย</b> โอกาสคิดจากระยะถึงจุดเบรกเทียบกับจุดเสียรูป และโครงสร้างของกรอบนั้นกับกรอบใหญ่กว่า ราคายิ่งใกล้เส้น % ยิ่งสูง จุดปลอดภัยคือปิดเลยเส้นเบรกอีกครึ่ง ATR ย้อนหลังเบรกหลอกลดจาก 38% เหลือ 31% แลกกับราคาที่ไกลจากเส้นขึ้น</p>
@@ -157,9 +168,10 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <p><b>LQ (สภาพคล่อง)</b> จุดที่มักมี SL กองอยู่ คือเหนือยอดและใต้ก้นที่ราคายังไม่กลับไปแตะ ยอดหรือก้นที่เท่ากันหลายจุดมักกองหนากว่า “กวาด” คือไส้แท่งทะลุแล้วปิดกลับเข้ามา คำนวณจากกราฟ ไม่ใช่ข้อมูลคำสั่งซื้อขายจริง ย้อนหลังหลังโดนกวาดราคากลับฝั่งแค่ราว 43–48% จึงไม่ใช่สัญญาณเข้าไม้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
-  <p id="srcnote"></p>
+  </div></details>
+<p class="sub foot">ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p><p class="sub foot" id="srcnote"></p>
 </div>
-</div>
+<nav id="nav" aria-label="ไปยังส่วนต่าง ๆ"><button data-go="">กราฟ</button><button data-go="now">สรุป</button><button data-go="sim">จำลอง</button><button data-go="pgd">แพทเทิร์น</button><button data-go="set">ตั้งค่า</button></nav>
 <div id="toast" role="alert" hidden><span></span><button>รับทราบ</button></div>
 <script src="engine.js"></script>
 <script src="replay.js"></script>
@@ -259,6 +271,14 @@ const chanceOf = (o, k) => { const c = GoldEngine.chance(o, data['1h'].C.at(-1).
 const pct = p => Math.round(p * 100) + '%', side1 = d => d > 0 ? 'เบรกขึ้น' : 'เบรกลง', past = d => d > 0 ? 'ปิดเหนือ' : 'ปิดต่ำกว่า';
 const pats = k => [...data[k].found, ...data[k].part], setPx = (L, p) => { for (const o of L) o.px = GoldEngine.proximity(o, p); };
 const join = (base, part) => base.some(isLive) ? [...base, ...part] : [...part, ...base.filter(o => !part.some(q => q.id === o.id))];
+const pickTf = () => { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = (data[tf].found.find(o => o.px) || data[tf].view[0])?.id ?? null; };
+// แสดงข้อมูลที่เก็บไว้ไปพลางระหว่างรอราคาใหม่ ไม่เตือนและไม่เดินผลจำลองจากข้อมูลนี้ แท่งที่ยังไม่จบตอนเก็บและหมดเวลาไปแล้วไม่เอา
+let stale = false;
+function warm() {
+  const now = Date.now(); if (!key || TF.some(([k]) => !(cache[k]?.C?.length > 40)) || now - cache['1h'].at > 7 * DAYMS) return;
+  src = TD; stale = true; loadedAt = cache['1h'].at; for (const [k, , m] of TF) data[k] = scan(k, m, cache[k].C.filter(c => c.t + m * 6e4 <= cache[k].at || c.t + m * 6e4 > now).map(c => ({ ...c })));
+  pickTf(); $('src').textContent = src.name; fitView(); render(); liveUI();
+}
 async function load() {
   if (busy || RP) return; busy = true;
   let got = null; const was = src, usedKey = key; keyErr = '';
@@ -276,11 +296,11 @@ async function load() {
     if (!old) { $('head').textContent = 'ยังไม่มีข้อมูลราคา'; $('info').textContent = ''; }
     return;
   }
-  const first = !Object.keys(data).length;
+  const first = !Object.keys(data).length; if (stale) { stale = false; data = {}; }
   TF.forEach(([k, , m], i) => {
     data[k] = scan(k, m, got[i]);
   });
-  if (first) { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? null; }
+  if (first) pickTf();
   const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
   $('src').textContent = src.name; loadedAt = Date.now(); stream(); liveUI();
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย ${src.ws ? 'ราคาวิ่งสดขณะเปิดหน้าไว้ ถ้าสัญญาณสดหลุดจะ' : 'หน้านี้'}โหลดใหม่เองทุก ${src.every || '1 นาที'}`;
@@ -306,7 +326,7 @@ function stream() {
     WS.on = true; WS.wait = 2000; WS.last = Date.now(); tick(p);
   };
 }
-let nextPaint = 0, sig = '';
+let nextPaint = 0, lateT = 0, lateP = 0, sig = '';
 const signature = () => TF.map(([k]) => pats(k).map(o => o.id + o.status[0] + (o.px ? o.px.stage + o.px.dir : ''))).join() + MSTF.map(k => msNow(k).map(a => a.key + a.st)).join();
 const msNow = k => data[k]?.ms ? GoldEngine.msAlerts(data[k].ms, data['1h'].C.at(-1).c) : [];
 function tick(p) {
@@ -316,7 +336,8 @@ function tick(p) {
   let rolled = false;
   for (const [k, , m] of TF) { if (newBar(k, m * 6e4, now, p)) { data[k] = scan(k, m, data[k].C); rolled = true; } const l = data[k].C.at(-1); if (l.t + m * 6e4 > now) touch(l, p); setPx(pats(k), p); }
   if (rolled) { if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null; render(); alerts(); }      // แท่งเพิ่งปิด วิเคราะห์ใหม่ทันที
-  if (now < nextPaint) return; nextPaint = now + 250; paint(p);
+  if (now < nextPaint) { lateP = p; lateT ||= setTimeout(() => { lateT = 0; if (!RP && data[tf]) { nextPaint = Date.now() + 250; paint(lateP); } }, nextPaint - now); return; }      // มาถี่ รวบไว้วาดราคาล่าสุดทีเดียว
+  clearTimeout(lateT); lateT = 0; nextPaint = now + 250; paint(p);
 }
 // แท่งเดิมหมดเวลาแล้ว เปิดแท่งใหม่จากราคาสดทันที ไม่ต้องรอโหลดรอบถัดไป (ทำสำเนา ไม่แตะแท่งที่เก็บไว้จากแหล่งราคา)
 function newBar(k, ms, now, p) {
@@ -334,7 +355,7 @@ const nearText = o => `${stName(o)} ${o.px.gap > 0 ? `อีก ${fmt(o.px.gap)}
 function liveUI() {
   if (RP) { $('src').textContent = `${RP.name} เล่นย้อนหลัง`; $('live').className = ''; $('live').textContent = ''; return; }
   if (!src) return; const hm = (t, s) => new Date(t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', ...(s && { second: '2-digit' }) });
-  $('live').className = WS.on ? 'on' : ''; $('live').textContent = WS.on ? `สด ${hm(WS.last, 1)}` : paused() ? 'ตลาดปิด ราคาปิดล่าสุด' : `อัปเดต ${hm(loadedAt)} น.`;
+  $('live').className = WS.on ? 'on' : ''; $('live').textContent = WS.on ? `สด ${hm(WS.last, 1)}` : paused() ? 'ตลาดปิด ราคาปิดล่าสุด' : `อัปเดต ${hm(loadedAt)} น.${stale ? ' กำลังดึงราคาใหม่…' : ''}`;
 }
 setInterval(() => {
   if (document.hidden && !bell) return;
@@ -459,6 +480,7 @@ function render() {
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
     return `<article class="card ${f.some(x => isLive(x.o)) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join(''));
+  if (data[tf]) $('pgn').textContent = `พบ ${PAT.filter(p => TF.some(([k]) => (data[k]?.view || []).some(o => o.id === p[0] && isLive(o)))).length} แบบ`;
   msUI(); srUI(); if (data['1h']) volUI(); nowUI(); if (data[tf]) sig = signature();
   side(); draw();
 }
@@ -627,7 +649,7 @@ $('rpx').onclick = leave; $('rpe').onclick = () => { halt(); $('rpf').hidden = f
 $('retry').onclick = () => load();
 function keyUI() {
   $('ksum').textContent = !key ? 'ใช้ราคา XAU/USD จาก Twelve Data' : keyErr ? `${keyErr} ตอนนี้ใช้ราคา PAXG แทน` : 'Twelve Data เชื่อมต่อแล้ว';
-  $('kdel').hidden = !key; if (key && keyErr) $('kf').open = true;
+  $('kdel').hidden = !key; if (key && keyErr) $('kf').open = true; $('kwarn').hidden = !(key && keyErr); $('kwarn').textContent = `${keyErr} ตอนนี้ใช้ราคาสำรอง แตะเพื่อดูการตั้งค่า`;
 }
 $('kform').onsubmit = e => {
   e.preventDefault(); const v = $('key').value.trim();
@@ -654,7 +676,7 @@ const WHY = { stop: 'โดน SL', target: 'ถึง TP', flip: 'รูปก�
 const usd = pt => `${pt < 0 ? '−' : '+'}$${fmt(Math.abs(pt) / 100)}`, simSrc = () => key ? 'XAU' : 'PAXG', simFrom = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 let sims = store.get('gold-sim', {}); for (const k in sims) if (sims[k].ver !== SIM.VER) delete sims[k];
 
-let btOpen = false, simWay = store.get('gold-simway', 'h4'), simBusy = false, simRetry = 0, simMsg = ''; if (!SWAY.some(w => w[0] === simWay)) simWay = 'h4';
+let btOpen = false, ruleOpen = false, simWay = store.get('gold-simway', 'h4'), simBusy = false, simRetry = 0, simMsg = ''; if (!SWAY.some(w => w[0] === simWay)) simWay = 'h4';
 const PAIRSPAN = 300;                                             // แท่ง 4H ย้อนกี่วันตอนเริ่มนับ ให้พอหาโครงสร้างวัน
 let purse = { cap: 30000, pct: .5, cent: false, ...store.get('gold-purse', {}) };
 const simReal = () => key ? src === TD : src === SOURCES[0];        // แหล่งสำรองราคาไม่ตรงกัน ไม่เอามาปน
@@ -690,6 +712,7 @@ function simLive() {
   const st = sims[simSrc()]; if (!st) return null; if (!simReal() || RP) return st.v;
   const C = data['1h']?.C, b = C?.at(-1); return b && b.t >= SIM.START && b.t > st.last && C.at(-2)?.t === st.last && b.t + HOUR > Date.now() ? SIM.live(st, b, simLines()) : st.v;
 }
+const rule = t => `<details class="fold" id="rul"${ruleOpen ? ' open' : ''}><summary>กติกาของวิธีนี้</summary><p class="m">${t}</p></details>`;
 function btUI() {
   const cell = ([w, a, g, d]) => `<td>${w}</td><td>${a}%</td><td class="${g > 0 ? 'u' : 'd'}">${sgn(g, 1)}</td><td>${d.toFixed(1)}</td>`, tbl = (n, t) => `<h3>${t}</h3><table><thead><tr><th>วิธี</th><th>ไม้/สัปดาห์</th><th>ชนะ</th><th>กำไร R</th><th>ติดลบ R</th></tr></thead><tbody>${SWAY.map(([k, m]) => `<tr${k === simWay ? ' class="on"' : ''}><th scope="row">${m}</th>${cell(BT[k][n])}</tr>`).join('')}</tbody></table>`;
   return `<details class="hr" id="bt"${btOpen ? ' open' : ''}><summary>เทียบผลย้อนหลังทุกวิธี</summary>${tbl(0, 'มี.ค. ถึง ธ.ค. 69')}${tbl(1, 'มิ.ย. 67 ถึง ก.พ. 69')}<p class="m">ติดลบ = ขาดทุนสะสมลึกสุดของไม้ที่ปิดแล้ว ตัวเลขย้อนหลังเลือกมาจากหลายสิบแบบ ผลจริงมักต่ำกว่านี้</p></details>`;
@@ -704,7 +727,7 @@ function pairUI(s, st, px, off, n) {
   const agree = st.tr && st.day === st.tr;
   out += `<div class="hr"><h3>รอไม้ถัดไป</h3><p>โครงสร้าง 4H ${nm(st.tr)} โครงสร้างวัน ${nm(st.day)}</p><p>วิธี 3: ${!st.tr ? 'รอโครงสร้าง 4H ชัดก่อน' : !agree ? 'ยังไม่เข้า รอโครงสร้างวันตรงกับ 4H' : `รอแพทเทิร์น 1H เบรก${st.tr > 0 ? 'ขึ้น' : 'ลง'}แล้วจะ ${B}${mac === st.tr ? '' : ` แต่ MACD 1H ยังไม่ตรงฝั่ง ถ้าเบรกตอนนี้จะยังไม่เข้า`}`}</p><p>วิธี 5: ${!st.tr ? 'รอโครงสร้าง 4H ชัดก่อน' : s.wait.length ? `รอราคากลับมาแตะ${s.wait.map(q => ` ${q.main ? 'แนวหลัก' : 'แนวรอง'} ${fmt(q.v)}`).join(' หรือ')} แล้วจะ ${B}` : `รอแท่ง 4H สี${st.tr > 0 ? 'เขียวปิดเหนือ' : 'แดงปิดต่ำกว่า'}แนวรองหรือแนวหลัก แล้วกลับมาแตะ จะ ${B}`}</p></div>`;
   out += `<div class="hr"><h3>ผลรวม ${n.n} ไม้ที่จบแล้ว</h3>${n.n ? `<dl><div><dt>ชนะ / แพ้</dt><dd>${n.win} / ${n.lose} (${pct(n.win / n.n)})</dd></div><div><dt>รวม</dt><dd class="${cls(n.r)}">${sgn(n.r, 1)}R</dd></div><div><dt>เป็นเงิน</dt><dd class="${cls(m.bal - purse.cap)}">${cash(m.bal - purse.cap)}</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${n.streak} ไม้</dd></div></dl>${n.n < 30 ? '<p class="m">ยังไม่ถึง 30 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}<ol>${s.log.slice(-30).reverse().map(t => { const q = m.lots.get(t); return `<li><span>${side(t.dir)} ${simName(t)}${addTag(t)}<small>${wayOf(t)} ${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small><small>${lotTxt(q)}</small></span><span class="${cls(t.r)}">${q ? cash(q * size * t.r * t.risk) : '–'}<small>${sgn(t.r, 2)}R</small></span></li>`; }).join('')}</ol>${s.log.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}` : '<p class="m">ไม้แรกที่จบจะขึ้นตรงนี้</p>'}</div>`;
-  out += `<p class="m hr">กติกา: วิธี 3 เหมือน "1H รูปละ 2 ไม้" แต่เปิดไม้เฉพาะเมื่อโครงสร้างกราฟวัน (นับเฉพาะวันที่จบแล้ว) ไปทางเดียวกับ 4H และถือได้สูงสุด ${SIM.WAYS.day.max} ไม้ วิธี 5 เหมือน "แท่ง 4H สีตรงทิศ รอรีเทสแนว" ทุกอย่าง ไม่จำกัดไม้ สองวิธีทำงานแยกกันจึงอาจถือคนละฝั่งได้ ล็อต = เงินที่ปิดแล้วตอนเข้า × ความเสี่ยงต่อไม้ ÷ ระยะ SL ปัดลง ถ้าต่ำกว่า 0.01 ล็อตจะข้ามไม้นั้น เปลี่ยนทุนหรือความเสี่ยงแล้วคิดเงินใหม่ทั้งหมด ไม้ไม่เปลี่ยน ย้อนหลังเคยถือพร้อมกัน 26 ไม้ ช่วง มิ.ย. 63 ถึง พ.ค. 67 กำไรเพียง 137R ติดลบหนักสุด 33R หักสเปรดแล้ว ยังไม่หักสวอป</p>`;
+  out += rule(`วิธี 3 เหมือน "1H รูปละ 2 ไม้" แต่เปิดไม้เฉพาะเมื่อโครงสร้างกราฟวัน (นับเฉพาะวันที่จบแล้ว) ไปทางเดียวกับ 4H และถือได้สูงสุด ${SIM.WAYS.day.max} ไม้ วิธี 5 เหมือน "แท่ง 4H สีตรงทิศ รอรีเทสแนว" ทุกอย่าง ไม่จำกัดไม้ สองวิธีทำงานแยกกันจึงอาจถือคนละฝั่งได้ ล็อต = เงินที่ปิดแล้วตอนเข้า × ความเสี่ยงต่อไม้ ÷ ระยะ SL ปัดลง ถ้าต่ำกว่า 0.01 ล็อตจะข้ามไม้นั้น เปลี่ยนทุนหรือความเสี่ยงแล้วคิดเงินใหม่ทั้งหมด ไม้ไม่เปลี่ยน ย้อนหลังเคยถือพร้อมกัน 26 ไม้ ช่วง มิ.ย. 63 ถึง พ.ค. 67 กำไรเพียง 137R ติดลบหนักสุด 33R หักสเปรดแล้ว ยังไม่หักสวอป`);
   out += btUI(); if (!off) simAlert(s, m.lots); return out;
 }
 function simUI() {
@@ -727,7 +750,7 @@ function simUI() {
     if (W.line || held < W.max) out += `<div class="hr"><h3>${P.length ? 'รอไม้ถัดไป' : 'ยังไม่มีไม้'}</h3><p>${st.tr ? `โครงสร้าง 4H ${st.tr > 0 ? 'ขาขึ้น' : 'ขาลง'} ${W.line ? (wait.length ? `รอราคากลับมาแตะ${wait.map(q => ` ${q.main ? 'แนวหลัก' : 'แนวรอง'} ${fmt(q.v)}`).join(' หรือ')} แล้วจะ ${st.tr > 0 ? 'Buy' : 'Sell'}` : `รอแท่ง 4H สี${st.tr > 0 ? 'เขียวปิดเหนือแนวรองหรือแนวหลักแล้วย่อมาแตะ จะ Buy' : 'แดงปิดต่ำกว่าแนวรองหรือแนวหลักแล้วเด้งมาแตะ จะ Sell'}`) : `รอแพทเทิร์น ${K} เบรก${st.tr > 0 ? 'ขึ้นแล้วจะ Buy' : 'ลงแล้วจะ Sell'}`}` : 'โครงสร้าง 4H ยังไม่ชัด รอก่อน'}</p>${W.line ? '' : `<p>MACD ${K} ${mac > 0 ? 'เหนือ 0' : 'ต่ำกว่า 0'} ${!st.tr ? '' : mac === st.tr ? `ตรงฝั่ง ${st.tr > 0 ? 'Buy' : 'Sell'} แล้ว` : `ยังไม่ตรงฝั่ง ${st.tr > 0 ? 'Buy' : 'Sell'} ถ้าเบรกตอนนี้จะยังไม่เข้า`}</p>`}${st.tr && P.some(p => p.dir !== st.tr) ? '<p>ยังถือไม้ฝั่งตรงข้ามอยู่ ต้องปิดก่อนจึงจะเปิดไม้ใหม่</p>' : ''}</div>`;
     out += `<div class="hr"><h3>ผลรวม ${s.n} ไม้ที่จบแล้ว</h3>${s.n ? `<dl><div><dt>ชนะ / แพ้</dt><dd>${s.win} / ${s.lose} (${pct(s.win / s.n)})</dd></div><div><dt>รวม</dt><dd class="${cls(s.r)}">${sgn(s.r, 1)}R</dd></div><div><dt>รวมจุด${W.adds ? ' (คิดตามล็อต)' : ''}</dt><dd class="${cls(s.pt)}">${sgn(s.pt)}</dd></div><div><dt>${W.adds ? 'ไม้หลัก 0.04 ล็อต' : 'ต่อ 0.01 ล็อต'}</dt><dd class="${cls(s.pt)}">${usd(s.pt * (W.adds ? 4 : 1))}</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${s.streak} ไม้</dd></div></dl>${s.n < 30 ? '<p class="m">ยังไม่ถึง 30 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}
       <ol>${L.slice(-30).reverse().map(t => `<li><span>${side(t.dir)} ${simName(t)}${t.early ? ' (ก่อนครบ)' : ''}${addTag(t)}<small>${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small></span><span class="${cls(t.r)}">${sgn(t.r, 2)}R<small>${sgn(simPt(t))} จุด</small></span></li>`).join('')}</ol>${L.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}` : '<p class="m">ไม้แรกที่จบจะขึ้นตรงนี้</p>'}</div>`;
-    out += W.line ? `<p class="m hr">กติกา: ไม่ใช้แพทเทิร์น เมื่อแท่ง 4H ปิดข้ามแนวรองหรือแนวหลัก (1H/4H) ในทิศเดียวกับโครงสร้าง 4H และสีแท่งตรงทิศ (Buy แท่งเขียว Sell แท่งแดง) ไม่ดู MACD รอราคากลับมาแตะแนวที่เพิ่งข้ามแล้วเข้าที่แนวนั้น ถ้าข้ามหลายแนวในแท่งเดียวใช้แนวที่ใกล้ราคาปิดที่สุด ยกเลิกถ้ารอเกิน ${W.wait} แท่ง 4H หรือโครงสร้างเปลี่ยนทิศ SL ที่ LL ล่าสุดของ 4H (Buy) หรือ HH ล่าสุด (Sell) ตอนที่เข้า ไม่ตั้ง TP ปิดเมื่อโดน SL หรือเมื่อไม้มีกำไรแล้ว 4H ทำ HH ใหม่ (Buy) LL ใหม่ (Sell) HH/LL ใหม่นับเมื่อราคาย่อกลับราว 2 ATR จนยืนยันแล้ว ราคาที่ปิดจึงไม่ใช่ยอดหรือก้นพอดี ไม่จำกัดจำนวนไม้ แนวเดิมเปิดซ้ำได้ แต่ถือฝั่งเดียว ไม่เปิดสวนไม้ที่ถืออยู่ แต่ละไม้เสี่ยง 1R ถ้าผิดทางอาจเสียพร้อมกันทุกไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น ซึ่งกว้างไม่เท่ากัน ควรคิดล็อตจากระยะ SL ทุกไม้ 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต</p>` : `<p class="m hr">กติกา: แท่ง ${K} ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H และเส้น MACD (12, 26) ของ ${K} อยู่ฝั่งเดียวกัน (Buy เหนือ 0 Sell ต่ำกว่า 0) เข้าที่ราคาเปิดแท่ง 1H ถัดไป ไม่รอแนวรับแนวต้าน ไม่ไล่ราคาถ้าเลยเส้นรูปเกิน 1 ATR (ระยะเฉลี่ยของแท่ง ${K} หนึ่งแท่ง) SL ที่จุดเสียรูป ปิดเมื่อโดน SL ถึง TP 1:${W.tp} หรือเมื่อไม้มีกำไรแล้ว 4H ทำ HH ใหม่ (Buy) LL ใหม่ (Sell) หรือแพทเทิร์น ${K} เบรกฝั่งตรงข้าม HH/LL ใหม่นับเมื่อราคาย่อกลับราว 2 ATR จนยืนยันแล้ว ราคาที่ปิดจึงไม่ใช่ยอดหรือก้นพอดี ${W.adds ? `ไม้เติม: เมื่อราคาวิ่งถูกทางถึงแนวรองถัดไป เติมล็อต 50% ของไม้หลัก ถึงแนวรองต่อไปเติมอีก 25% เช่น 0.04 แล้ว 0.02 แล้ว 0.01 ใช้ SL และ TP เดียวกับไม้หลักและปิดพร้อมกัน ใช้แนว 1H/4H ที่ตั้งไว้ตอนไม้หลักเปิด ถ้าแท่งเดียวแตะทั้งแนวเติมและ SL นับว่าเติมแล้วโดน SL ` : ''}${W.back ? `ไม้ที่สอง: รอราคากลับมาแตะเส้นรูปที่เพิ่งเบรกภายใน ${W.back} ชั่วโมง แล้วเข้าอีกไม้ SL และ TP ราคาเดียวกับไม้แรก ยกเลิกถ้าไม้แรกปิดก่อน ` : ''}ถือได้สูงสุด ${W.max} ${W.adds ? 'ไม้หลัก' : 'ไม้'}ฝั่งเดียวกัน แต่ละไม้${W.adds ? 'หลัก' : ''}เสี่ยง 1R ถ้าผิดทางอาจเสียพร้อมกัน${W.adds ? 'ทั้งไม้หลักและไม้เติม' : ` ${W.max} ไม้`} หักสเปรดแล้ว 1R = ระยะ SL ของไม้${W.adds ? 'หลัก' : 'นั้น'} 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
+    out += W.line ? rule(`ไม่ใช้แพทเทิร์น เมื่อแท่ง 4H ปิดข้ามแนวรองหรือแนวหลัก (1H/4H) ในทิศเดียวกับโครงสร้าง 4H และสีแท่งตรงทิศ (Buy แท่งเขียว Sell แท่งแดง) ไม่ดู MACD รอราคากลับมาแตะแนวที่เพิ่งข้ามแล้วเข้าที่แนวนั้น ถ้าข้ามหลายแนวในแท่งเดียวใช้แนวที่ใกล้ราคาปิดที่สุด ยกเลิกถ้ารอเกิน ${W.wait} แท่ง 4H หรือโครงสร้างเปลี่ยนทิศ SL ที่ LL ล่าสุดของ 4H (Buy) หรือ HH ล่าสุด (Sell) ตอนที่เข้า ไม่ตั้ง TP ปิดเมื่อโดน SL หรือเมื่อไม้มีกำไรแล้ว 4H ทำ HH ใหม่ (Buy) LL ใหม่ (Sell) HH/LL ใหม่นับเมื่อราคาย่อกลับราว 2 ATR จนยืนยันแล้ว ราคาที่ปิดจึงไม่ใช่ยอดหรือก้นพอดี ไม่จำกัดจำนวนไม้ แนวเดิมเปิดซ้ำได้ แต่ถือฝั่งเดียว ไม่เปิดสวนไม้ที่ถืออยู่ แต่ละไม้เสี่ยง 1R ถ้าผิดทางอาจเสียพร้อมกันทุกไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น ซึ่งกว้างไม่เท่ากัน ควรคิดล็อตจากระยะ SL ทุกไม้ 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต`) : rule(`แท่ง ${K} ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H และเส้น MACD (12, 26) ของ ${K} อยู่ฝั่งเดียวกัน (Buy เหนือ 0 Sell ต่ำกว่า 0) เข้าที่ราคาเปิดแท่ง 1H ถัดไป ไม่รอแนวรับแนวต้าน ไม่ไล่ราคาถ้าเลยเส้นรูปเกิน 1 ATR (ระยะเฉลี่ยของแท่ง ${K} หนึ่งแท่ง) SL ที่จุดเสียรูป ปิดเมื่อโดน SL ถึง TP 1:${W.tp} หรือเมื่อไม้มีกำไรแล้ว 4H ทำ HH ใหม่ (Buy) LL ใหม่ (Sell) หรือแพทเทิร์น ${K} เบรกฝั่งตรงข้าม HH/LL ใหม่นับเมื่อราคาย่อกลับราว 2 ATR จนยืนยันแล้ว ราคาที่ปิดจึงไม่ใช่ยอดหรือก้นพอดี ${W.adds ? `ไม้เติม: เมื่อราคาวิ่งถูกทางถึงแนวรองถัดไป เติมล็อต 50% ของไม้หลัก ถึงแนวรองต่อไปเติมอีก 25% เช่น 0.04 แล้ว 0.02 แล้ว 0.01 ใช้ SL และ TP เดียวกับไม้หลักและปิดพร้อมกัน ใช้แนว 1H/4H ที่ตั้งไว้ตอนไม้หลักเปิด ถ้าแท่งเดียวแตะทั้งแนวเติมและ SL นับว่าเติมแล้วโดน SL ` : ''}${W.back ? `ไม้ที่สอง: รอราคากลับมาแตะเส้นรูปที่เพิ่งเบรกภายใน ${W.back} ชั่วโมง แล้วเข้าอีกไม้ SL และ TP ราคาเดียวกับไม้แรก ยกเลิกถ้าไม้แรกปิดก่อน ` : ''}ถือได้สูงสุด ${W.max} ${W.adds ? 'ไม้หลัก' : 'ไม้'}ฝั่งเดียวกัน แต่ละไม้${W.adds ? 'หลัก' : ''}เสี่ยง 1R ถ้าผิดทางอาจเสียพร้อมกัน${W.adds ? 'ทั้งไม้หลักและไม้เติม' : ` ${W.max} ไม้`} หักสเปรดแล้ว 1R = ระยะ SL ของไม้${W.adds ? 'หลัก' : 'นั้น'} 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL`);
     out += btUI(); if (!off) simAlert(v[simWay]);
   }
   put($('simb'), out); posUI(v, px, off);
@@ -752,19 +775,13 @@ function simAlert(s, lots) {
 }
 $('simc').value = purse.cap; $('simr').value = purse.pct; $('sima').value = purse.cent ? '1' : '';
 $('simm').onsubmit = e => { e.preventDefault(); purse = { cap: +$('simc').value, pct: +$('simr').value, cent: !!$('sima').value }; store.set('gold-purse', purse); $('simk').textContent = `คิดใหม่แล้ว เสี่ยงไม้ละ ${cash(purse.cap * purse.pct / 100, false)}${purse.pct > 1 ? ' เกิน 1% ต่อไม้ถือว่าสูง เพราะเคยถือพร้อมกัน 26 ไม้' : ''}`; document.activeElement?.blur(); simUI(); };
-$('simb').addEventListener('toggle', e => { if (e.target.id === 'bt') btOpen = e.target.open; }, true);
+$('simb').addEventListener('toggle', e => { if (e.target.id === 'bt') btOpen = e.target.open; if (e.target.id === 'rul') ruleOpen = e.target.open; }, true);
 $('simw').onclick = e => { const b = e.target.closest('[data-sim]'); if (!b) return; simWay = b.dataset.sim; store.set('gold-simway', simWay); simUI(); $('simw').querySelector(`[data-sim="${simWay}"]`).focus({ preventScroll: true }); };
 
 /* ---- กราฟ ---- */
 const cv = $('cv'), cx = cv.getContext('2d'); let G = null; const AHEAD = 10;      // จำนวนแท่งในอนาคตที่ต่อเส้นกรอบแพทเทิร์นออกไป
-/* แท่งที่กราฟแสดง: 1H ถ่ายภาพราคาไว้ทุก 5 นาที 4H ทุก 15 นาที วันทุก 4 ชั่วโมง สัปดาห์ทุกวัน ราคาด้านบน สัญญาณ และการเตือนยังใช้ราคาสด */
-let SNAP = {}, drawn = '';
-const EVERY = { '1h': 5, '4h': 15, '1d': 240, '1w': 1440 }, SNAPS = {};      // นาที
-function shown() {
-  const C = data[tf].C; if (RP) return C;
-  const now = Date.now(), id = [src?.name, tf, Math.floor(now / (EVERY[tf] * 6e4)), C[0].t, C.at(-1).t].join(); SNAP = SNAPS[tf] || {}; if (SNAP.id === id) return SNAP.C;
-  return (SNAP = SNAPS[tf] = { id, at: now, C: C.map(c => ({ ...c })) }).C;
-}
+let seenCv = true; new IntersectionObserver(e => { const was = seenCv; seenCv = e.at(-1).isIntersecting; if (seenCv && !was) draw(); }, { rootMargin: '100px' }).observe(cv);      // กราฟอยู่นอกจอไม่ต้องวาด
+const shown = () => data[tf].C;
 // LQ ของกรอบที่เปิดอยู่: กองที่ใกล้ราคาที่สุดสองฝั่ง และการกวาดล่าสุด
 const lqNear = (Q, now) => ({ hi: Q.hi.filter(q => q.p > now), lo: Q.lo.filter(q => q.p < now) });
 function lqUI() {
@@ -801,7 +818,7 @@ function nowUI() {
     return `<button data-tf="${k}" aria-pressed="${k === tf}"${o ? ` data-id="${o.id}"` : ''}><b>${n}</b><span>${pat}</span><span>โครงสร้าง <b class="${ud(m.trend)}">${trend(m.trend)}</b>${e ? ` ${e.i >= m.n - 3 ? 'เพิ่งเกิด' : 'ล่าสุด'} ${GoldEngine.msName(e.type, e.dir)} ที่ ${fmt(e.level)} เมื่อ ${when(e.tm, k)}` : ''}${nr ? `<br><b>${nr.st}</b> ที่ ${fmt(nr.level)}` : ''}</span></button>`;
   }).join(''));
 }
-function repaint() { if (!data[tf]) return; volUI(); nowUI(); shown(); if (RP || SNAP.id !== drawn) { srText(); draw(); } }
+function repaint() { if (!data[tf]) return; volUI(); nowUI(); if (seenCv) draw(); }
 function fitView() {
   const n = shown().length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));
@@ -811,9 +828,9 @@ function draw() {
   const W = cv.clientWidth, H = cv.clientHeight, r = devicePixelRatio || 1; if (!W) return;
   cv.width = W * r; cv.height = H * r; cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
   if (!data[tf] || !view) return;
-  volUI(); lqUI(); const C = shown(), end = C.length - 1; drawn = SNAP.id;
+  volUI(); lqUI(); const C = shown(), end = C.length - 1;
   if (end !== view.last) { if (view.b >= view.last) { const d = end - view.last; view.a = view.user ? view.a + d : Math.max(0, view.a + d); view.b = view.user ? view.b + d : end; } if (!view.user) view.b = Math.min(view.b, end); view.last = end; }
-  $('upd').textContent = RP ? '' : `กราฟอัปเดตทุก${{ '1h': ' 5 นาที', '4h': ' 15 นาที', '1d': ' 4 ชั่วโมง', '1w': 'วัน' }[tf]} ล่าสุด ${when(SNAP.at, '1h')} น. ราคาด้านบนวิ่งสด`;
+  $('upd').textContent = RP ? '' : WS.on ? 'กราฟวิ่งตามราคาสด' : paused() ? 'ตลาดปิด กราฟหยุดที่ราคาปิดล่าสุด' : `กราฟอัปเดตทุก${src?.every ? ' ' + src.every : 'นาที'} เพราะยังไม่ได้รับราคาสด`;
   const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
   const LN = o && !o.held && o.lines, wait = LN && o.status === 'confirmed' && !o.ok && o.id !== 'abcd';      // wait = ทะลุเส้นรูปแล้ว รอปิดผ่านแนว
   const BK = !o ? [] : (wait ? [{ dir: o.dir, level: o.level }] : GoldEngine.breaks(o)).map(b => ({ dir: b.dir, level: brk(o, b.dir, b.level) }));      // จุดเบรกที่รออยู่ อยู่บนแนวหลักหรือแนวรองถ้าตั้งแนวไว้
@@ -968,8 +985,14 @@ function full(on) { box.classList.toggle('full', on); document.body.classList.to
 $('zf').onclick = () => { if (!box.classList.contains('full')) { try { history.pushState({ full: 1 }, ''); } catch {} full(true); } else if (history.state?.full) history.back(); else full(false); };
 addEventListener('popstate', () => { if (box.classList.contains('full')) full(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && box.classList.contains('full')) $('zf').click(); });
-const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw);
-render(); load();
+const ro = new ResizeObserver(draw); ro.observe(cv); document.fonts?.ready.then(draw); document.fonts?.addEventListener?.('loadingdone', draw);      // ฟอนต์มาทีหลัง วาดตัวหนังสือบนกราฟใหม่
+// เมนูล่างและส่วนที่พับไว้ จำไว้ว่าเปิดหรือปิด
+const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', goTo = id => { const e = id && $(id); if (e?.tagName === 'DETAILS') e.open = true; if (e) e.scrollIntoView({ block: 'start', behavior: calm() }); else scrollTo({ top: 0, behavior: calm() }); };
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) goTo(b.dataset.go); }; $('kwarn').onclick = () => goTo('set');
+const NAV = [...$('nav').children], navUI = () => { let on = NAV[0]; for (const b of NAV) { const e = b.dataset.go && $(b.dataset.go); if (e && !e.hidden && e.getBoundingClientRect().top < innerHeight * .4) on = b; } if (scrollY + innerHeight > document.documentElement.scrollHeight - 4 && scrollY > 0) on = NAV.at(-1); for (const b of NAV) { b.classList.toggle('on', b === on); if (b === on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); } };
+let navT = 0; addEventListener('scroll', () => { if (!navT) navT = requestAnimationFrame(() => { navT = 0; navUI(); }); }, { passive: true }); navUI();
+const folds = store.get('gold-fold', {}); for (const id of ['nwd', 'pgd', 'lg', 'hlp']) { $(id).open = !!folds[id]; $(id).addEventListener('toggle', () => { folds[id] = $(id).open; store.set('gold-fold', folds); }); }
+render(); warm(); load();
 setInterval(() => { if (!document.hidden || bell) load(); }, 60000);
 // กลับมาที่หน้าเว็บหรือเน็ตกลับมา: สายราคาสดเดิมมักตายไปแล้ว ต่อใหม่ทันที
 function wake() {

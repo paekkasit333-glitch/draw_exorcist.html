@@ -220,7 +220,7 @@ const slot = (t, c, ms) => Math.floor((t - c.C.at(-1).t) / ms);
 async function tdGet(k, m) {
   const now = Date.now(), c = cache[k], ms = m * 6e4, age = c ? now - c.at : Infinity;
   const fresh = c && c.C.at(-1).t + ms > now;                     // มีราคาสดแล้ว ดึงแท่งซ้ำแค่ไว้ตรวจทาน
-  const ttl = k !== '1h' || isShut(now) ? 36e5 : WS.on && fresh ? 9e5 : 175e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);
+  const ttl = k !== '1h' || isShut(now) ? 36e5 : c && c.at < WS.gap ? 2e4 : WS.on && fresh ? 9e5 : 175e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);
   if (age < ttl && !newBar) return c.C;
   if (hold && now < hold.until) { if (hold.code !== 401 && age < 18e5) return c.C; throw Object.assign(Error('hold'), { code: hold.code }); }
   try {
@@ -236,13 +236,13 @@ const touch = (l, p) => { l.c = p; l.h = Math.max(l.h, p); l.l = Math.min(l.l, p
 const TD = { name: 'XAU/USD (Twelve Data)', note: 'ราคาทองสปอต XAU/USD จาก Twelve Data', every: '3 นาที', get: tdGet,
   ws: () => 'wss://ws.twelvedata.com/v1/quotes/price?apikey=' + encodeURIComponent(key),
   hello: { action: 'subscribe', params: { symbols: 'XAU/USD' } }, beat: { action: 'heartbeat' }, read: j => j.event === 'price' && j.symbol === 'XAU/USD' ? j.price : null,
-  // กรอบใหญ่ดึงชั่วโมงละครั้ง จึงเติมราคาล่าสุดจากกรอบ 1 ชั่วโมงลงแท่งที่ยังไม่ปิด
-sync(all) { const p = all[0].at(-1).c; all.forEach((C, i) => { const l = C.at(-1); if (i && l.t + TF[i][2] * 6e4 > Date.now()) touch(l, p); }); return all; } };
+  // กรอบใหญ่ดึงชั่วโมงละครั้ง จึงเติมราคาล่าสุดและไส้เทียนจากกรอบ 1 ชั่วโมงลงแท่งที่ยังไม่ปิด ช่วงที่พับหน้าไว้จะได้ไม่หาย
+sync(all) { const p = all[0].at(-1).c; all.forEach((C, i) => { const l = C.at(-1); if (!i || l.t + TF[i][2] * 6e4 <= Date.now()) return; for (const c of all[0]) if (c.t >= l.t) { l.h = Math.max(l.h, c.h); l.l = Math.min(l.l, c.l); } touch(l, p); }); return all; } };
 const SOURCES = [
   { name: 'PAXG/USDT (Binance)', note: 'PAXG ซึ่งเป็นโทเคนที่หนุนด้วยทองคำแท่ง 1 ออนซ์', ws: () => 'wss://data-stream.binance.vision/ws/paxgusdt@aggTrade', read: j => j.e === 'aggTrade' ? j.p : null, get: tf => getJSON(`https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=400`).then(rows) },
   { name: 'PAXG/USD (Kraken)', note: 'PAXG ซึ่งเป็นโทเคนที่หนุนด้วยทองคำแท่ง 1 ออนซ์', get: (tf, m) => getJSON(`https://api.kraken.com/0/public/OHLC?pair=PAXGUSD&interval=${m}`).then(j => { if (j.error && j.error.length) throw Error(j.error[0]); const k = Object.keys(j.result).find(x => x !== 'last'); return rows(j.result[k].slice(-400).map(r => [r[0] * 1000, ...r.slice(1, 5)])); }) }];
 
-const WS = { sock: null, src: null, key: '', on: false, last: 0, wait: 2000, retry: 0, ban: 0 };
+const WS = { sock: null, src: null, key: '', on: false, last: 0, wait: 2000, retry: 0, ban: 0, heard: 0, gap: 0 };      // heard = ราคาสดตัวล่าสุดที่ได้จริง gap = เวลาที่กลับมาหลังขาดช่วง ต้องดึงแท่ง 1H ใหม่
 const MSTF = ['4h', '1d'];                                      // กรอบที่ดูโครงสร้างตลาด
 let RP = null;                                                 // โหมดเล่นย้อนหลัง
 let data = {}, tf = '1h', sel = null, view = null, src = null, busy = false, hover = null, loadedAt = 0;
@@ -323,7 +323,8 @@ function stream() {
     let j; try { j = JSON.parse(e.data); } catch { return; }
     if (j.event === 'subscribe-status' && !(j.success || []).length) { lost(); WS.ban = Date.now() + 6e5; return; }
     const p = +WS.src.read(j); if (!(p > 0)) return;
-    WS.on = true; WS.wait = 2000; WS.last = Date.now(); tick(p);
+    if (!WS.on && Date.now() - (cache['1h']?.at || 0) > 2e4) WS.gap = Date.now();
+    WS.on = true; WS.wait = 2000; WS.last = WS.heard = Date.now(); tick(p);
   };
 }
 let nextPaint = 0, lateT = 0, lateP = 0, sig = '';
@@ -998,6 +999,7 @@ setInterval(() => { if (!document.hidden || bell) load(); }, 60000);
 function wake() {
   if (document.hidden) return;
   if (WS.sock && Date.now() - WS.last > 15e3) drop();
+  if (Date.now() - WS.heard > 15e3) WS.gap = Date.now();
   if (!WS.sock) { WS.wait = 2000; WS.retry = 0; }
   if (src) { stream(); liveUI(); } load();
 }

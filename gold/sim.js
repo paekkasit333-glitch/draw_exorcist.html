@@ -7,12 +7,13 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 16;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 17;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL (ไม่มี = ปิดที่ HH/LL อย่างเดียว), max = ถือไม้หลักพร้อมกันได้กี่ไม้
   // adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก, back = รอรีเทสเส้นรูปเปิดไม้ที่สองได้กี่แท่ง 1H
+  // day = เข้าเฉพาะเมื่อโครงสร้างกราฟวันไปทางเดียวกับไม้ ใช้คู่กับ line เป็นชุดจับคู่ (PAIR)
   // line = ไม่ใช้แพทเทิร์น ไม่จำกัดไม้ SL ที่ LL/HH ล่าสุดฝั่งตรงข้าม, wait = รอรีเทสกี่แท่ง 4H
   const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, two: { tf: '1h', tp: 5, max: 6, back: 24 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
-    line: { tf: '4h', line: true, wait: 6 } };
+    line: { tf: '4h', line: true, wait: 6 }, day: { tf: '1h', tp: 5, max: 10, back: 24, day: true } }, PAIR = ['day', 'line'], DAYS = 250;
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;
 
@@ -103,7 +104,13 @@
   // ข้อมูลแท่ง 4H ที่ j สำหรับวิธีรีเทสแนว
   const info = (F, j) => ({ o: F[j].o, c: F[j].c, pc: F[j - 1].c });
   const atr = (F, j) => { let a = 0; for (let k = j - 13; k <= j; k++) a += Math.max(F[k].h, F[k - 1].c) - Math.min(F[k].l, F[k - 1].c); return a / 14; };
-  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, b, st.piv, lines, st.ref) : step(WAYS[k], st.v[k], st.sig[WAYS[k].tf], st.tr, b, st.piv, lines)]));
+  // แท่งวันรวมจากแท่ง 4H (ตัดวันที่ 22:00 UTC) เก็บสะสมในสถานะ โครงสร้างวันคิดจากวันที่จบแล้ว ณ เวลา T
+  const dayOf = t => Math.floor((t + 2 * HOUR) / 864e5);
+  function grow(D, c) { const d = dayOf(c.t), l = D.at(-1); return l?.d === d ? [...D.slice(0, -1), { ...l, h: Math.max(l.h, c.h), l: Math.min(l.l, c.l), c: c.c }] : [...D, { d, t: c.t, o: c.o, h: c.h, l: c.l, c: c.c }].slice(-DAYS); }
+  const dayTrend = (D, T) => { const C = D.at(-1)?.d >= dayOf(T) ? D.slice(0, -1) : D; return C.length < 20 ? 0 : G().structure(C).trend; };
+  // รูปที่สวนโครงสร้างวันใช้เปิดไม้ไม่ได้ แต่ยังใช้ปิดไม้ฝั่งตรงข้ามได้
+  const sigs = (st, w) => w.day ? st.sig[w.tf].map(o => o.dir === st.day ? o : { ...o, mac: 0 }) : st.sig[w.tf];
+  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, b, st.piv, lines, st.ref) : step(WAYS[k], st.v[k], sigs(st, WAYS[k]), st.tr, b, st.piv, lines)]));
 
   // สถานะว่างก่อนแท่งแรกที่เปิดตั้งแต่ from คืน null ถ้าข้อมูลย้อนหลังไม่พอ
   function init(H, F, from = START) {
@@ -112,21 +119,36 @@
     const used = { '1h': [], '4h': [] }, sig = { '1h': [], '4h': [] }; for (let j = i - WARM; j <= i; j++) sig['1h'] = news(H, j, used['1h']);
     for (let j = n - WARM; j < n; j++) { const q = news(F, j, used['4h']); sig['4h'] = F[j].t + H4 === T ? q : []; }
     const { tr, sw, ref } = shape(F, n);
-    return { last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, ref, piv: 0, bar4: F[n - 1].t + H4 === T ? info(F, n - 1) : null, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
+    let D = []; for (let j = 0; j < n; j++) D = grow(D, F[j]);
+    return { D, day: dayTrend(D, F[n - 1].t + H4), last: H[i].t, last4: F[n - 1].t, used, sig, mac: { '1h': macd(H, i), '4h': macd(F, n - 1) }, tr, sw, ref, piv: 0, bar4: F[n - 1].t + H4 === T ? info(F, n - 1) : null, v: Object.fromEntries(Object.keys(WAYS).map(k => [k, { open: [], log: [] }])) };
   }
   // เดินต่อหนึ่งแท่งที่ปิดแล้ว H[i] lines = แนว 4H ตอนนี้ ใช้กับไม้หลักที่เปิดใหม่
   function next(st, H, F, i, lines) {
     const used = { '1h': [...st.used['1h']], '4h': [...st.used['4h']] }, v = all(st, H[i], lines), n = closed(F, H[i].t + HOUR);
-    let { last4, tr, sw, ref } = st, mac4 = st.mac['4h'], piv = 0, bar4 = null; const sig4 = [];
+    let { last4, tr, sw, ref, D, day } = st, mac4 = st.mac['4h'], piv = 0, bar4 = null; const sig4 = [];
     for (let j = F.findIndex(c => c.t > last4); j >= 0 && j < n; j++) {
-      sig4.push(...news(F, j, used['4h'])); mac4 = macd(F, j); last4 = F[j].t; bar4 = info(F, j); const s = shape(F, j + 1); tr = s.tr; ref = s.ref; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
+      sig4.push(...news(F, j, used['4h'])); mac4 = macd(F, j); last4 = F[j].t; bar4 = info(F, j); D = grow(D, F[j]); day = dayTrend(D, last4 + H4); const s = shape(F, j + 1); tr = s.tr; ref = s.ref; if (s.sw !== sw) { sw = s.sw; piv = s.piv || piv; }
     }
-    return { last: H[i].t, last4, used, sig: { '1h': news(H, i, used['1h']), '4h': sig4 }, mac: { '1h': macd(H, i), '4h': mac4 }, tr, sw, ref, piv, bar4, v };
+    return { D, day, last: H[i].t, last4, used, sig: { '1h': news(H, i, used['1h']), '4h': sig4 }, mac: { '1h': macd(H, i), '4h': mac4 }, tr, sw, ref, piv, bar4, v };
   }
   function stats(L) {
     let win = 0, r = 0, pt = 0, run = 0, streak = 0;
     for (const t of L) { r += t.r; pt += t.r * t.risk * 100; if (t.r > 0) { win++; run = 0; } else streak = Math.max(streak, ++run); }
     return { n: L.length, win, lose: L.length - win, r, pt, streak };
   }
-  root.GoldSim = { START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepLine, stats };
+  // ผลรวมของชุดจับคู่
+  const pair = v => ({ open: PAIR.flatMap(k => v[k].open).sort((a, b) => a.t - b.t), log: PAIR.flatMap(k => v[k].log).sort((a, b) => a.end - b.end), wait: v.line.wait || [] });
+  // แปลงเป็นเงิน: ทุก ๆ ไม้เสี่ยง pct ของเงินที่ปิดแล้ว ณ ตอนเข้า ปัดล็อตลง ต่ำกว่าล็อตเล็กสุดข้าม (1 ล็อต = size ออนซ์)
+  function money({ open, log }, { cap, pct, size = 100, min = .01 }, px = null) {
+    const lots = new Map(), T = [...log, ...open].sort((a, b) => a.t - b.t), E = [...log].sort((a, b) => a.end - b.end); let bal = cap, top = cap, dd = 0, skip = 0, j = 0;
+    const pay = t => { bal += (lots.get(t) || 0) * size * t.r * t.risk; top = Math.max(top, bal); dd = Math.max(dd, (top - bal) / top); }, paid = new Set();
+    const till = x => { while (j < E.length && E[j].end <= x) { const t = E[j]; if (!lots.has(t)) break; if (!paid.has(t)) { paid.add(t); pay(t); } j++; } };
+    for (const t of T) {
+      till(t.t); const n = Math.floor(Math.max(0, bal) * pct / (t.risk * size) / min + 1e-9), q = +(n * min).toFixed(2); lots.set(t, q); if (!n) skip++;
+      if (t.end === t.t) { paid.add(t); pay(t); }
+    }
+    till(Infinity); let float = 0, risk = 0; for (const p of open) { const q = lots.get(p) * size; risk += q * p.risk; if (px !== null) float += q * (p.dir * (px - p.entry) - COST * p.entry); }
+    return { bal, float, risk, dd, skip, lots };
+  }
+  root.GoldSim = { PAIR, pair, money, START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepLine, stats };
 })(typeof window === 'undefined' ? globalThis : window);

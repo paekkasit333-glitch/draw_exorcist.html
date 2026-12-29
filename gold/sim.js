@@ -7,10 +7,13 @@
   'use strict';
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 14;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
-  // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL, max = ถือไม้หลักพร้อมกันได้กี่ไม้, adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก
-  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
-    line: { tf: '4h', max: 3, line: true, wait: 6 } };      // SL ที่ LL ล่าสุด (Buy) หรือ HH ล่าสุด (Sell) ไม่ตั้ง TP, wait = รอรีเทสกี่แท่ง 4H
+  const VER = 15;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL (ไม่มี = ปิดที่ HH/LL อย่างเดียว), max = ถือไม้หลักพร้อมกันได้กี่ไม้
+  // adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก, back = รอรีเทสเส้นรูปเปิดไม้ที่สองได้กี่แท่ง 1H
+  // line = ไม่ใช้แพทเทิร์น: sl 'ref' ที่ LL/HH ล่าสุดฝั่งตรงข้าม 'atr' ห่างแนว 1 ATR ตัวเลข = กี่จุดจากราคาเข้า, wait = รอรีเทสกี่แท่ง 4H, dup = แนวเดิมเปิดซ้ำได้
+  const line = o => ({ tf: '4h', max: 3, line: true, sl: 'ref', wait: 6, ...o });
+  const WAYS = { h4: { tf: '4h', tp: 3, max: 3 }, h1: { tf: '1h', tp: 5, max: 3 }, two: { tf: '1h', tp: 5, max: 6, back: 24 }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
+    line: line(), line5: line({ max: 5 }), lineu: line({ max: Infinity }), lined: line({ max: Infinity, dup: true }), linea: line({ sl: 'atr', tp: 5 }), linep: line({ sl: 1200 }) };
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;
 
@@ -50,9 +53,16 @@
       if (why) for (const q of [p, ...g.kids]) shut(q, b.o, why); else open.push(g);
     }
     for (const o of sig) {
-      if (open.length >= w.max || !fits(o, tr, b) || open.some(({ m }) => m.dir !== o.dir || (m.id === o.id && !!m.early === o.early))) continue;
+      if (open.length >= w.max || !fits(o, tr, b) || open.some(({ m }) => m.dir !== o.dir || (!m.re && m.id === o.id && !!m.early === o.early))) continue;
       const risk = o.dir * (b.o - o.stop), target = b.o + o.dir * w.tp * risk, next = rungs(w, lines, o.dir, b.o, target);
-      open.push({ m: { id: o.id, tf: w.tf, dir: o.dir, t: b.t, entry: b.o, stop: o.stop, risk, target, ...(o.early && { early: true }), ...(next.length && { next }) }, kids: [] });
+      open.push({ m: { id: o.id, tf: w.tf, dir: o.dir, t: b.t, entry: b.o, stop: o.stop, risk, target, ...(o.early && { early: true }), ...(next.length && { next }), ...(w.back && { back: { v: o.level, n: w.back, min: .25 * o.atr } }) }, kids: [] });
+    }
+    // ไม้ที่สองของรูปเดิม: ราคากลับมาแตะเส้นรูปแล้วเข้า SL กับ TP ราคาเดียวกับไม้แรก เสี่ยง 1R ของตัวเอง ยกเลิกถ้าไม้แรกปิดก่อน
+    const fresh = new Set();
+    for (const g of w.back ? [...open] : []) {
+      if (!g.m.back) continue; const { back, ...m } = g.m, d = m.dir; if (d * ((d > 0 ? b.l : b.h) - back.v) > 0) { g.m = back.n > 1 ? { ...m, back: { ...back, n: back.n - 1 } } : m; continue; }
+      g.m = m; const entry = d * (b.o - back.v) < 0 ? b.o : back.v, risk = d * (entry - m.stop);
+      if (risk < back.min || d * (m.target - entry) <= 0 || open.length >= w.max) continue; const q = { ...m, t: b.t, mt: m.t, re: true, entry, risk }; fresh.add(q); open.push({ m: q, kids: [] });
     }
     const left = [];
     for (const g of open) {
@@ -63,7 +73,7 @@
         for (const a of hit) { const entry = d * (b.o - a.v) > 0 ? b.o : a.v; if (d * (m.target - entry) > 0) kids = [...kids, { ...rest, t: b.t, mt: m.t, entry, add: a.n, w: a.w }]; }
       }
       const L = [m, ...kids];
-      if (d * (near - m.stop) <= 0) for (const p of L) shut(p, gap ? b.o : m.stop, 'stop'); else if (d * (far - m.target) >= 0) for (const p of L) shut(p, m.target, 'target'); else left.push(...L);
+      if (d * (near - m.stop) <= 0) for (const p of L) shut(p, gap ? b.o : m.stop, 'stop'); else if (!fresh.has(m) && d * (far - m.target) >= 0) for (const p of L) shut(p, m.target, 'target'); else left.push(...L);
     }
     return { open: left, log };
   }
@@ -82,12 +92,13 @@
     const fresh = new Set();
     wait = wait.filter(q => {
       const d = q.dir; if (d * ((d > 0 ? b.l : b.h) - q.v) > 0) return true;
-      const entry = d * (b.o - q.v) < 0 ? b.o : q.v, stop = d > 0 ? ref?.ll : ref?.hh, risk = d * (entry - stop);
-      if (!(risk >= .3 * ref?.atr) || open.length >= w.max || open.some(p => p.dir !== d || Math.abs(p.v - q.v) < 1e-6)) return false;
-      const p = { id: 'line', tf: w.tf, dir: d, t: b.t, v: q.v, main: q.main, entry, stop, risk, target: null }; fresh.add(p); open = [...open, p]; return false;
+      const entry = d * (b.o - q.v) < 0 ? b.o : q.v, stop = !ref ? NaN : w.sl === 'atr' ? q.v - d * ref.atr : w.sl === 'ref' ? (d > 0 ? ref.ll : ref.hh) ?? NaN : entry - d * w.sl / 100, risk = d * (entry - stop);
+      if (!(risk >= (w.sl > 0 ? 0 : .3 * ref?.atr)) || open.length >= w.max || open.some(p => p.dir !== d || (!w.dup && Math.abs(p.v - q.v) < 1e-6))) return false;
+      const p = { id: 'line', tf: w.tf, dir: d, t: b.t, v: q.v, main: q.main, entry, stop, risk, target: w.tp ? entry + d * w.tp * risk : null }; fresh.add(p); open = [...open, p]; return false;
     });
     open = open.filter(p => {
-      const d = p.dir; if (d * ((d > 0 ? b.l : b.h) - p.stop) <= 0) return shut(p, !fresh.has(p) && d * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop'), false; return true;
+      const d = p.dir; if (d * ((d > 0 ? b.l : b.h) - p.stop) <= 0) return shut(p, !fresh.has(p) && d * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop'), false;
+      if (p.target && !fresh.has(p) && d * ((d > 0 ? b.h : b.l) - p.target) >= 0) return shut(p, p.target, 'target'), false; return true;      // แท่งที่เพิ่งเข้า ไม่รู้ว่าแตะ TP ก่อนหรือหลังเข้า จึงยังไม่นับ
     });
     return { open, log, wait };
   }

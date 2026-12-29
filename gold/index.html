@@ -86,7 +86,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 .card div button.done{background:#33467f;color:#fff}
 #pos{margin:0 0 12px;background:#fff;color:#0b1a45;border:2px solid var(--gold);border-radius:14px;padding:12px 14px}#pos h2{font-size:18px;margin:0}#pos .u{color:#08614a}#pos .d{color:#a5142b}#pos .m{color:var(--pmute);font-size:14px}#pos article{border-top:1px solid #c9cfde;margin-top:10px;padding-top:10px}#pos h3{font-size:18px;margin:0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px}
 #pos dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin:8px 0}#pos dl>div{display:block;border:0;padding:0}#pos dt{font-size:14px;color:var(--pmute)}#pos dd{margin:0;font-weight:700;font-size:17px;text-align:left}#pos dd small{display:block;font-weight:400;font-size:14px;color:var(--pmute)}#pos button{min-height:44px;width:100%;margin-top:10px;border:1px solid #b4bbce;border-radius:10px;background:#eceef4;color:#0b1a45}
-#sim{scroll-margin-top:16px}#simw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#simw button{min-height:64px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:8px 10px;font-size:15px;line-height:1.35}#simw b{display:block;font-size:18px}#simw [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold)}
+#sim{scroll-margin-top:16px}#simw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}#simw button{min-height:64px;text-align:left;border:1px solid var(--line);border-radius:10px;background:var(--deep);padding:8px 10px;font-size:15px;line-height:1.35}#simw b{display:block;font-size:18px}#simw [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold)}
 #simb{background:var(--paper);color:#0b1a45;border-radius:14px;padding:14px}#simb .u{color:#08614a}#simb .d{color:#a5142b}#simb .m{color:var(--pmute);font-size:14px}#simb h3{font-size:18px;margin:0 0 4px}#simb dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px 14px;margin:10px 0 0}#simb dl>div{display:block;border:0;padding:0}#simb dt{font-size:14px;color:var(--pmute)}#simb dd{text-align:left}#simb dd{font-weight:700;font-size:17px}#simb .hr{border-top:1px solid #c9cfde;margin-top:14px;padding-top:12px}
 #simb ol{list-style:none;margin:10px 0 0;padding:0}#simb li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;border-top:1px solid #c9cfde;padding:9px 0;font-size:15px}#simb li>:last-child{text-align:right;font-weight:700}#simb li small{display:block;font-weight:400;color:var(--pmute);font-size:14px}
 @media(max-width:560px){#simw{grid-template-columns:minmax(0,1fr)}#simw button{min-height:52px;display:flex;justify-content:space-between;align-items:center;gap:10px}#simw b{white-space:nowrap}}
@@ -144,7 +144,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
-<section id="sim" hidden><h2 class="t">จำลองเทรด</h2><p class="sub" id="sims"></p><div id="simw" role="group" aria-label="วิธีออกไม้"></div><div id="simb"></div></section>
+<section id="sim" hidden><h2 class="t">จำลองเทรด</h2><p class="sub" id="sims"></p><div id="simw" role="group" aria-label="วิธีจำลอง"></div><div id="simb"></div></section>
 <section id="log" hidden><h2 class="t">บันทึกการเตือน</h2><p class="sub" id="logs"></p><ol id="logl"></ol></section>
 <section><h2 class="t">รูปแบบกราฟกลับตัว</h2><p class="sub">บอกความเป็นไปได้ที่แนวโน้มเดิมจะเปลี่ยนทิศ</p><div class="grid" id="g0"></div></section>
 <section><h2 class="t">รูปแบบกราฟต่อเนื่อง</h2><p class="sub">ราคาพักตัว ก่อนไปต่อในทิศทางเดิม</p><div class="grid" id="g1"></div></section>
@@ -202,10 +202,12 @@ const rows = a => { const C = a.map(k => ({ t: +k[0], o: +k[1], h: +k[2], l: +k[
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 let key = store.get('gold-key', ''), cache = store.get('gold-td', {}), keyErr = '', hold = null;   // hold = พักการเรียกหลังคีย์ผิดหรือโควตาหมด
 const TDI = { '1h': '1h', '4h': '4h', '1d': '1day', '1w': '1week' };
+// แท่งที่เท่าไรนับจากแท่งล่าสุดในข้อมูล (แท่ง 4H ของ Twelve Data หน้าร้อนเริ่ม 01 05 09 น. UTC หน้าหนาวเริ่ม 00 04 08)
+const slot = (t, c, ms) => Math.floor((t - c.C.at(-1).t) / ms);
 async function tdGet(k, m) {
   const now = Date.now(), c = cache[k], ms = m * 6e4, age = c ? now - c.at : Infinity;
   const fresh = c && c.C.at(-1).t + ms > now;                     // มีราคาสดแล้ว ดึงแท่งซ้ำแค่ไว้ตรวจทาน
-  const ttl = k !== '1h' || isShut(now) ? 36e5 : WS.on && fresh ? 9e5 : 175e3, newBar = c && !isShut(now) && k !== '1w' && Math.floor(now / ms) > Math.floor(c.at / ms);
+  const ttl = k !== '1h' || isShut(now) ? 36e5 : WS.on && fresh ? 9e5 : 175e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);
   if (age < ttl && !newBar) return c.C;
   if (hold && now < hold.until) { if (hold.code !== 401 && age < 18e5) return c.C; throw Object.assign(Error('hold'), { code: hold.code }); }
   try {
@@ -461,10 +463,7 @@ function render() {
 }
 /* ---- แนวรับแนวต้านที่กำหนดเอง 1H กับ 4H ใช้ชุดเดียวกัน (เก็บที่ 4h) ---- */
 const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR = store.get('gold-sr', {}); let srFor = '';
-// จำว่าแนว 1H/4H ชุดไหนใช้ตั้งแต่เมื่อไร การจำลองเทรดจะได้ไม่เอาแนวใหม่ไปตัดสินไม้เก่า
-let srh = store.get('gold-srh', null) ?? (SR['4h'] ? [{ t: 0, base: SR['4h'].base, step: SR['4h'].step }] : []); store.set('gold-srh', srh);
-const srLog = () => { const s = SR['4h'], l = srh.at(-1); if (s ? l?.step === s.step && l.base === s.base : !l?.step) return; srh.push({ t: Date.now(), base: s?.base, step: s?.step }); store.set('gold-srh', srh); };
-const linesAt = t => { const s = srh.findLast(x => x.t <= t); return s?.step ? s : null; };
+
 const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, shown().at(-1).c), ...s } : null; };
 function srText() {
   const g = srNow(); if (g) $('srm').textContent = `ระยะห่าง ${fmt(g.step)}\nต้าน ${g.res.map(fmt).join(' / ')}\nรับ ${g.sup.map(fmt).join(' / ')}\nแนวรองรอบราคา ${GoldEngine.minors(g.base, g.step, g.sup[0], g.res[0]).map(fmt).join(' / ')}`;
@@ -486,9 +485,9 @@ $('sr').onsubmit = e => {
   e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), x = num('srt'), y = num('srb'), p = data['1h'].C.at(-1).c, base = Math.min(x, y), step = +Math.abs(x - y).toFixed(4);      // กรอกสลับช่องก็ได้
   if (!(x > 0 && y > 0)) { $('srm').textContent = 'กรอกแนวต้านและแนวรับเป็นตัวเลขทั้งสองช่อง เช่น 3650 และ 3600'; return; }
   if (!(step >= .1 && step < p)) { $('srm').textContent = step < .1 ? 'แนวต้านกับแนวรับต้องห่างกันอย่างน้อย 0.1' : 'แนวต้านกับแนวรับห่างกันเกินไป ตรวจตัวเลขอีกครั้ง'; return; }
-  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srLog(); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); relines();
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); relines();
 };
-$('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srLog(); srFor = ''; srUI(); relines(); };
+$('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); relines(); };
 $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
 /* ---- โครงสร้างตลาด ---- */
 const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
@@ -639,12 +638,12 @@ $('kdel').onclick = () => { key = ''; cache = {}; store.set('gold-key', ''); sto
 keyUI();
 
 /* ---- จำลองเทรด: ไล่จากแท่งที่ปิดแล้ว ขาดช่วงไหนดึงย้อนหลังมาเติม เก็บแยกตามแหล่งราคา ---- */
-const SIM = GoldSim, H4 = 4 * HOUR, SWAY = [['multi', 'ถือได้ 3 ไม้ (แนะนำ)', 'ถือพร้อมกันได้สูงสุด 3 ไม้ฝั่งเดียวกัน ใช้รูปที่เบรกก่อนครบด้วย TP 1:3 และตัดกำไรเมื่อรูปกลับฝั่ง ถ้าผิดทางอาจเสียพร้อมกันถึง 3 เท่า'], ['add', 'ถือ 3 ไม้ + เพิ่มไม้รีเทส', 'เหมือนถือได้ 3 ไม้ แล้วเพิ่มได้อีก 1 ไม้ เมื่อ 1H ปิดทะลุหรือหลุดแนวหลักหรือแนวรอง ตั้ง limit ที่แนวนั้นรอรีเทส ใช้ SL TP เดียวกับไม้ล่าสุดที่ตาม และปิดพร้อมกัน ถ้าผิดทางอาจเสียพร้อมกันถึง 4 เท่า'], ['cut', 'ตัดกำไรเมื่อรูปกลับฝั่ง', 'TP 1:3 ถ้ายังไม่ถึงแล้วแพทเทิร์น 1H เบรกฝั่งตรงข้ามขณะที่มีกำไร ออกทันที'], ['run', 'ปล่อยวิ่งจนรูปกลับฝั่ง', 'ไม่ตั้ง TP ออกเมื่อแพทเทิร์น 1H เบรกฝั่งตรงข้าม ไม่ว่ากำไรหรือขาดทุน'], ['fix', 'รอ 1:3 หรือ SL', 'ออกเมื่อถึง TP 1:3 หรือโดน SL เท่านั้น']];
-const WHY = { stop: 'โดน SL', target: 'ถึง TP', flip: 'รูปกลับฝั่ง' }, sgn = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const SIM = GoldSim, H4 = 4 * HOUR, SWAY = [['h4', 'แพทเทิร์น 4H ติดลบน้อยสุด (แนะนำ)', 'ใช้เฉพาะแพทเทิร์น 4 ชั่วโมง TP 1:3 ย้อนหลังเคยติดลบสะสมลึกสุดราว 6R ตื้นกว่าแบบ 1H มาก แต่ได้แค่ราวสัปดาห์ละ 1 ไม้'], ['h1', 'แพทเทิร์น 1H ไม้ถี่กว่า', 'ใช้แพทเทิร์น 1 ชั่วโมง TP 1:5 ย้อนหลังได้ราวสัปดาห์ละ 2 ไม้ กำไรรวมมากกว่า แต่ติดลบลึกกว่าราว 3 ถึง 4 เท่า']];
+const WHY = { stop: 'โดน SL', target: 'ถึง TP', flip: 'รูปกลับฝั่ง', swing: '4H ทำ HH/LL ใหม่' }, sgn = (v, d = 0) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const usd = pt => `${pt < 0 ? '−' : '+'}$${fmt(Math.abs(pt) / 100)}`, simSrc = () => key ? 'XAU' : 'PAXG', simFrom = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 let sims = store.get('gold-sim', {}); for (const k in sims) if (sims[k].ver !== SIM.VER) delete sims[k];
-if (!store.get('gold-simbest', 0)) { store.set('gold-simbest', 1); store.set('gold-simway', 'multi'); }      // ตั้งวิธีแนะนำให้ครั้งเดียว หลังจากนั้นใช้ตามที่ผู้ใช้เลือก
-let simWay = store.get('gold-simway', 'multi'), simBusy = false, simRetry = 0, simMsg = ''; if (!SIM.WAYS[simWay]) simWay = 'multi';
+
+let simWay = store.get('gold-simway', 'h4'), simBusy = false, simRetry = 0, simMsg = ''; if (!SIM.WAYS[simWay]) simWay = 'h4';
 const simReal = () => key ? src === TD : src === SOURCES[0];        // แหล่งสำรองราคาไม่ตรงกัน ไม่เอามาปน
 async function simSync() {
   if (simBusy || RP || !simReal() || Date.now() < Math.max(SIM.START, simRetry)) return simUI();
@@ -661,11 +660,11 @@ async function simSync() {
       const X = x.filter(c => c.t + HOUR <= T1), Y = y.filter(c => c.t + H4 <= T4); h1 = st ? join(h1, X) : X; h4 = st ? join(h4, Y) : Y;
     }
     h1 = join(h1, H); h4 = join(h4, F);
-    if (!st) { st = SIM.init(h1, h4, linesAt); if (!st) throw Error('แท่งย้อนหลังไม่พอ'); }
+    if (!st) { st = SIM.init(h1, h4); if (!st) throw Error('แท่งย้อนหลังไม่พอ'); }
     let i = h1.findIndex(c => c.t > st.last), n = 0;
     for (; i >= 0 && i < h1.length; i++) {
-      if (T4 < Math.floor((h1[i].t + HOUR) / H4) * H4) break;      // แท่ง 4H ที่ปิดพร้อมกันยังไม่มา รอรอบหน้า
-      st = SIM.next(st, h1, h4, i, linesAt); if (++n % 40 === 0) await new Promise(r => setTimeout(r));
+      const f0 = data['4h'].C.at(-1).t; if (T4 < f0 + Math.floor((h1[i].t + HOUR - f0) / H4) * H4) break;      // แท่ง 4H ที่ปิดพร้อมกันยังไม่มา รอรอบหน้า
+      st = SIM.next(st, h1, h4, i); if (++n % 40 === 0) await new Promise(r => setTimeout(r));
     }
     if (usedKey !== key) throw Error('เปลี่ยนแหล่งราคา');
     const till = h1.findIndex(c => c.t === st.last) + 1; sims[id] = { ...st, ver: SIM.VER, H: h1.slice(Math.max(0, till - SIM.WIN), till), F: h4.filter(c => c.t + H4 <= st.last + HOUR).slice(-SIM.WIN) }; store.set('gold-sim', sims); simMsg = '';
@@ -686,37 +685,36 @@ function simUI() {
   const note = off ? 'พักไว้ เพราะตอนนี้ใช้ราคาจากแหล่งสำรอง' : simMsg; let out = `<p class="m">${way[2]}</p>${note ? `<p>${note}</p>` : ''}`;
   if (!v) out += note ? '' : `<p class="hr">${Date.now() < SIM.START ? `จะเริ่มหาไม้แรกตั้งแต่ ${simFrom(SIM.START)} น.` : 'กำลังเตรียมข้อมูล…'}</p>`;
   else {
-    const P = SIM.held(v[simWay]), multi = !!SIM.WAYS[simWay].max, re = !!SIM.WAYS[simWay].re, base = P.filter(p => !p.re), s = S[simWay], L = v[simWay].log, side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, cls = x => x > 0 ? 'u' : 'd';
-    if (multi) out += `<p class="hr"><b>ถืออยู่ ${base.length} จาก 3 ไม้${re ? ` ไม้เพิ่ม ${P.length - base.length} จาก 1` : ''}</b></p>`;
+    const W = SIM.WAYS[simWay], K = W.tf === '4h' ? '4H' : '1H', mac = st.mac[W.tf], P = v[simWay].open, s = S[simWay], L = v[simWay].log, side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, cls = x => x > 0 ? 'u' : 'd';
+    out += `<p class="hr"><b>ถืออยู่ ${P.length} จาก ${W.max} ไม้</b></p>`;
     for (const p of P) { const r = (p.dir * (px - p.entry) - SIM.COST * p.entry) / p.risk, pt = r * p.risk * 100;
-      out += `<div class="hr"><h3>ถืออยู่ ${side(p.dir)} ${BY[p.id][1]}${p.early ? ' (ก่อนรูปครบ)' : ''}${p.re ? ' ไม้เพิ่ม' : ''}</h3><p class="m">${p.re ? `limit ติดที่แนว ${fmt(p.line)} ในแท่ง ` : 'เข้า '}${when(p.t, '1h')} น.</p><dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}</dd></div><div><dt>TP</dt><dd>${p.target ? fmt(p.target) : 'รอรูปกลับฝั่ง'}</dd></div>${off ? '' : `<div><dt>ตอนนี้</dt><dd class="${cls(r)}">${sgn(r, 2)}R (${sgn(pt)} จุด)</dd></div>`}</dl></div>`; }
-    if (re) out += `<div class="hr"><h3>ไม้เพิ่มรีเทส</h3><p>${!SR['4h'] ? 'ต้องตั้งแนวรับแนวต้าน 1H/4H ก่อน จึงจะเพิ่มไม้ได้' : P.length > base.length ? 'ถืออยู่ 1 ไม้ ปิดพร้อมไม้ที่ตาม' : st.lim.length ? `limit ${st.lim[0].dir > 0 ? 'Buy' : 'Sell'} รอรีเทสที่ ${st.lim.map(o => fmt(o.line)).join(', ')}${base.some(p => p.dir === st.lim[0].dir) ? '' : ' จะใช้ต่อเมื่อมีไม้หลักฝั่งเดียวกันถืออยู่'}` : 'ยังไม่มี limit รอ 1H ปิดผ่านแนวตามทิศก่อน'}</p></div>`;
-    if (!P.length || (multi && base.length < 3)) out += `<div class="hr"><h3>${base.length ? 'รอไม้ถัดไป' : 'ยังไม่มีไม้'}</h3><p>${st.tr ? `โครงสร้าง 4H ${st.tr > 0 ? 'ขาขึ้น' : 'ขาลง'} รอ 1H เบรก${st.tr > 0 ? 'ขึ้นแล้วจะ Buy' : 'ลงแล้วจะ Sell'}` : 'โครงสร้าง 4H ยังไม่ชัด รอก่อน'}</p><p>MACD 1H ${st.mac > 0 ? 'เหนือ 0' : 'ต่ำกว่า 0'} ${!st.tr ? '' : st.mac === st.tr ? `ตรงฝั่ง ${st.tr > 0 ? 'Buy' : 'Sell'} แล้ว` : `ยังไม่ตรงฝั่ง ${st.tr > 0 ? 'Buy' : 'Sell'} ถ้าเบรกตอนนี้จะยังไม่เข้า`}</p>${st.wait.filter(o => o.dir === st.tr && (multi || !o.early)).map(o => `<p><b class="${cls(o.dir)}">${BY[o.id][1]} เบรก${o.dir > 0 ? 'ขึ้น' : 'ลง'}แล้ว</b> รอ 1H ${past(o.dir)}แนว ${fmt(o.line)} ${o.dir * (o.line - SIM.limit(SIM.WAYS[simWay], o)) > 0 ? 'แต่แนวไกลจากเส้นรูปเกินไป จะไม่เข้าไม้นี้' : `เข้าที่ไม่${o.dir > 0 ? 'เกิน' : 'ต่ำกว่า'} ${fmt(SIM.limit(SIM.WAYS[simWay], o))}`}</p>`).join('')}</div>`;
+      out += `<div class="hr"><h3>ถืออยู่ ${side(p.dir)} ${BY[p.id][1]} ${K}${p.early ? ' (ก่อนรูปครบ)' : ''}</h3><p class="m">เข้า ${when(p.t, '1h')} น.</p><dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}</dd></div><div><dt>TP</dt><dd>${fmt(p.target)}</dd></div>${off ? '' : `<div><dt>ตอนนี้</dt><dd class="${cls(r)}">${sgn(r, 2)}R (${sgn(pt)} จุด)</dd></div>`}</dl><p class="m">ปิดก่อนถึง TP ถ้ามีกำไรและ 4H ทำ ${p.dir > 0 ? 'HH' : 'LL'} ใหม่ หรือรูปกลับฝั่ง</p></div>`; }
+    if (P.length < W.max) out += `<div class="hr"><h3>${P.length ? 'รอไม้ถัดไป' : 'ยังไม่มีไม้'}</h3><p>${st.tr ? `โครงสร้าง 4H ${st.tr > 0 ? 'ขาขึ้น' : 'ขาลง'} รอแพทเทิร์น ${K} เบรก${st.tr > 0 ? 'ขึ้นแล้วจะ Buy' : 'ลงแล้วจะ Sell'}` : 'โครงสร้าง 4H ยังไม่ชัด รอก่อน'}</p><p>MACD ${K} ${mac > 0 ? 'เหนือ 0' : 'ต่ำกว่า 0'} ${!st.tr ? '' : mac === st.tr ? `ตรงฝั่ง ${st.tr > 0 ? 'Buy' : 'Sell'} แล้ว` : `ยังไม่ตรงฝั่ง ${st.tr > 0 ? 'Buy' : 'Sell'} ถ้าเบรกตอนนี้จะยังไม่เข้า`}</p></div>`;
     out += `<div class="hr"><h3>ผลรวม ${s.n} ไม้ที่จบแล้ว</h3>${s.n ? `<dl><div><dt>ชนะ / แพ้</dt><dd>${s.win} / ${s.lose} (${pct(s.win / s.n)})</dd></div><div><dt>รวม</dt><dd class="${cls(s.r)}">${sgn(s.r, 1)}R</dd></div><div><dt>รวมจุด</dt><dd class="${cls(s.pt)}">${sgn(s.pt)}</dd></div><div><dt>ต่อ 0.01 ล็อต</dt><dd class="${cls(s.pt)}">${usd(s.pt)}</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${s.streak} ไม้</dd></div></dl>${s.n < 30 ? '<p class="m">ยังไม่ถึง 30 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}
-      <ol>${L.slice(-30).reverse().map(t => `<li><span>${side(t.dir)} ${BY[t.id][1]}${t.early ? ' (ก่อนครบ)' : ''}${t.re ? ' ไม้เพิ่ม' : ''}<small>${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small></span><span class="${cls(t.r)}">${sgn(t.r, 2)}R<small>${sgn(t.r * t.risk * 100)} จุด</small></span></li>`).join('')}</ol>${L.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}` : '<p class="m">ไม้แรกที่จบจะขึ้นตรงนี้</p>'}</div>`;
-    out += `<p class="m hr">กติกา: 1H ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H ${SR['4h'] ? 'และปิดผ่านแนวรับแนวต้าน 1H/4H ของคุณเส้นที่ใกล้จุดเบรกที่สุด (นับแนวรอง) ภายใน 24 แท่ง' : '(ยังไม่ได้ตั้งแนวรับแนวต้าน 1H/4H จึงยังไม่มีตัวกันเบรกหลอก)'} เข้าที่ราคาเปิดแท่งถัดไป ไม่ไล่ราคา ถ้าราคาเข้าเลยเส้นรูปไปเกิน 1 ATR (ระยะเฉลี่ยของแท่ง 1H หนึ่งแท่ง) ${multi ? 'และเลยแนวที่ปิดผ่านไปเกิน 0.5 ATR ด้วย ' : ''}จะข้ามไม้นั้น และเส้น MACD (12, 26) ของ 1H ต้องอยู่ฝั่งเดียวกับไม้ Buy เหนือ 0 Sell ต่ำกว่า 0 SL ที่จุดเสียรูป ${multi ? 'ถือได้สูงสุด 3 ไม้ฝั่งเดียวกัน แต่ละไม้เสี่ยง 1R' : 'ถือทีละไม้'}${re ? ' ไม้เพิ่มเสี่ยง 1R เข้าเฉพาะตอนถือไม้หลักฝั่งเดียวกัน limit อยู่ได้ 24 แท่ง ต้องห่าง SL อย่างน้อย 0.5 ATR และยกเลิกเมื่อโครงสร้าง 4H หรือ MACD เปลี่ยนฝั่ง ถ้าไม้หลักถึง TP ในแท่งเดียวกับที่ limit ติด จะไม่นับไม้เพิ่ม' : ''} หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
+      <ol>${L.slice(-30).reverse().map(t => `<li><span>${side(t.dir)} ${BY[t.id][1]}${t.early ? ' (ก่อนครบ)' : ''}<small>${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small></span><span class="${cls(t.r)}">${sgn(t.r, 2)}R<small>${sgn(t.r * t.risk * 100)} จุด</small></span></li>`).join('')}</ol>${L.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}` : '<p class="m">ไม้แรกที่จบจะขึ้นตรงนี้</p>'}</div>`;
+    out += `<p class="m hr">กติกา: แท่ง ${K} ปิดเบรกแพทเทิร์นตามทิศโครงสร้าง 4H และเส้น MACD (12, 26) ของ ${K} อยู่ฝั่งเดียวกัน (Buy เหนือ 0 Sell ต่ำกว่า 0) เข้าที่ราคาเปิดแท่ง 1H ถัดไป ไม่รอแนวรับแนวต้าน ไม่ไล่ราคาถ้าเลยเส้นรูปเกิน 1 ATR (ระยะเฉลี่ยของแท่ง ${K} หนึ่งแท่ง) SL ที่จุดเสียรูป ปิดเมื่อโดน SL ถึง TP 1:${W.tp} หรือเมื่อไม้มีกำไรแล้ว 4H ทำ HH ใหม่ (Buy) LL ใหม่ (Sell) หรือแพทเทิร์น ${K} เบรกฝั่งตรงข้าม HH/LL ใหม่นับเมื่อราคาย่อกลับราว 2 ATR จนยืนยันแล้ว ราคาที่ปิดจึงไม่ใช่ยอดหรือก้นพอดี ถือได้สูงสุด ${W.max} ไม้ฝั่งเดียวกัน แต่ละไม้เสี่ยง 1R ถ้าผิดทางอาจเสียพร้อมกัน ${W.max} ไม้ หักสเปรดแล้ว 1R = ระยะ SL ของไม้นั้น 100 จุด = 1 ดอลลาร์ต่อ 0.01 ล็อต ถ้าแท่งเดียวแตะทั้ง SL และ TP นับเป็น SL</p>`;
     if (!off) simAlert(v[simWay]);
   }
   put($('simb'), out); posUI(v, px, off);
 }
 // กล่องบนสุด: ไม้ที่ถืออยู่ และไม้ที่เพิ่งปิดใน 24 ชั่วโมง วิธีที่ถือไม้เดียวกันรวมเป็นใบเดียว
 function posUI(v, px, off) {
-  const now = Date.now(), group = L => { const m = new Map(); for (const [n, t] of L) { const k = [t.t, t.id, !!t.early, !!t.re, t.target != null, t.end, t.why].join(); if (m.has(k)) m.get(k).n.push(n); else m.set(k, { n: [n], t }); } return [...m.values()]; };
-  const A = v ? group(SWAY.flatMap(([k, n]) => SIM.held(v[k]).map(p => [n, p]))) : [], Z = v ? group(SWAY.flatMap(([k, n]) => v[k].log.filter(t => now - t.end < DAYMS).map(t => [n, t]))).sort((a, b) => b.t.end - a.t.end) : [];
+  const now = Date.now(), group = L => { const m = new Map(); for (const [n, t] of L) { const k = [t.t, t.id, !!t.early, t.tf, t.end, t.why].join(); if (m.has(k)) m.get(k).n.push(n); else m.set(k, { n: [n], t }); } return [...m.values()]; };
+  const A = v ? group(SWAY.flatMap(([k, n]) => v[k].open.map(p => [n, p]))) : [], Z = v ? group(SWAY.flatMap(([k, n]) => v[k].log.filter(t => now - t.end < DAYMS).map(t => [n, t]))).sort((a, b) => b.t.end - a.t.end) : [];
   $('pos').hidden = !A.length && !Z.length; if ($('pos').hidden) return;
   const side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, pts = x => `${Math.abs(x * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })} จุด`, way = n => `<p class="m">วิธี: ${n.join(', ')}</p>`;
   put($('pos'), `<h2>ไม้จำลอง ${A.length ? 'กำลังถือ' : 'เพิ่งปิด'}</h2>` + A.map(({ n, t: p }) => { const g = p.dir * (px - p.entry) - SIM.COST * p.entry, r = g / p.risk;
-    return `<article><h3><span>${side(p.dir)} ${BY[p.id][1]}${p.early ? ' (ก่อนครบ)' : ''}${p.re ? ' ไม้เพิ่ม' : ''}</span>${off ? '<span class="m">พักไว้ ใช้ราคาสำรองอยู่</span>' : `<span class="${r > 0 ? 'u' : 'd'}">${r > 0 ? 'กำไร' : 'ขาดทุน'} ${sgn(r, 2)}R</span>`}</h3>
-    <dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}${off ? '' : `<small>${sgn(g * 100)} จุด</small>`}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}${off ? '' : `<small>เหลือ ${pts(px - p.stop)}</small>`}</dd></div><div><dt>TP</dt><dd>${p.target != null ? fmt(p.target) + (off ? '' : `<small>เหลือ ${pts(p.target - px)}</small>`) : 'ไม่ตั้ง<small>รอรูปกลับฝั่ง</small>'}</dd></div></dl>
+    return `<article><h3><span>${side(p.dir)} ${BY[p.id][1]} ${p.tf.toUpperCase()}${p.early ? ' (ก่อนครบ)' : ''}</span>${off ? '<span class="m">พักไว้ ใช้ราคาสำรองอยู่</span>' : `<span class="${r > 0 ? 'u' : 'd'}">${r > 0 ? 'กำไร' : 'ขาดทุน'} ${sgn(r, 2)}R</span>`}</h3>
+    <dl><div><dt>ราคาเข้า</dt><dd>${fmt(p.entry)}${off ? '' : `<small>${sgn(g * 100)} จุด</small>`}</dd></div><div><dt>SL</dt><dd>${fmt(p.stop)}${off ? '' : `<small>เหลือ ${pts(px - p.stop)}</small>`}</dd></div><div><dt>TP</dt><dd>${fmt(p.target)}${off ? '' : `<small>เหลือ ${pts(p.target - px)}</small>`}</dd></div></dl>
     <p class="m">เข้า ${when(p.t, '1h')} น.</p>${way(n)}</article>`; }).join('')
-    + Z.map(({ n, t }) => `<article><h3><span>${side(t.dir)} ${BY[t.id][1]}${t.early ? ' (ก่อนครบ)' : ''}${t.re ? ' ไม้เพิ่ม' : ''}</span><span class="${t.r > 0 ? 'u' : 'd'}">ปิดแล้ว ${sgn(t.r, 2)}R</span></h3><p>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]} (${sgn(t.r * t.risk * 100)} จุด)</p><p class="m">ปิดในแท่ง ${when(t.end, '1h')} น.</p>${way(n)}</article>`).join('') + '<button type="button">ดูผลจำลองทั้งหมด</button>');
+    + Z.map(({ n, t }) => `<article><h3><span>${side(t.dir)} ${BY[t.id][1]} ${t.tf.toUpperCase()}${t.early ? ' (ก่อนครบ)' : ''}</span><span class="${t.r > 0 ? 'u' : 'd'}">ปิดแล้ว ${sgn(t.r, 2)}R</span></h3><p>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]} (${sgn(t.r * t.risk * 100)} จุด)</p><p class="m">ปิดในแท่ง ${when(t.end, '1h')} น.</p>${way(n)}</article>`).join('') + '<button type="button">ดูผลจำลองทั้งหมด</button>');
 }
 $('pos').onclick = e => { if (e.target.closest('button')) $('sim').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
 // เตือนตอนเปิดและปิดไม้ของวิธีที่เลือก เฉพาะเรื่องที่เพิ่งเกิด
 function simAlert(s) {
   const now = Date.now(), say = (id, at, text) => { const k = ['sim', simSrc(), simWay, id].join('|'); if (seen[k] || now - at > 2 * HOUR) return; seen[k] = now; store.set('gold-seen', seen); if (bell) notify(text); };
-  for (const t of s.log.slice(-5)) say('out' + t.t + t.id + (t.re ? 're' : ''), t.end, `จำลองเทรด: ปิด${t.re ? 'ไม้เพิ่ม' : ''} ${t.dir > 0 ? 'Buy' : 'Sell'} ${WHY[t.why]} ที่ ${fmt(t.x)} ${sgn(t.r, 2)}R`);
-  for (const p of SIM.held(s)) say('in' + p.t + p.id + (p.re ? 're' : ''), p.t, `จำลองเทรด: เปิด${p.re ? 'ไม้เพิ่มรีเทส' : ''} ${p.dir > 0 ? 'Buy' : 'Sell'} ที่ ${fmt(p.entry)} (${BY[p.id][1]} 1H)\nSL ${fmt(p.stop)} ${p.target ? 'TP ' + fmt(p.target) : 'ออกเมื่อรูปกลับฝั่ง'}`);
+  for (const t of s.log.slice(-5)) say('out' + t.t + t.id, t.end, `จำลองเทรด: ปิด ${t.dir > 0 ? 'Buy' : 'Sell'} ${WHY[t.why]} ที่ ${fmt(t.x)} ${sgn(t.r, 2)}R`);
+  for (const p of s.open) say('in' + p.t + p.id, p.t, `จำลองเทรด: เปิด ${p.dir > 0 ? 'Buy' : 'Sell'} ที่ ${fmt(p.entry)} (${BY[p.id][1]} ${p.tf.toUpperCase()})\nSL ${fmt(p.stop)} TP ${fmt(p.target)}`);
 }
 $('simw').onclick = e => { const b = e.target.closest('[data-sim]'); if (!b) return; simWay = b.dataset.sim; store.set('gold-simway', simWay); simUI(); $('simw').querySelector(`[data-sim="${simWay}"]`).focus({ preventScroll: true }); };
 

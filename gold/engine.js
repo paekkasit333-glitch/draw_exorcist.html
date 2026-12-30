@@ -385,14 +385,6 @@
     for (let i = C.length - 2; i >= 40; i--) { const F = detect(C.slice(0, i + 1), jump); if (F.length) return hold(F[0], C); }
     return null;
   }
-  /* แพทเทิร์นที่เบรกแล้ว เดินทีละแท่งจาก i ถึงก่อน end เห็นเฉพาะข้อมูลถึงแท่งนั้น ต่อท้าย L (รูปเดิมที่เบรกซ้ำใน 10 แท่งไม่นับใหม่) */
-  function broke(C, jump, L, i, end) {
-    for (; i < end; i++) {
-      const W = C.slice(0, i + 1), found = detect(W, jump);
-      for (const o of [...found, ...early(W, found.map(q => q.id), jump)]) if (o.breakIdx != null && !L.some(q => q.id === o.id && q.dir === o.dir && Math.abs(q.at - C[o.breakIdx].t) <= 10 * (C[i].t - C[i - 1].t))) L.push({ ...o, at: C[o.breakIdx].t });
-    }
-    return L;
-  }
   // ค้างรูป o ไว้บนกราฟ C โดยแท่งหน้าสุดหลุดไปแล้ว cut แท่ง พร้อมผลจริงหลังจากนั้น
   function hold(o, C, cut = 0) {
     const mv = a => a && a.map(p => ({ ...p, i: p.i - cut })), b = o.breakIdx == null ? null : o.breakIdx - cut;
@@ -494,5 +486,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, liquidity, msAlerts, msName, last, broke, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

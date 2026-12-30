@@ -5,9 +5,10 @@
    คิดจากแท่งที่ปิดแล้วเท่านั้น เปิดเว็บเมื่อไรก็ไล่ต่อจากแท่งที่ค้างไว้ได้ ผลจึงไม่ขึ้นกับว่าเปิดหน้าเว็บอยู่หรือไม่ */
 (function (root) {
   'use strict';
-  const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005, COST = 0.00012;
+  const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005;
+  const COST = 0.5;                                              // สเปรดต่อไม้ 50 จุด (ดอลลาร์ต่อออนซ์) หักทุกไม้ตอนปิด
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 19;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 20;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL (ไม่มี = ปิดที่ HH/LL อย่างเดียว), max = ถือไม้หลักพร้อมกันได้กี่ไม้
   // adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก, back = รอรีเทสเส้นรูปเปิดไม้ที่สองได้กี่แท่ง 1H
   // day = เข้าเฉพาะเมื่อโครงสร้างกราฟวันไปทางเดียวกับไม้ ใช้คู่กับ line เป็นชุดจับคู่ (PAIR)
@@ -64,8 +65,8 @@
   // sig = รูปที่เบรกในกรอบของวิธีนี้ piv = 1 เมื่อ 4H เพิ่งยืนยัน HH ใหม่ -1 เมื่อเพิ่งยืนยัน LL ใหม่
   // ไม้เติม: risk คือระยะ SL ของไม้หลัก r จึงเทียบกันได้และคูณสัดส่วนล็อต w แล้ว ถ้าแท่งเดียวแตะทั้งแนวเติมและ SL นับว่าเติมก่อนแล้วโดน SL
   function step(w, s, sig, tr, b, piv = 0, lines = null) {
-    const log = [...s.log], open = [], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk * (p.w ?? 1) });
-    const gain = p => p.dir * (b.o - p.entry) > COST * p.entry, mains = s.open.filter(p => !p.add).map(p => ({ m: p, kids: s.open.filter(q => mine(p, q)) }));
+    const log = [...s.log], open = [], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST) / p.risk * (p.w ?? 1) });
+    const gain = p => p.dir * (b.o - p.entry) > COST, mains = s.open.filter(p => !p.add).map(p => ({ m: p, kids: s.open.filter(q => mine(p, q)) }));
     for (const g of mains) {
       const p = g.m, why = !gain(p) ? '' : sig.some(o => !o.early && o.dir === -p.dir) ? 'flip' : piv === p.dir ? 'swing' : '';
       if (why) for (const q of [p, ...g.kids]) shut(q, b.o, why); else open.push(g);
@@ -97,8 +98,8 @@
   }
   // วิธีเบรกทันที flip = รูปที่เบรกในแท่งก่อน ใช้ปิดไม้ฝั่งตรงข้าม แท่งที่เพิ่งเข้าถ้าแตะ SL นับว่าโดน แต่ถึง TP ยังไม่นับ
   function stepJump(w, s, cand, flip, tr, b, piv = 0) {
-    const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk }), fresh = new Set();
-    const open = s.open.filter(p => { const why = p.dir * (b.o - p.entry) <= COST * p.entry ? '' : flip.some(o => !o.early && o.dir === -p.dir) ? 'flip' : piv === p.dir ? 'swing' : ''; if (why) shut(p, b.o, why); return !why; });
+    const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST) / p.risk }), fresh = new Set();
+    const open = s.open.filter(p => { const why = p.dir * (b.o - p.entry) <= COST ? '' : flip.some(o => !o.early && o.dir === -p.dir) ? 'flip' : piv === p.dir ? 'swing' : ''; if (why) shut(p, b.o, why); return !why; });
     for (const o of hits(cand, b)) {
       const risk = o.dir * (o.x - o.stop); if (open.length >= w.max || o.dir !== tr || o.dir !== o.mac || risk < o.x * MINRISK || o.dir * (o.x - limit(o)) > 0 || open.some(p => p.dir !== o.dir || p.id === o.id)) continue;
       const p = { id: o.id, tf: w.tf, dir: o.dir, t: b.t, entry: o.x, stop: o.stop, risk, target: o.x + o.dir * w.tp * risk, ...(o.early && { early: true }) }; fresh.add(p); open.push(p);
@@ -111,8 +112,8 @@
   // ref = ราคา HH และ LL ล่าสุดของ 4H กับ ATR
   // วิธีรีเทสแนว bar4 = แท่ง 4H ที่เพิ่งปิดก่อนแท่งนี้ (ไม่มี = null) wait = แนวที่รอรีเทส ออกเหมือนวิธีอื่น ยกเว้นไม่มีเรื่องรูปกลับฝั่ง
   function stepLine(w, s, bar4, tr, b, piv = 0, lines = null, ref = null) {
-    const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST * p.entry) / p.risk });
-    let open = s.open.filter(p => !(piv === p.dir && p.dir * (b.o - p.entry) > COST * p.entry && (shut(p, b.o, 'swing'), true))), wait = s.wait || [];
+    const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST) / p.risk });
+    let open = s.open.filter(p => !(piv === p.dir && p.dir * (b.o - p.entry) > COST && (shut(p, b.o, 'swing'), true))), wait = s.wait || [];
     if (bar4) {
       wait = wait.map(q => ({ ...q, n: q.n + 1 })).filter(q => q.dir === tr && q.n <= w.wait && q.dir * (bar4.c - q.v) > 0);
       if (tr && tr * (bar4.c - bar4.o) > 0 && lines?.step > 0) {
@@ -183,7 +184,7 @@
       till(t.t); const n = Math.floor(Math.max(0, bal) * pct / (t.risk * size) / min + 1e-9), q = +(n * min).toFixed(2); lots.set(t, q); if (!n) skip++;
       if (t.end === t.t) { paid.add(t); pay(t); }
     }
-    till(Infinity); let float = 0, risk = 0; for (const p of open) { const q = lots.get(p) * size; risk += q * p.risk; if (px !== null) float += q * (p.dir * (px - p.entry) - COST * p.entry); }
+    till(Infinity); let float = 0, risk = 0; for (const p of open) { const q = lots.get(p) * size; risk += q * p.risk; if (px !== null) float += q * (p.dir * (px - p.entry) - COST); }
     return { bal, float, risk, dd, skip, lots };
   }
   root.GoldSim = { leg, PAIR, pair, money, START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepJump, stepLine, stats };

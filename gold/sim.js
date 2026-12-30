@@ -8,15 +8,16 @@
   const HOUR = 36e5, H4 = 4 * HOUR, WIN = 400, WARM = 72, MINRISK = 0.0005;
   const COST = 0.5;                                              // สเปรดต่อไม้ 50 จุด (ดอลลาร์ต่อออนซ์) หักทุกไม้ตอนปิด
   const START = Date.UTC(2026, 11, 28, 12);                      // เริ่มนับไม้ที่เปิดตั้งแต่แท่งนี้
-  const VER = 22;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
+  const VER = 23;                                                // เพิ่มเลขเมื่อกติกาหาแพทเทิร์นหรือจำลองเปลี่ยน เว็บจะคิดผลใหม่ทั้งหมดตั้งแต่ START
   // tf = กรอบที่ใช้หาแพทเทิร์นและ MACD, tp = กี่เท่าของ SL (ไม่มี = ปิดที่ HH/LL อย่างเดียว), max = ถือไม้หลักพร้อมกันได้กี่ไม้
   // adds = ล็อตของไม้เติมแต่ละไม้เทียบไม้หลัก, back = รอรีเทสเส้นรูปเปิดไม้ที่สองได้กี่แท่ง 1H
   // day = เข้าเฉพาะเมื่อโครงสร้างกราฟวันไปทางเดียวกับไม้ วิธี day ใช้คู่กับ line เป็นชุดจับคู่ (PAIR)
   // ema = Buy เฉพาะเมื่อแท่ง 4H ล่าสุดปิดเหนือ EMA200 ของ 4H, Sell เฉพาะเมื่อปิดต่ำกว่า
   // jump = เบรกทันทีที่ราคาเลยเส้นรูปเกิน GoldEngine.JUMP ไม่รอปิดแท่ง เข้าไม้ที่ราคานั้น
   // bounce = ปิดไม้กำไรเมื่อทำ HH/LL ใหม่แล้วเด้งกลับกี่ ATR (วิธีอื่นรอสวิงของโครงสร้างซึ่งใช้ 2 ATR)
+  // past = ปิดไม้กำไรทันทีที่ราคาเลย HH/LL ก่อนหน้าของ 4H ไปกี่ ATR ไม่รอเด้งกลับ
   // line = ไม่ใช้แพทเทิร์น ไม่จำกัดไม้ SL ที่ LL/HH ล่าสุดฝั่งตรงข้าม, wait = รอรีเทสกี่แท่ง 4H
-  const WAYS = { h4: { tf: '4h', tp: 2.25, max: 3, jump: true, bounce: 1, day: true }, h1: { tf: '1h', tp: 3.75, max: 3, ema: true },
+  const WAYS = { h4: { tf: '4h', tp: 2.25, max: 3, jump: true, bounce: 1, day: true }, h1: { tf: '1h', tp: 3.75, max: 3, ema: true, past: 1 },
     line: { tf: '4h', line: true, wait: 6 }, day: { tf: '1h', tp: 5, max: 10, back: 24, day: true } }, PAIR = ['day', 'line'], DAYS = 250;
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;
@@ -54,7 +55,7 @@
   const quick = (C, s, z) => { const l = leg(C, s); return l?.beat && l.done ? { tm: l.tm, dir: l.t } : { tm: z?.tm ?? 0, dir: z?.label === 'HH' ? 1 : z?.label === 'LL' ? -1 : 0 }; };
   // แท่งล่าสุดของ C ปิดอยู่ฝั่งไหนของ EMA200
   const emaSide = C => { let e = C[0].c; for (const c of C) e += (c.c - e) * 2 / 201; return { v: e, dir: Math.sign(C.at(-1).c - e) }; };
-  const shape = (F, n) => { const C = F.slice(Math.max(0, n - WIN), n), s = G().structure(C), z = s.swings.at(-1), at = l => s.swings.findLast(q => q.label === l)?.p ?? null; return { ema: emaSide(C), fast: quick(C, s, z), tr: s.trend, ref: { hh: at('HH'), ll: at('LL'), atr: atr(F, n - 1) }, sw: z ? z.tm + '|' + z.t : '', piv: z?.label === 'HH' ? 1 : z?.label === 'LL' ? -1 : 0 }; };
+  const shape = (F, n) => { const C = F.slice(Math.max(0, n - WIN), n), s = G().structure(C), z = s.swings.at(-1), at = l => s.swings.findLast(q => q.label === l)?.p ?? null, q = z && s.swings.findLast(x => x.t === -z.t); return { ema: emaSide(C), fast: quick(C, s, z), tr: s.trend, ref: { hh: at('HH'), ll: at('LL'), atr: atr(F, n - 1), leg: q ? { dir: -z.t, p: q.p, atr: s.atr } : null }, sw: z ? z.tm + '|' + z.t : '', piv: z?.label === 'HH' ? 1 : z?.label === 'LL' ? -1 : 0 }; };
 
   const limit = o => o.level + o.dir * FAR * o.atr;              // ราคาไกลสุดที่ยังเข้าได้
   const fits = (o, tr, b) => o.dir === tr && o.dir === o.mac && o.dir * (b.o - o.stop) >= b.o * MINRISK && o.dir * (b.o - limit(o)) <= 0;
@@ -67,7 +68,7 @@
   // เดินหนึ่งแท่ง 1H ของวิธีเดียว ไม่แก้ s เดิม: ออกที่ราคาเปิดก่อน แล้วเปิดไม้ใหม่ แล้วเช็ก SL ก่อน TP
   // sig = รูปที่เบรกในกรอบของวิธีนี้ piv = 1 เมื่อ 4H เพิ่งยืนยัน HH ใหม่ -1 เมื่อเพิ่งยืนยัน LL ใหม่
   // ไม้เติม: risk คือระยะ SL ของไม้หลัก r จึงเทียบกันได้และคูณสัดส่วนล็อต w แล้ว ถ้าแท่งเดียวแตะทั้งแนวเติมและ SL นับว่าเติมก่อนแล้วโดน SL
-  function step(w, s, sig, tr, b, piv = 0, lines = null) {
+  function step(w, s, sig, tr, b, piv = 0, lines = null, ref = null) {
     const log = [...s.log], open = [], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST) / p.risk * (p.w ?? 1) });
     const gain = p => p.dir * (b.o - p.entry) > COST, mains = s.open.filter(p => !p.add).map(p => ({ m: p, kids: s.open.filter(q => mine(p, q)) }));
     for (const g of mains) {
@@ -95,10 +96,12 @@
         for (const a of hit) { const entry = d * (b.o - a.v) > 0 ? b.o : a.v; if (d * (m.target - entry) > 0) kids = [...kids, { ...rest, t: b.t, mt: m.t, entry, add: a.n, w: a.w }]; }
       }
       const L = [m, ...kids];
-      if (d * (near - m.stop) <= 0) for (const p of L) shut(p, gap ? b.o : m.stop, 'stop'); else if (!fresh.has(m) && d * (far - m.target) >= 0) for (const p of L) shut(p, m.target, 'target'); else left.push(...L);
+      if (d * (near - m.stop) <= 0) for (const p of L) shut(p, gap ? b.o : m.stop, 'stop'); else if (!fresh.has(m) && d * (far - m.target) >= 0) for (const p of L) shut(p, m.target, 'target'); else if (m.t !== b.t && d * (far - (outAt(w, m, ref) ?? NaN)) >= 0) { const v = outAt(w, m, ref); for (const p of L) shut(p, d * (b.o - v) > 0 ? b.o : v, 'past'); } else left.push(...L);
     }
     return { open: left, log };
   }
+  // ราคาที่ปิดไม้กำไรทันทีของวิธีที่มี past ใช้ได้เมื่อ 4H กำลังเดินขาทางเดียวกับไม้ และราคานั้นมีกำไรหลังหักสเปรด
+  const outAt = (w, p, ref) => { const q = w.past && ref?.leg; if (!q || q.dir !== p.dir) return null; const v = q.p + p.dir * w.past * q.atr; return p.dir * (v - p.entry) > COST ? v : null; };
   // วิธีเบรกทันที flip = รูปที่เบรกในแท่งก่อน ใช้ปิดไม้ฝั่งตรงข้าม แท่งที่เพิ่งเข้าถ้าแตะ SL นับว่าโดน แต่ถึง TP ยังไม่นับ
   function stepJump(w, s, cand, flip, tr, b, piv = 0) {
     const log = [...s.log], shut = (p, x, why) => log.push({ ...p, end: b.t, x, why, r: (p.dir * (x - p.entry) - COST) / p.risk }), fresh = new Set();
@@ -145,7 +148,7 @@
   const dayTrend = (D, T) => { const C = D.at(-1)?.d >= dayOf(T) ? D.slice(0, -1) : D; return C.length < 20 ? 0 : G().structure(C).trend; };
   // รูปที่สวนตัวกรองของวิธีนั้น (โครงสร้างวันหรือ EMA200) ใช้เปิดไม้ไม่ได้ แต่ยังใช้ปิดไม้ฝั่งตรงข้ามได้
   const allow = (st, w, d) => (!w.day || d === st.day) && (!w.ema || d === st.ema.dir), sigs = (st, w) => st.sig[w.tf].map(o => allow(st, w, o.dir) ? o : { ...o, mac: 0 });
-  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, b, st.piv, lines, st.ref) : WAYS[k].jump ? stepJump(WAYS[k], st.v[k], st.cand.filter(o => allow(st, WAYS[k], o.dir)), st.sig['4h'], st.tr, b, st.piv1) : step(WAYS[k], st.v[k], sigs(st, WAYS[k]), st.tr, b, st.piv, lines)]));
+  const all = (st, b, lines) => Object.fromEntries(Object.keys(WAYS).map(k => [k, WAYS[k].line ? stepLine(WAYS[k], st.v[k], st.bar4, st.tr, b, st.piv, lines, st.ref) : WAYS[k].jump ? stepJump(WAYS[k], st.v[k], st.cand.filter(o => allow(st, WAYS[k], o.dir)), st.sig['4h'], st.tr, b, st.piv1) : step(WAYS[k], st.v[k], sigs(st, WAYS[k]), st.tr, b, st.piv, lines, st.ref)]));
 
   // สถานะว่างก่อนแท่งแรกที่เปิดตั้งแต่ from คืน null ถ้าข้อมูลย้อนหลังไม่พอ
   function init(H, F, from = START) {
@@ -190,5 +193,5 @@
     till(Infinity); let float = 0, risk = 0; for (const p of open) { const q = lots.get(p) * size; risk += q * p.risk; if (px !== null) float += q * (p.dir * (px - p.entry) - COST); }
     return { bal, float, risk, dd, skip, lots };
   }
-  root.GoldSim = { leg, allow, PAIR, pair, money, START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepJump, stepLine, stats };
+  root.GoldSim = { leg, outAt, allow, PAIR, pair, money, START, VER, WIN, WARM, WAYS, COST, FAR, limit, rungs, init, next, live: all, step, stepJump, stepLine, stats };
 })(typeof window === 'undefined' ? globalThis : window);

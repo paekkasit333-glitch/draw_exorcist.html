@@ -1,9 +1,9 @@
 // รัน: node gold/sim.test.js
 require('./engine.js'); require('./sim.js'); const A = require('assert'), { step, WAYS, stats, init, next, live, limit, COST } = globalThis.GoldSim, H = 36e5;
-const bar = (t, o, h, l, c) => ({ t, o, h, l, c }), z = { open: [], log: [] }, near = (a, b) => A(Math.abs(a - b) < 1e-9, `${a} ${b}`), w = WAYS.h4;
+const bar = (t, o, h, l, c) => ({ t, o, h, l, c }), z = { open: [], log: [] }, near = (a, b) => A(Math.abs(a - b) < 1e-9, `${a} ${b}`), w = { ...WAYS.h4, tp: 3 };
 const g = (id, dir, stop, x = {}) => ({ id, dir, stop, level: 100, atr: 4, mac: dir, early: false, ...x }), S = [g('dt', -1, 110)], b0 = bar(0, 100, 101, 99, 100), flat = bar(H, 100, 101, 99, 100);
 A.equal(step(w, z, S, 1, b0).open.length, 0, 'สวนทิศ 4H ไม่เข้า'); A.equal(step(w, z, S, 0, b0).open.length, 0); A.equal(step(w, z, [g('dt', -1, 110, { mac: 1 })], -1, b0).open.length, 0, 'MACD สวน ไม่เข้า');
-const p = step(w, z, S, -1, b0), o = p.open[0]; A.deepEqual([o.entry, o.stop, o.target, o.risk, o.tf], [100, 110, 70, 10, '4h']); A.equal(z.open.length, 0); A.equal(step(WAYS.h1, z, S, -1, b0).open[0].target, 50, '1H TP 1:5');
+const p = step(w, z, S, -1, b0), o = p.open[0]; A.deepEqual([o.entry, o.stop, o.target, o.risk, o.tf], [100, 110, 70, 10, '4h']); A.equal(z.open.length, 0); A.equal(step(WAYS.h1, z, S, -1, b0).open[0].target, 62.5, '1H TP 1:3.75'); A.equal(WAYS.h4.tp, 2.25);
 let x = step(w, p, [], -1, bar(H, 100, 111, 60, 80)); A.equal(x.log[0].why, 'stop', 'แตะทั้งคู่นับเป็น SL'); near(x.log[0].r, -1 - COST / 10); A.equal(p.open.length, 1);
 A.equal(step(w, p, [], -1, bar(H, 115, 116, 112, 113)).log[0].x, 115, 'เปิดเลย SL ได้ราคาเปิด'); x = step(w, p, [], -1, bar(H, 80, 81, 69, 75)); A.equal(x.log[0].why, 'target'); near(x.log[0].r, 3 - COST / 10);
 const win = bar(H, 90, 91, 89, 90), bad = bar(H, 105, 106, 104, 105), up = [g('db', 1, 70, { level: 90 })];
@@ -32,7 +32,7 @@ x = step(w, p, up, 1, win); A.deepEqual([x.log[0].why, x.open.map(q => q.dir).jo
   A.equal(f(q, { o: 88, c: 86, pc: 87 }, low, 1).wait.length, 0, 'โครงสร้างเปลี่ยน ยกเลิก'); let k = q; for (let i = 0; i < 6; i++) k = f(k, { o: 88, c: 86, pc: 87 }, low); A.equal(k.wait.length, 1); A.equal(f(k, { o: 88, c: 86, pc: 87 }, low).wait.length, 0, 'รอเกิน 6 แท่ง');
   let y = q; for (let i = 1; i < 8; i++) y = f(f(y, null, bar(i * 9 * H, 88, 91, 87, 88)), B4, low); A.equal(y.open.length, 7, 'ไม่จำกัดไม้ แนวเดิมซ้ำได้'); A.equal(f(f(y, { o: 88, c: 93, pc: 87 }, bar(80 * H, 93, 94, 91, 92), 1), null, bar(81 * H, 92, 93, 89, 91), 1).open.length, 7, 'ไม่เปิดสวนไม้ที่ถือ'); }
 // รูปละ 2 ไม้: Sell เข้า 95 เส้นรูป 100 SL 110 TP 1:5 = 20 ไม้ที่สองเข้าที่ 100
-{ const W = WAYS.two, m = step(W, z, S, -1, bar(0, 97, 98, 95, 96)), a = step(W, m, [], -1, bar(H, 96, 101, 95, 99)), q = a.open[1]; A.equal(m.open.length, 1); A.deepEqual([q.entry, q.stop, q.target, q.risk, q.re, q.mt], [100, 110, m.open[0].target, 10, true, 0]); A.equal(a.open[0].back, undefined); A.equal(step(W, a, [], -1, bar(2 * H, 96, 101, 95, 99)).open.length, 2, 'เปิดซ้ำครั้งเดียว');
+{ const W = { ...WAYS.two, tp: 5 }, m = step(W, z, S, -1, bar(0, 97, 98, 95, 96)), a = step(W, m, [], -1, bar(H, 96, 101, 95, 99)), q = a.open[1]; A.equal(m.open.length, 1); A.deepEqual([q.entry, q.stop, q.target, q.risk, q.re, q.mt], [100, 110, m.open[0].target, 10, true, 0]); A.equal(a.open[0].back, undefined); A.equal(step(W, a, [], -1, bar(2 * H, 96, 101, 95, 99)).open.length, 2, 'เปิดซ้ำครั้งเดียว');
   A.equal(step(W, m, [], -1, bar(H, 96, 111, 95, 99)).log.length, 2, 'แตะเส้นและ SL นับเสียทั้งคู่'); let e = m; for (let i = 1; i < 24; i++) e = step(W, e, [], -1, bar(i * H, 96, 97, 95, 96)); A.equal(e.open[0].back, undefined, 'หมดเวลา'); A.equal(step(W, m, [], -1, win, -1).open.length, 0, 'ไม้แรกปิด ยกเลิกไม้ที่สอง');
   const r2 = step(W, a, [], -1, bar(2 * H, 99, 99.5, 98, 99), -1).log; A.equal(r2.length, 1, 'ปิดเฉพาะไม้ที่มีกำไร'); A(r2[0].re); }
 A.deepEqual(stats([{ r: 3, risk: 10 }, { r: -1, risk: 5 }, { r: -1, risk: 5 }]), { n: 3, win: 1, lose: 2, r: 1, pt: 2000, streak: 2 });

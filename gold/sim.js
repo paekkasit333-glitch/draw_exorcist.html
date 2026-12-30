@@ -16,7 +16,7 @@
   // jump = เบรกทันทีที่ราคาเลยเส้นรูปเกิน GoldEngine.JUMP ไม่รอปิดแท่ง เข้าไม้ที่ราคานั้น
   // bounce = ปิดไม้กำไรเมื่อทำ HH/LL ใหม่แล้วเด้งกลับกี่ ATR (วิธีอื่นรอสวิงของโครงสร้างซึ่งใช้ 2 ATR)
   // line = ไม่ใช้แพทเทิร์น ไม่จำกัดไม้ SL ที่ LL/HH ล่าสุดฝั่งตรงข้าม, wait = รอรีเทสกี่แท่ง 4H
-  const WAYS = { h4: { tf: '4h', tp: 2.25, max: 3, jump: true, bounce: 1, day: true }, h1: { tf: '1h', tp: 3.75, max: 3, ema: true }, two: { tf: '1h', tp: 3.75, max: 6, back: 24, ema: true }, add: { tf: '1h', tp: 5, max: 3, adds: [.5, .25] },
+  const WAYS = { h4: { tf: '4h', tp: 2.25, max: 3, jump: true, bounce: 1, day: true }, h1: { tf: '1h', tp: 3.75, max: 3, ema: true },
     line: { tf: '4h', line: true, wait: 6 }, day: { tf: '1h', tp: 5, max: 10, back: 24, day: true } }, PAIR = ['day', 'line'], DAYS = 250;
   const FAR = 1;                                                 // ไม่ไล่ราคา: ราคาเข้าเลยเส้นรูปเกินกี่ ATR ของกรอบนั้นให้ข้าม
   const G = () => root.GoldEngine;

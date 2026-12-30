@@ -79,6 +79,9 @@ console.log('ราคาสุ่ม: เฉลี่ย', (hits / R).toFixed(2
   if (partial([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).some(o => o.id === 'dt')) { fail++; console.log('FAIL เบรกแล้วยังค้าง'); }
   const E = globalThis.GoldEngine.early([...C, { t: 69, o: 1057, h: 1058, l: 1019, c: 1020 }]).find(o => o.id === 'dt'); if (!E || E.dir !== -1 || E.breakIdx !== C.length || !(E.stop > E.level && E.target < E.level)) { fail++; console.log('FAIL เบรกก่อนรูปครบ', E); } }
 // LQ: ยอดเท่ากันรวมเป็นกองเดียว ไส้ทะลุแล้วปิดกลับ = กวาด ปิดทะลุ = เบรก ไม่ใช่กวาด
+{ // Center Line: ยอด 130 รู้หลังปิด 2 แท่ง แล้วก้น 100 ดึงเส้นลง 1 ใน 3 เป็น 120 แท่งที่เพิ่มมาทีหลังไม่เปลี่ยนค่าเดิม
+  const { centerLine } = globalThis.GoldEngine, C = [110, 120, 130, 120, 110, 101, 105, 110, 115].map(p => ({ h: p, l: p - 1 })), v = centerLine(C), good = v.slice(0, 4).every(x => x === null) && v.slice(4).join() === '130,130,130,120,120' && centerLine(C.slice(0, 7)).join() === v.slice(0, 7).join();
+  if (!good) fail++; console.log(good ? 'ok  ' : 'FAIL', 'Center Line', v.join()); }
 { const { liquidity } = globalThis.GoldEngine, b = (o, c, h = Math.max(o, c) + .2, l = Math.min(o, c) - .2) => ({ o, c, h, l }), T = [[0, 100], [16, 100.5], [24, 112], [32, 101], [40, 111.9], [48, 103]], z = [];
   for (let s = 0; s < T.length - 1; s++) for (let q = T[s][0]; q < T[s + 1][0]; q++) { const f = k => T[s][1] + (T[s + 1][1] - T[s][1]) * (k - T[s][0]) / (T[s + 1][0] - T[s][0]); z.push(b(f(q), f(q + 1))); }
   const go = (...x) => liquidity([...z, ...x].map((c, t) => ({ ...c, t }))), a = go(), s = go(b(103, 108), b(108, 111, 113)), k = go(b(103, 108), b(108, 114));

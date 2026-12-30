@@ -425,6 +425,18 @@
     }
     return { trend, swings, events, hi, lo, atr, n };
   }
+  /* Center Line แบบ Pivot Point SuperTrend: จุดกลับตัว = ไส้สูงสุดหรือต่ำสุดเทียบกับข้างละ n แท่ง
+     รู้เมื่อปิดครบ n แท่งหลังจุดนั้น แล้วเส้นขยับเข้าหาจุดนั้น 1 ใน 3 ของระยะ C = แท่งที่ปิดแล้ว คืนราคาเส้นของทุกแท่ง (null = ยังไม่มีจุดกลับตัว) */
+  function centerLine(C, n = 2) {
+    const out = []; let v = null;
+    for (let i = 0; i < C.length; i++) {
+      const j = i - n, c = C[j]; let hi = j >= n, lo = hi;
+      for (let k = 1; k <= n && (hi || lo); k++) { const a = C[j - k], b = C[j + k]; hi = hi && c.h >= a.h && c.h > b.h; lo = lo && c.l <= a.l && c.l < b.l; }
+      if (hi || lo) { const p = hi ? c.h : c.l; v = v == null ? p : (v * 2 + p) / 3; }
+      out.push(v);
+    }
+    return out;
+  }
   const msName = (type, dir) => `${type} ${dir > 0 ? 'ขึ้น' : 'ลง'}`;
   // เรื่องที่ควรเตือน: เกิดใน 3 แท่งล่าสุด หรือราคาห่างสวิงไม่เกินครึ่ง ATR
   /* สภาพคล่อง (LQ): SL มักกองอยู่เหนือยอดสวิงและใต้ก้นสวิง C = แท่งที่ปิดแล้ว st = structure(C)
@@ -486,5 +498,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, centerLine, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

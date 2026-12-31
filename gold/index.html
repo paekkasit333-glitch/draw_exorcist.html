@@ -47,7 +47,7 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 .cw{position:relative}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
 .plot:not(.full) #fpk{display:none}#fpk{display:flex;gap:8px;overflow-x:auto;padding:2px 10px 4px;flex:none}#fpk button{flex:none;min-height:48px;text-align:left;border:1px solid #b4bbce;border-radius:10px;background:#fff;color:#0b1a45;padding:5px 12px;font-size:15px;line-height:1.3;white-space:nowrap}#fpk small{display:block;font-size:13px;color:var(--pmute)}#fpk [aria-pressed=true]{border-color:#0b1a45;box-shadow:inset 0 0 0 2px #0b1a45;font-weight:700}#fpk .u{color:#08614a}#fpk .d{color:#a5142b}#fpk p{color:var(--pmute);font-size:15px;padding:12px 2px}
 .plot.free canvas{touch-action:none}canvas.drag{cursor:grabbing}body.full{overflow:hidden}
-.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#cnt,#upd,#lg,.bar>span:not(.zoom)){display:none!important}
+.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#cnt,#stt,#upd,#lg,.bar>span:not(.zoom)){display:none!important}
 canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
 #tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
@@ -59,7 +59,7 @@ canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height
 #sr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:15px}
 #sr>b{flex:1 0 100%}#sr label{display:inline-flex;gap:6px;align-items:center;min-height:44px}#sr input:not([type]),#sr input[inputmode]{width:104px;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--soft);border-radius:8px;background:#fff;color:var(--pink);padding:0 10px}
 #sr button{min-height:44px;font:inherit;border:1px solid var(--gold);background:none;color:var(--gold);border-radius:8px;padding:0 14px}#sr button.p{background:var(--gold);color:var(--pink);font-weight:500}#sr input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);margin:0}#srm{flex:1 0 100%;white-space:pre-line;color:var(--soft)}#srm:empty{display:none}
-:is(#vol,#lqt,#cnt){margin:10px 12px 0;font-size:15px;line-height:1.45}:is(#lqt,#cnt){margin-top:4px}#cnt .u{color:#08614a}#cnt .d{color:#a5142b}#lqt>b:first-child{color:#7a2fa0}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
+:is(#vol,#lqt,#cnt,#stt){margin:10px 12px 0;font-size:15px;line-height:1.45}:is(#lqt,#cnt,#stt){margin-top:4px}:is(#cnt,#stt) .u{color:#08614a}:is(#cnt,#stt) .d{color:#a5142b}#lqt>b:first-child{color:#7a2fa0}#vol b.u{color:#08614a}#vol b.d{color:#a5142b}#srd{margin-bottom:12px}#srd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);background:var(--deep);border-radius:10px;padding:6px 14px;font-size:15px}#srd summary::-webkit-details-marker{display:none}#srd summary b{color:var(--gold);font-weight:500;white-space:nowrap}#srd[open] summary{margin-bottom:8px}
 .bar label{display:inline-flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;color:var(--pink)}.bar label input{width:20px;height:20px;accent-color:var(--pink);margin:0}
 .fl{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:15px}#rpx{margin-left:auto}
 #log ol{list-style:none;margin:12px 0 0;padding:0;max-height:420px;overflow:auto;background:var(--paper);color:var(--pink);border-radius:12px}#log li button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:2px 12px;width:100%;min-height:48px;text-align:left;border:0;border-bottom:1px solid #cfd5e4;background:none;padding:8px 12px;align-items:center}
@@ -125,13 +125,14 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <div class="plot"><div class="cw"><canvas id="cv" role="img" aria-label="กราฟแท่งเทียนราคาทอง"></canvas><div id="axp" title="ลากขึ้นลงเพื่อยืดหดราคา"></div><div id="axt" title="ลากซ้ายขวาเพื่อยืดหดเวลา"></div></div><div id="tip"></div>
     <div class="tabs" id="tabs" role="group" aria-label="กรอบเวลา"></div>
     <div id="fpk" role="group" aria-label="เลือกแพทเทิร์น"></div>
-    <p id="vol" role="status"></p><p id="lqt" hidden></p><p id="cnt" hidden></p>
+    <p id="vol" role="status"></p><p id="lqt" hidden></p><p id="cnt" hidden></p><p id="stt" hidden></p>
     <p class="mut" id="upd" style="margin:8px 12px;font-size:13px"></p>
     <div class="bar"><label id="msl"><input type="checkbox" id="mso" checked>โครงสร้างตลาด</label>
       <label><input type="checkbox" id="lqo" checked>LQ</label>
       <label><input type="checkbox" id="cno" checked>Center</label>
+      <label><input type="checkbox" id="sto" checked>SuperTrend</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span></div>
-    <details id="lg" class="fold"><summary>สัญลักษณ์และวิธีเลื่อนกราฟ</summary><div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></details></div>
+    <details id="lg" class="fold"><summary>สัญลักษณ์และวิธีเลื่อนกราฟ</summary><div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>เส้นขั้นบันไดบาง = Center เส้นขั้นบันไดหนา = SuperTrend (2, 3, 10)</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></details></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
 <details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
@@ -521,6 +522,7 @@ $('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('g
 const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
 $('lqo').checked = store.get('gold-lq', true); $('lqo').onchange = () => { store.set('gold-lq', $('lqo').checked); lqUI(); draw(); };
 $('cno').checked = store.get('gold-cn', true); $('cno').onchange = () => { store.set('gold-cn', $('cno').checked); lqUI(); draw(); };
+$('sto').checked = store.get('gold-st', true); $('sto').onchange = () => { store.set('gold-st', $('sto').checked); lqUI(); draw(); };
 $('mso').checked = store.get('gold-ms', true); $('mso').onchange = () => { store.set('gold-ms', $('mso').checked); draw(); };
 // ส่วนที่ขาดของรูปที่ยังไม่สมบูรณ์ และข้อความจุดเบรก ▲ ▼
 const LACK = { dt: 'ยอดที่สอง', db: 'ก้นที่สอง', tt: 'ยอดที่สาม', tb: 'ก้นที่สาม', hs: 'ไหล่ขวา', ihs: 'ไหล่ขวา' };
@@ -840,11 +842,14 @@ let seenCv = true; new IntersectionObserver(e => { const was = seenCv; seenCv = 
 const shown = () => data[tf].C;
 // Center Line คิดจากแท่งที่ปิดแล้ว แท่งที่กำลังวิ่งใช้ค่าล่าสุดต่อ จึงไม่ขยับย้อนหลัง
 const centerNow = () => { const x = data[tf], n = x.st?.n ?? x.C.length - 1; if (x.ctr?.st !== x.st || x.ctr.n !== n) x.ctr = { st: x.st, n, v: GoldEngine.centerLine(x.C.slice(0, n)) }; const v = x.ctr.v; return x.C.length > n ? [...v, ...Array(x.C.length - n).fill(v.at(-1))] : v; };
+const superNow = () => { const x = data[tf], n = x.st?.n ?? x.C.length - 1; if (x.sup?.st !== x.st || x.sup.n !== n) x.sup = { st: x.st, n, v: GoldEngine.superTrend(x.C.slice(0, n)) }; const v = x.sup.v; return x.C.length > n ? [...v, ...Array(x.C.length - n).fill(v.at(-1))] : v; };
 // LQ ของกรอบที่เปิดอยู่: กองที่ใกล้ราคาที่สุดสองฝั่ง และการกวาดล่าสุด
 const lqNear = (Q, now) => ({ hi: Q.hi.filter(q => q.p > now), lo: Q.lo.filter(q => q.p < now) });
 function lqUI() {
   const m = $('cno').checked && data[tf] ? centerNow().at(-1) : null; $('cnt').hidden = m == null;
   if (m != null) { const c = data[tf].C.at(-1).c, up = c >= m; put($('cnt'), `<b class="${up ? 'u' : 'd'}">Center Line ${fmt(m)}</b> ราคาอยู่${up ? 'เหนือ' : 'ใต้'}เส้น ${GoldEngine.points(Math.round(Math.abs(c - m) * 100) / 100)}`); }
+  const s0 = $('sto').checked && data[tf] ? superNow().at(-1) : null; $('stt').hidden = !s0;
+  if (s0) put($('stt'), `<b class="${s0.dir > 0 ? 'u' : 'd'}">SuperTrend ${s0.dir > 0 ? 'ขาขึ้น' : 'ขาลง'} ${fmt(s0.v)}</b> เปลี่ยนเป็นขา${s0.dir > 0 ? 'ลง' : 'ขึ้น'}เมื่อแท่งปิด${s0.dir > 0 ? 'ใต้' : 'เหนือ'}เส้น`);
   const Q = data[tf]?.lq; $('lqt').hidden = !Q || !$('lqo').checked; if ($('lqt').hidden) return; const { hi: [a], lo: [b] } = lqNear(Q, data[tf].C.at(-1).c), s = Q.sweeps.at(-1), one = (q, w) => q ? `<b>${fmt(q.p)}</b>${q.n > 1 ? ` (${w}เท่ากัน ${q.n})` : ''}` : 'ไม่มี';
   put($('lqt'), `<b>LQ</b> เหนือราคา ${one(a, 'ยอด')} ใต้ราคา ${one(b, 'ก้น')}${s ? `<br>กวาดล่าสุด: ${s.dir < 0 ? 'กวาดด้านบน' : 'กวาดด้านล่าง'} ${fmt(s.level)} แล้วปิดกลับ เมื่อ ${when(s.tm, tf)}` : ''}`);
 }
@@ -896,8 +901,9 @@ function draw() {
   const BK = !o ? [] : (wait ? [{ dir: o.dir, level: o.level }] : GoldEngine.breaks(o)).map(b => ({ dir: b.dir, level: brk(o, b.dir, b.level) }));      // จุดเบรกที่รออยู่ อยู่บนแนวหลักหรือแนวรองถ้าตั้งแนวไว้
   const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 78 / Math.max(120, W - R - 78) : .05), o && !o.held && (o.res || o.sup) ? AHEAD + 1 - (far - C.length + 1) : 0) : view.b;
   const sx = (W - R) / (vb - view.a + 1), X = i => (i - view.a + .5) * sx, vis = C.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1);
-  const xs = vis.flatMap(c => [c.h, c.l]), rng = Math.max(...xs) - Math.min(...xs);
+  const xs = vis.flatMap(c => [c.h, c.l]), top = Math.max(...xs), low = Math.min(...xs), rng = top - low;
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target, ...BK.map(b => b.level)]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
+  const ST = $('sto').checked ? superNow() : []; for (const s of ST.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1)) if (s && s.v < top + rng * .4 && s.v > low - rng * .4) xs.push(s.v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
   const room = (hi - lo) / (H - T - B) * 40; for (const b of BK) if (b.level >= lo && b.level <= hi) { if (b.dir < 0) lo = Math.min(lo, b.level - room); else hi = Math.max(hi, b.level + room); }      // เผื่อที่ให้ป้ายจุดเบรก
   const SG = srNow(), mid = !view.y && SG && SG.center !== false && atEnd; if (mid) { const c = C.at(-1).c; lo = c - SG.step * 2.15; hi = c + SG.step * 2.15; }
@@ -932,6 +938,11 @@ function draw() {
     const V = centerNow(), a = Math.max(0, Math.floor(view.a) - 1), z = Math.min(C.length - 1, Math.ceil(view.b)), side = i => (C[i].h + C[i].l) / 2 >= V[i];
     const run = f => { for (let i = a; i <= z; i++) { if (V[i] == null) continue; const x = X(i) - sx / 2, y = Y(V[i]), p = i ? V[i - 1] : null; cx.beginPath(); if (p != null && p !== V[i]) { cx.moveTo(x, Y(p)); cx.lineTo(x, y); } else cx.moveTo(x, y); cx.lineTo(x + sx, y); f(i); cx.stroke(); } };
     cx.lineCap = 'round'; run(() => { cx.strokeStyle = '#eceef4'; cx.lineWidth = 5; }); run(i => { cx.strokeStyle = side(i) ? '#08914f' : '#f0321e'; cx.lineWidth = 2.5; }); cx.lineCap = 'butt';
+  }
+  if (ST.length) {                                              // SuperTrend เส้นหนา ขาดช่วงตอนเปลี่ยนสี
+    const a = Math.max(0, Math.floor(view.a) - 1), z = Math.min(C.length - 1, Math.ceil(view.b));
+    const run = f => { for (let i = a; i <= z; i++) { const s = ST[i], p = ST[i - 1]; if (!s) continue; const x = X(i) - sx / 2, y = Y(s.v); cx.beginPath(); if (p?.dir === s.dir) { cx.moveTo(x, Y(p.v)); cx.lineTo(x, y); } else cx.moveTo(x, y); cx.lineTo(x + sx, y); f(s); cx.stroke(); } };
+    cx.lineCap = 'round'; run(() => { cx.strokeStyle = '#eceef4'; cx.lineWidth = 6.5; }); run(s => { cx.strokeStyle = s.dir > 0 ? '#0a7a5c' : '#b3123c'; cx.lineWidth = 4; }); cx.lineCap = 'butt';
   }
   const M = data[tf].ms;
   if (M && $('mso').checked) {                                  // สวิง HH/HL/LH/LL และเส้น BOS/CHoCH

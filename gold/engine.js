@@ -437,6 +437,18 @@
     }
     return out;
   }
+  /* Pivot Point SuperTrend: Center ลบ (ขาขึ้น) หรือบวก (ขาลง) factor เท่าของ ATR เส้นขยับตามเทรนด์ทางเดียว เปลี่ยนสีเมื่อแท่งปิดทะลุเส้นของแท่งก่อนหน้า
+     ค่าเริ่มต้น 2, 3, 10 ตามอินดิเคเตอร์ใน TradingView C = แท่งที่ปิดแล้ว คืน { dir, v } ของทุกแท่ง (null = ยังไม่มีจุดกลับตัว) */
+  function superTrend(C, n = 2, factor = 3, len = 10) {
+    let atr = null, up = null, dn = null, dir = 1; const mid = centerLine(C, n);
+    return C.map((c, i) => {
+      const p = C[i - 1], tr = p ? Math.max(c.h - c.l, Math.abs(c.h - p.c), Math.abs(c.l - p.c)) : c.h - c.l;
+      atr = atr == null ? tr : (atr * (len - 1) + tr) / len; if (mid[i] == null) return null;
+      const a = mid[i] - factor * atr, b = mid[i] + factor * atr, u = up, d = dn;
+      up = u != null && p.c > u ? Math.max(a, u) : a; dn = d != null && p.c < d ? Math.min(b, d) : b;
+      dir = d != null && c.c > d ? 1 : u != null && c.c < u ? -1 : dir; return { dir, v: dir > 0 ? up : dn };
+    });
+  }
   const msName = (type, dir) => `${type} ${dir > 0 ? 'ขึ้น' : 'ลง'}`;
   // เรื่องที่ควรเตือน: เกิดใน 3 แท่งล่าสุด หรือราคาห่างสวิงไม่เกินครึ่ง ATR
   /* สภาพคล่อง (LQ): SL มักกองอยู่เหนือยอดสวิงและใต้ก้นสวิง C = แท่งที่ปิดแล้ว st = structure(C)
@@ -498,5 +510,5 @@
   const side = o => 'ฝั่ง ' + ((o.px ? o.px.dir : o.dir) > 0 ? 'Buy' : 'Sell');      // ทิศของแพทเทิร์น ไม่ใช่สัญญาณเข้า
   const trends = (dir, t1, t4) => { const w = t => t > 0 ? 'ขาขึ้น' : t < 0 ? 'ขาลง' : 'ยังไม่ชัด', a = [t1, t4].filter(t => t === dir).length, b = [t1, t4].filter(t => t === -dir).length;
     return `ทิศ 1H ${w(t1)} / 4H ${w(t4)}${a === 2 ? ' ตรงกันทั้งสองกรอบ' : b === 2 ? ' สวนทิศทั้งสองกรอบ' : b ? ' ระวัง สวนทิศหนึ่งกรอบ' : ''}`; };
-  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, centerLine, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
+  root.GoldEngine = { volume, VOLMOVE, side, trends, grid, minors, SUB, structure, centerLine, superTrend, liquidity, msAlerts, msName, last, hold, stName, isShut, realBar, proximity, detect, partial, early, strike, JUMP, points, breaks, SAFE, HOLDON, safeAt, nextLine, lineKind, chance, outlook, passed, zigzag, avgRange };
 })(typeof window === 'undefined' ? globalThis : window);

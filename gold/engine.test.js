@@ -82,6 +82,10 @@ console.log('ราคาสุ่ม: เฉลี่ย', (hits / R).toFixed(2
 { // Center Line: ยอด 130 รู้หลังปิด 2 แท่ง แล้วก้น 100 ดึงเส้นลง 1 ใน 3 เป็น 120 แท่งที่เพิ่มมาทีหลังไม่เปลี่ยนค่าเดิม
   const { centerLine } = globalThis.GoldEngine, C = [110, 120, 130, 120, 110, 101, 105, 110, 115].map(p => ({ h: p, l: p - 1 })), v = centerLine(C), good = v.slice(0, 4).every(x => x === null) && v.slice(4).join() === '130,130,130,120,120' && centerLine(C.slice(0, 7)).join() === v.slice(0, 7).join();
   if (!good) fail++; console.log(good ? 'ok  ' : 'FAIL', 'Center Line', v.join()); }
+{ // SuperTrend: ขาขึ้นเส้นอยู่ใต้ราคาและไม่ถอยลง ขาลงกลับกัน เปลี่ยนสีเมื่อปิดทะลุเท่านั้น แท่งที่เพิ่มมาทีหลังไม่เปลี่ยนค่าเดิม
+  const { superTrend } = globalThis.GoldEngine, P = Array.from({ length: 160 }, (_, i) => (i < 80 ? 100 + i : 260 - i) + 3 * Math.sin(i)), C = P.map((c, i) => { const o = P[i - 1] ?? c; return { o, c, h: Math.max(o, c) + .5, l: Math.min(o, c) - .5 }; }), S = superTrend(C);
+  const good = S[0] === null && S[70].dir === 1 && S[150].dir === -1 && S.every((s, i) => !s || !S[i - 1] || (s.dir === S[i - 1].dir ? s.dir * (s.v - S[i - 1].v) >= 0 && s.dir * (C[i].c - S[i - 1].v) >= 0 : s.dir * (C[i].c - S[i - 1].v) > 0)) && JSON.stringify(superTrend(C.slice(0, 100))) === JSON.stringify(S.slice(0, 100));
+  if (!good) fail++; console.log(good ? 'ok  ' : 'FAIL', 'SuperTrend', S.filter((s, i) => s && S[i - 1] && s.dir !== S[i - 1].dir).length); }
 { const { liquidity } = globalThis.GoldEngine, b = (o, c, h = Math.max(o, c) + .2, l = Math.min(o, c) - .2) => ({ o, c, h, l }), T = [[0, 100], [16, 100.5], [24, 112], [32, 101], [40, 111.9], [48, 103]], z = [];
   for (let s = 0; s < T.length - 1; s++) for (let q = T[s][0]; q < T[s + 1][0]; q++) { const f = k => T[s][1] + (T[s + 1][1] - T[s][1]) * (k - T[s][0]) / (T[s + 1][0] - T[s][0]); z.push(b(f(q), f(q + 1))); }
   const go = (...x) => liquidity([...z, ...x].map((c, t) => ({ ...c, t }))), a = go(), s = go(b(103, 108), b(108, 111, 113)), k = go(b(103, 108), b(108, 114));

@@ -1,14 +1,11 @@
 /* จำลองวิธี M5 ไล่กรอบ Center: แท่งที่ปิดแล้วเปิดและปิดอยู่ฝั่งเดียวกันของ Center Line และสีตรงทิศ เข้าที่ราคาเปิดแท่ง M5 ถัดไป
-   SL ที่ปลายไส้ 20 แท่งของกรอบที่เข้า แพ้แล้วขยับไปกรอบใหญ่ขึ้น ชนะแล้วกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
+   SL ที่ปลายไส้ 20 แท่งของกรอบที่เข้า แพ้แล้วขยับไป M15 จนกว่าจะชนะค่อยกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
    คิดทีละแท่ง M5 สถานะเป็นข้อมูลล้วน เก็บลงเครื่องแล้วเดินต่อได้ผลเท่ากับคิดรวดเดียว */
 (function (root) {
   'use strict';
-  const HOUR = 36e5, M5 = 3e5, VER = 1, COST = 0.5, LOOK = 20, MIN = 10;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
-  const TFS = [['m5', M5], ['m15', 3 * M5], ['h1', HOUR], ['h4', 4 * HOUR]], WARM = 17 * 864e5;
-  // แท่ง 4H ของ Twelve Data อิงเวลาซิดนีย์: เริ่ม 00 04 08 UTC ช่วง ต.ค. ถึง เม.ย. และ 01 05 09 ช่วงที่เหลือ
-  const sunday = (y, m) => { const d = new Date(Date.UTC(y, m, 1)); return Date.UTC(y, m, 1 + (7 - d.getUTCDay()) % 7); };
-  const shift = t => { const y = new Date(t).getUTCFullYear(); return t >= sunday(y, 3) - 8 * HOUR && t < sunday(y, 9) - 8 * HOUR ? HOUR : 0; };
-  const slot = (t, i) => { const ms = TFS[i][1], s = i === 3 ? shift(t) : 0; return Math.floor((t - s) / ms) * ms + s; };
+  const M5 = 3e5, VER = 2, COST = 0.5, LOOK = 20, MIN = 10;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
+  const TFS = [['m5', M5], ['m15', 3 * M5]], WARM = 17 * 864e5;
+  const slot = (t, i) => Math.floor(t / TFS[i][1]) * TFS[i][1];
   const init = () => ({ ver: VER, last: 0, tf: TFS.map(() => ({ cur: null, bars: [], v: null })), stage: 0, open: [], log: [] });
   // ปิดแท่งของกรอบหนึ่ง แล้วขยับ Center ถ้าสวิงซ้ายขวาข้างละ 2 แท่งยืนยัน (สูตรเดียวกับ GoldEngine.centerLine)
   function shut(T) {
@@ -28,7 +25,7 @@
       const t = slot(b.t, i); if (T.cur && T.cur.t !== t) { T = shut(T); fresh[i] = true; }
       return T;
     });
-    const done = (x, why) => { const r = (p.dir * (x - p.entry) - COST) / p.risk; log.push({ ...p, end: b.t, x, why, r }); stage = r > 0 ? 0 : Math.min(3, p.k + 1); p = null; };
+    const done = (x, why) => { const r = (p.dir * (x - p.entry) - COST) / p.risk; log.push({ ...p, end: b.t, x, why, r }); stage = r > 0 ? 0 : TFS.length - 1; p = null; };
     if (p && fresh[0]) { const T = tf[0], c = T.bars.at(-1); if (p.dir * (c.c - T.v) < 0 && p.dir * (b.o - p.entry) > COST) done(b.o, 'center'); }
     if (!p && trade && fresh[stage] && tf[stage].bars.length >= LOOK) {
       const T = tf[stage], d = side(T.bars.at(-1), T.v);

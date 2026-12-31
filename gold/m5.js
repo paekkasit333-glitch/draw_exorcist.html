@@ -1,12 +1,12 @@
 /* จำลองวิธี M5 ไล่กรอบ Center: แท่งที่ปิดแล้วเปิดและปิดอยู่ฝั่งเดียวกันของ Center Line และสีตรงทิศ เข้าที่ราคาเปิดแท่ง M5 ถัดไป
    SL ที่แนวรองหรือแนวหลักเส้นที่ 2 นับจาก Center ของกรอบที่เข้า (Buy ใต้เส้น Sell เหนือเส้น) กำไรถึง 850 จุดเลื่อน SL มาที่ทุน +200 จุด
    โดน SL (รวม SL กันทุน) แล้วขยับไป M15 จนกว่าจะปิดกำไรด้วย Center ค่อยกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
-   Center M5 เปลี่ยนสี 2 ครั้งขึ้นไปใน 5 แท่ง (ไซด์เวย์) ไม้ใหม่ใช้สัญญาณ M15 ไม้ค้างครบ 3 ชม. ยังไม่ถึงจุดกันทุน ถือต่อแล้วหาไม้ที่ 2 ได้ (รวมไม่เกิน 2)
+   Center M5 เปลี่ยนสี 2 ครั้งขึ้นไปใน 5 แท่ง (ไซด์เวย์) ไม้ใหม่ใช้สัญญาณ M15 ไม้ค้างครบ 3 ชม. ยังไม่ถึงจุดกันทุน ถือต่อแล้วหาไม้ที่ 2 จาก M15 ได้ (รวมไม่เกิน 2)
    ไม้ที่ค้างจนถูกย้ายไปช่องสอง (side) ปิดด้วยกฎเดิม แต่ผลของมันไม่เปลี่ยนกรอบที่ใช้หาไม้
    คิดทีละแท่ง M5 สถานะเป็นข้อมูลล้วน เก็บลงเครื่องแล้วเดินต่อได้ผลเท่ากับคิดรวดเดียว */
 (function (root) {
   'use strict';
-  const M5 = 3e5, VER = 5, COST = 0.5, LOOK = 20, MIN = 10, RUN = 8.5, LOCK = 2, HELD = 36, CHOP = 5, FLIPS = 2;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
+  const M5 = 3e5, VER = 6, COST = 0.5, LOOK = 20, MIN = 10, RUN = 8.5, LOCK = 2, HELD = 36, CHOP = 5, FLIPS = 2;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
   const TFS = [['m5', M5], ['m15', 3 * M5]], WARM = 17 * 864e5;
   const slot = (t, i) => Math.floor(t / TFS[i][1]) * TFS[i][1];
   const init = () => ({ ver: VER, last: 0, tf: TFS.map(() => ({ cur: null, bars: [], v: null, col: 0, fl: [] })), stage: 0, open: [], log: [] });
@@ -42,9 +42,9 @@
       return q;
     };
     if (p) p = { ...p, age: p.age + 1 };
-    if (p && !held && !p.safe && p.age >= HELD) { held = { ...p, side: true }; p = null; stage = 0; }
+    if (p && !held && !p.safe && p.age >= HELD) { held = { ...p, side: true }; p = null; stage = TFS.length - 1; }
     held = byStop(byCenter(held)); p = byCenter(p);
-    const k = choppy({ tf }) ? TFS.length - 1 : stage;
+    const k = held || choppy({ tf }) ? TFS.length - 1 : stage;
     if (!p && trade && lines?.step > 0 && fresh[k] && tf[k].bars.length >= LOOK) {
       const T = tf[k], d = side(T.bars.at(-1), T.v);
       if (d) { const stop = line(lines, d, T.v), risk = d * (b.o - stop); if (risk > MIN) p = { id: 'm5', tf: TFS[k][0], k, dir: d, t: b.t, entry: b.o, stop, risk, target: null, age: 0 }; }

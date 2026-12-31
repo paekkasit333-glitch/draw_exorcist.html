@@ -1,9 +1,10 @@
 /* จำลองวิธี M5 ไล่กรอบ Center: แท่งที่ปิดแล้วเปิดและปิดอยู่ฝั่งเดียวกันของ Center Line และสีตรงทิศ เข้าที่ราคาเปิดแท่ง M5 ถัดไป
-   SL ที่แนวรองหรือแนวหลักเส้นที่ 2 นับจาก Center ของกรอบที่เข้า (Buy ใต้เส้น Sell เหนือเส้น) แพ้แล้วขยับไป M15 จนกว่าจะชนะค่อยกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
+   SL ที่แนวรองหรือแนวหลักเส้นที่ 2 นับจาก Center ของกรอบที่เข้า (Buy ใต้เส้น Sell เหนือเส้น) กำไรถึง 850 จุดเลื่อน SL มาที่ทุน +200 จุด
+   โดน SL (รวม SL กันทุน) แล้วขยับไป M15 จนกว่าจะปิดกำไรด้วย Center ค่อยกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
    คิดทีละแท่ง M5 สถานะเป็นข้อมูลล้วน เก็บลงเครื่องแล้วเดินต่อได้ผลเท่ากับคิดรวดเดียว */
 (function (root) {
   'use strict';
-  const M5 = 3e5, VER = 3, COST = 0.5, LOOK = 20, MIN = 10;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
+  const M5 = 3e5, VER = 4, COST = 0.5, LOOK = 20, MIN = 10, RUN = 8.5, LOCK = 2;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
   const TFS = [['m5', M5], ['m15', 3 * M5]], WARM = 17 * 864e5;
   const slot = (t, i) => Math.floor(t / TFS[i][1]) * TFS[i][1];
   const init = () => ({ ver: VER, last: 0, tf: TFS.map(() => ({ cur: null, bars: [], v: null })), stage: 0, open: [], log: [] });
@@ -27,15 +28,17 @@
       const t = slot(b.t, i); if (T.cur && T.cur.t !== t) { T = shut(T); fresh[i] = true; }
       return T;
     });
-    const done = (x, why) => { const r = (p.dir * (x - p.entry) - COST) / p.risk; log.push({ ...p, end: b.t, x, why, r }); stage = r > 0 ? 0 : TFS.length - 1; p = null; };
+    const done = (x, why) => { const r = (p.dir * (x - p.entry) - COST) / p.risk; log.push({ ...p, end: b.t, x, why, r }); stage = why === 'center' ? 0 : TFS.length - 1; p = null; };
     if (p && fresh[0]) { const T = tf[0], c = T.bars.at(-1); if (p.dir * (c.c - T.v) < 0 && p.dir * (b.o - p.entry) > COST) done(b.o, 'center'); }
     if (!p && trade && lines?.step > 0 && fresh[stage] && tf[stage].bars.length >= LOOK) {
       const T = tf[stage], d = side(T.bars.at(-1), T.v);
       if (d) { const stop = line(lines, d, T.v), risk = d * (b.o - stop); if (risk > MIN) p = { id: 'm5', tf: TFS[stage][0], k: stage, dir: d, t: b.t, entry: b.o, stop, risk, target: null }; }
     }
-    if (p && p.dir * ((p.dir > 0 ? b.l : b.h) - p.stop) <= 0) done(p.t < b.t && p.dir * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop');
+    if (p && p.dir * ((p.dir > 0 ? b.l : b.h) - p.stop) <= 0) done(p.t < b.t && p.dir * (b.o - p.stop) < 0 ? b.o : p.stop, p.safe ? 'lock' : 'stop');
+    // กันทุน: ไม่รู้ลำดับในแท่ง จึงมีผลตั้งแต่แท่งถัดไป ยกเว้นแท่งนั้นปิดเลยจุดกันไปแล้ว ซึ่งแปลว่าโดนแน่
+    if (p && !p.safe && p.dir * ((p.dir > 0 ? b.h : b.l) - p.entry) >= RUN) { p = { ...p, safe: true, stop: p.entry + p.dir * LOCK }; if (p.dir * (b.c - p.stop) <= 0) done(p.stop, 'lock'); }
     const next = tf.map((T, i) => ({ ...T, cur: T.cur ? { ...T.cur, h: Math.max(T.cur.h, b.h), l: Math.min(T.cur.l, b.l), c: b.c } : { t: slot(b.t, i), o: b.o, h: b.h, l: b.l, c: b.c } }));
     return { ver: VER, last: b.t, tf: next, stage, open: p ? [p] : [], log };
   }
-  root.GoldM5 = { VER, WARM, M5, COST, MIN, LOOK, TFS, init, step, slot, side, line };
+  root.GoldM5 = { VER, WARM, M5, COST, MIN, LOOK, RUN, LOCK, TFS, init, step, slot, side, line };
 })(typeof window === 'undefined' ? globalThis : window);

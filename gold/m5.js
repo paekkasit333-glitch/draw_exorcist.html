@@ -1,9 +1,9 @@
 /* จำลองวิธี M5 ไล่กรอบ Center: แท่งที่ปิดแล้วเปิดและปิดอยู่ฝั่งเดียวกันของ Center Line และสีตรงทิศ เข้าที่ราคาเปิดแท่ง M5 ถัดไป
-   SL ที่ปลายไส้ 20 แท่งของกรอบที่เข้า แพ้แล้วขยับไป M15 จนกว่าจะชนะค่อยกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
+   SL ที่แนวรองหรือแนวหลักเส้นที่ 2 นับจาก Center ของกรอบที่เข้า (Buy ใต้เส้น Sell เหนือเส้น) แพ้แล้วขยับไป M15 จนกว่าจะชนะค่อยกลับ M5 ปิดกำไรเมื่อแท่ง M5 ปิดกลับข้าม Center ของ M5
    คิดทีละแท่ง M5 สถานะเป็นข้อมูลล้วน เก็บลงเครื่องแล้วเดินต่อได้ผลเท่ากับคิดรวดเดียว */
 (function (root) {
   'use strict';
-  const M5 = 3e5, VER = 2, COST = 0.5, LOOK = 20, MIN = 10;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
+  const M5 = 3e5, VER = 3, COST = 0.5, LOOK = 20, MIN = 10;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
   const TFS = [['m5', M5], ['m15', 3 * M5]], WARM = 17 * 864e5;
   const slot = (t, i) => Math.floor(t / TFS[i][1]) * TFS[i][1];
   const init = () => ({ ver: VER, last: 0, tf: TFS.map(() => ({ cur: null, bars: [], v: null })), stage: 0, open: [], log: [] });
@@ -18,8 +18,10 @@
   }
   // เปิดและปิดฝั่งเดียวกันของเส้น และสีตรงทิศ
   const side = (c, v) => v == null ? 0 : c.o > v && c.c > c.o ? 1 : c.o < v && c.c < c.o ? -1 : 0;
-  // เดินหนึ่งแท่ง M5 (b) ตัดสินใจจากแท่งที่ปิดก่อนหน้าเท่านั้น trade = false ใช้ช่วงอุ่นเครื่อง ไม่เปิดไม้
-  function step(st, b, trade = true) {
+  // แนวเส้นที่ n นับจากราคา v ไปทางสวนไม้ lines = { base, step } แนวหลัก แบ่งเป็นแนวรองช่องละ step / SUB
+  const line = ({ base, step }, d, v, n = 2) => { const g = step / root.GoldEngine.SUB, q = (v - base) / g; return base + (d > 0 ? Math.ceil(q) - n : Math.floor(q) + n) * g; };
+  // เดินหนึ่งแท่ง M5 (b) ตัดสินใจจากแท่งที่ปิดก่อนหน้าเท่านั้น trade = false ใช้ช่วงอุ่นเครื่อง ไม่เปิดไม้ ไม่มี lines ก็ไม่เปิดไม้
+  function step(st, b, lines, trade = true) {
     const fresh = [], log = [...st.log]; let { stage } = st, p = st.open[0] || null;
     const tf = st.tf.map((T, i) => {
       const t = slot(b.t, i); if (T.cur && T.cur.t !== t) { T = shut(T); fresh[i] = true; }
@@ -27,13 +29,13 @@
     });
     const done = (x, why) => { const r = (p.dir * (x - p.entry) - COST) / p.risk; log.push({ ...p, end: b.t, x, why, r }); stage = r > 0 ? 0 : TFS.length - 1; p = null; };
     if (p && fresh[0]) { const T = tf[0], c = T.bars.at(-1); if (p.dir * (c.c - T.v) < 0 && p.dir * (b.o - p.entry) > COST) done(b.o, 'center'); }
-    if (!p && trade && fresh[stage] && tf[stage].bars.length >= LOOK) {
+    if (!p && trade && lines?.step > 0 && fresh[stage] && tf[stage].bars.length >= LOOK) {
       const T = tf[stage], d = side(T.bars.at(-1), T.v);
-      if (d) { const stop = d > 0 ? Math.min(...T.bars.map(c => c.l)) : Math.max(...T.bars.map(c => c.h)), risk = d * (b.o - stop); if (risk > MIN) p = { id: 'm5', tf: TFS[stage][0], k: stage, dir: d, t: b.t, entry: b.o, stop, risk, target: null }; }
+      if (d) { const stop = line(lines, d, T.v), risk = d * (b.o - stop); if (risk > MIN) p = { id: 'm5', tf: TFS[stage][0], k: stage, dir: d, t: b.t, entry: b.o, stop, risk, target: null }; }
     }
     if (p && p.dir * ((p.dir > 0 ? b.l : b.h) - p.stop) <= 0) done(p.t < b.t && p.dir * (b.o - p.stop) < 0 ? b.o : p.stop, 'stop');
     const next = tf.map((T, i) => ({ ...T, cur: T.cur ? { ...T.cur, h: Math.max(T.cur.h, b.h), l: Math.min(T.cur.l, b.l), c: b.c } : { t: slot(b.t, i), o: b.o, h: b.h, l: b.l, c: b.c } }));
     return { ver: VER, last: b.t, tf: next, stage, open: p ? [p] : [], log };
   }
-  root.GoldM5 = { VER, WARM, M5, COST, MIN, LOOK, TFS, init, step, slot, side };
+  root.GoldM5 = { VER, WARM, M5, COST, MIN, LOOK, TFS, init, step, slot, side, line };
 })(typeof window === 'undefined' ? globalThis : window);

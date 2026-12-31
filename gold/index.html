@@ -43,13 +43,13 @@ h1{font-size:clamp(26px,4.6vw,42px);line-height:1.25;font-weight:700;text-wrap:b
 .tabs [aria-pressed=true]{background:var(--gold);color:var(--pink);border-color:var(--gold);font-weight:700}
 .tabs [aria-pressed=true] small{color:var(--pink);font-weight:400}
 .main{display:grid;grid-template-columns:minmax(0,1fr) 330px;background:var(--paper);color:var(--pink);border-radius:14px;overflow:hidden}
-.plot{position:relative;padding:8px 0 4px}
-.cw{position:relative}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
+.plot{position:relative;padding:0 0 4px}
+.cw{position:relative;background:#131722}#axp,#axt{position:absolute;touch-action:none;user-select:none;-webkit-user-select:none}#axp{right:0;top:0;bottom:26px;width:72px;cursor:ns-resize}#axt{left:0;right:72px;bottom:0;height:26px;cursor:ew-resize}#zh{flex-basis:100%}
 .plot:not(.full) #fpk{display:none}#fpk{display:flex;gap:8px;overflow-x:auto;padding:2px 10px 4px;flex:none}#fpk button{flex:none;min-height:48px;text-align:left;border:1px solid #b4bbce;border-radius:10px;background:#fff;color:#0b1a45;padding:5px 12px;font-size:15px;line-height:1.3;white-space:nowrap}#fpk small{display:block;font-size:13px;color:var(--pmute)}#fpk [aria-pressed=true]{border-color:#0b1a45;box-shadow:inset 0 0 0 2px #0b1a45;font-weight:700}#fpk .u{color:#08614a}#fpk .d{color:#a5142b}#fpk p{color:var(--pmute);font-size:15px;padding:12px 2px}
 .plot.free canvas{touch-action:none}canvas.drag{cursor:grabbing}body.full{overflow:hidden}
-.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:8px 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#cnt,#stt,#upd,#lg,.bar>span:not(.zoom)){display:none!important}
+.plot.full{position:fixed;inset:0;z-index:50;background:var(--paper);display:flex;flex-direction:column;padding:0 0 max(4px,env(safe-area-inset-bottom));height:100dvh}.plot.full .cw{flex:1;min-height:0}.plot.full canvas{height:100%;touch-action:none}.plot.full :is(#vol,#lqt,#cnt,#stt,#upd,#lg,.bar>span:not(.zoom)){display:none!important}
 canvas{display:block;user-select:none;-webkit-user-select:none;width:100%;height:clamp(330px,56vh,540px);touch-action:pan-y;cursor:crosshair}
-#tip{position:absolute;top:10px;left:12px;font-size:13px;background:#eceef4e6;padding:2px 6px;pointer-events:none;border-radius:6px}
+#tip{position:absolute;top:4px;left:12px;font-size:13px;background:#131722d9;padding:2px 6px;pointer-events:none;border-radius:6px}#tip.u{color:#2fc4b2}#tip.d{color:#f7626e}
 .bar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:4px 12px;font-size:13px;color:var(--pmute)}
 .key{display:inline-flex;gap:6px;align-items:center}.key i{width:22px;border-top:3px solid}
 #rp,#rpc{background:var(--gold);color:var(--pink);border-radius:12px;padding:8px 10px;margin-top:12px}#rpc{position:sticky;top:0;z-index:3}
@@ -132,7 +132,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
       <label><input type="checkbox" id="cno" checked>Center</label>
       <label><input type="checkbox" id="sto" checked>SuperTrend</label>
       <span class="zoom"><button id="zo" aria-label="ย่อกราฟ">−</button><button id="zi" aria-label="ขยายกราฟ">+</button><button id="zr" aria-label="จัดกราฟกลับค่าเริ่มต้น">↺</button><button id="zf" aria-pressed="false" aria-label="ดูกราฟเต็มจอ">⛶</button></span></div>
-    <details id="lg" class="fold"><summary>สัญลักษณ์และวิธีเลื่อนกราฟ</summary><div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งโปร่ง = ขึ้น แท่งทึบ = ลง</span><span>เส้นขั้นบันไดบาง = Center เส้นขั้นบันไดหนา = SuperTrend (2, 3, 10)</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></details></div>
+    <details id="lg" class="fold"><summary>สัญลักษณ์และวิธีเลื่อนกราฟ</summary><div class="bar"><span class="key"><i style="border-color:var(--red);border-top-style:dashed"></i>แนวต้าน</span><span class="key"><i style="border-color:var(--blue)"></i>แนวรับ</span><span>แท่งเขียว = ขึ้น แท่งแดง = ลง สีสว่าง = มีวอลุ่ม (1H)</span><span>เส้นขั้นบันไดบาง = Center เส้นขั้นบันไดหนา = SuperTrend (2, 3, 10)</span><span>△ ▽ = จุดเบรกที่รออยู่ ▲ ▼ = เบรกแล้ว</span><span id="zh">เลื่อน: ลากกราฟ ซูม: ถ่างสองนิ้ว ยืดหด: ลากแถบราคาหรือแถบเวลา รีเซ็ต: แตะสองครั้ง</span></div></details></div>
   <aside><div id="picks"></div><div id="info"></div></aside>
 </div>
 <details id="srd" hidden><summary><span id="srs"></span><b id="srv"></b></summary><form id="sr"><b id="srh"></b>
@@ -166,7 +166,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
   <p><b>อ่านผลอย่างไร</b> “ยังไม่สมบูรณ์” คือเจอเค้าของรูปแล้วแต่ราคายังไม่กลับตัวครบจุดสุดท้าย รูปอาจเปลี่ยนหรือหายได้ “กำลังก่อตัว” คือรูปทรงครบแล้วแต่ราคายังไม่ปิดทะลุเส้น “ใกล้เบรก” คือราคาห่างเส้นไม่เกิน 1 เท่าของช่วงแกว่งเฉลี่ยต่อแท่ง (ATR) “เบรกแล้ว” ในกรอบ 4H คือราคาเลยเส้นของรูปเกิน 700 จุด (7 ดอลลาร์) นับทันทีไม่รอปิดแท่ง กรอบอื่นคือมีแท่งที่ปิดทะลุเส้นแล้ว รูปทรงหาจากแท่งที่ปิดแล้วเท่านั้น และตัดรูปที่เสียทรงหรือเก่าเกินไปออก ถ้ากรอบไหนไม่มีรูปในตอนนี้ จะค้างรูปล่าสุดของกรอบนั้นไว้พื้นสีเทาพร้อมผล และไม่นับเป็นสัญญาณปัจจุบัน</p>
   <p><b>โอกาสและจุดปลอดภัย</b> โอกาสคิดจากระยะถึงจุดเบรกเทียบกับจุดเสียรูป และโครงสร้างของกรอบนั้นกับกรอบใหญ่กว่า ราคายิ่งใกล้เส้น % ยิ่งสูง จุดปลอดภัยคือปิดเลยเส้นเบรกอีกครึ่ง ATR ย้อนหลังเบรกหลอกลดจาก 38% เหลือ 31% แลกกับราคาที่ไกลจากเส้นขึ้น</p>
   <p><b>กันเบรกหลอกด้วยแนวของคุณ (1H วัน สัปดาห์)</b> ถ้าตั้งแนวรับแนวต้านของกรอบนั้นไว้ เบรกลงต้องมีแท่งปิดต่ำกว่าแนวที่ใกล้จุดเบรกที่สุดด้วย เบรกขึ้นต้องปิดเหนือ นับทั้งแนวหลักและแนวรอง แล้วเว็บจะขึ้นว่า ผ่านแนวแล้ว</p>
-  <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎเป็นสีเขียวหรือแดงบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
+  <p><b>วอลุ่ม</b> นับว่ามีวอลุ่มเมื่อแท่ง 1 ชั่วโมงที่ปิดแล้ว 2 แท่งติดกันไปทางเดียวกัน และราคารวม 2 แท่งขยับเกิน 1,000 จุด (10 ดอลลาร์) แท่งที่เข้ากฎมีสีสว่างกว่าแท่งอื่นบนกราฟ 1H วัดจากแรงราคา ไม่ใช่จำนวนซื้อขายจริง เพราะทองสปอตไม่มีข้อมูลนี้</p>
   <p><b>LQ (สภาพคล่อง)</b> จุดที่มักมี SL กองอยู่ คือเหนือยอดและใต้ก้นที่ราคายังไม่กลับไปแตะ ยอดหรือก้นที่เท่ากันหลายจุดมักกองหนากว่า “กวาด” คือไส้แท่งทะลุแล้วปิดกลับเข้ามา คำนวณจากกราฟ ไม่ใช่ข้อมูลคำสั่งซื้อขายจริง ย้อนหลังหลังโดนกวาดราคากลับฝั่งแค่ราว 43–48% จึงไม่ใช่สัญญาณเข้าไม้</p>
   <p><b>โครงสร้างตลาด (4H และ D)</b> BOS คือแท่งปิดทะลุสวิงตามแนวโน้มเดิม CHoCH คือปิดทะลุสวิงฝั่งตรงข้าม แนวโน้มอาจเปลี่ยน HH/HL คือยอดและก้นยกสูงขึ้น LH/LL คือยอดและก้นต่ำลง เตือนล่วงหน้าเมื่อราคาห่างแนวไม่เกินครึ่ง ATR</p>
   <p><b>ข้อจำกัด</b> ค่าความชัดเจนบอกว่ารูปทรงตรงตำราแค่ไหน ไม่ใช่โอกาสชนะ เมื่อทดสอบกับกราฟสุ่มล้วน ระบบก็ยังเจอเฉลี่ยราว 1.3 รูปต่อกราฟ การเจอแพทเทิร์นจึงไม่ได้แปลว่าราคาจะไปตามนั้น ใช้ประกอบการศึกษา ไม่ใช่คำแนะนำการลงทุน</p>
@@ -912,105 +912,108 @@ function draw() {
   const font = getComputedStyle(document.body).fontFamily; cx.font = '13px ' + font; cx.textBaseline = 'middle';
   const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw);
   const L = [];                                            // ป้ายราคาขวามือ
-  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#08714c'], [(LN || o.jump) && !o.held && o.id !== 'abcd' ? (BK.find(b => b.dir === o.dir)?.level ?? brk(o, o.dir, o.level)) : o.level, o.id === 'abcd' ? 'D' : BK.length || LN || (o.jump && !o.held) ? 'เบรก' : 'เส้น', '#0b1a45'], [o.stop, 'หยุด', '#c81e35']); if (o.both && BK[1]) L.push([brk(o, -o.dir, o.alt), 'เบรก', '#0b1a45']); }
-  const now = C.at(-1).c; L.push([now, '', '#8a5a00']);
+  if (o && (!o.held || o.result === 'open')) { L.push([o.target, 'เป้า', '#077a67'], [(LN || o.jump) && !o.held && o.id !== 'abcd' ? (BK.find(b => b.dir === o.dir)?.level ?? brk(o, o.dir, o.level)) : o.level, o.id === 'abcd' ? 'D' : BK.length || LN || (o.jump && !o.held) ? 'เบรก' : 'เส้น', '#4a5068'], [o.stop, 'หยุด', '#c92f3e']); if (o.both && BK[1]) L.push([brk(o, -o.dir, o.alt), 'เบรก', '#4a5068']); }
+  const now = C.at(-1).c; L.push([now, '', now >= C.at(-1).o ? '#077a67' : '#c92f3e']);
   const lab = L.filter(l => l[0] > lo && l[0] < hi).map(l => ({ v: l[0], t: l[1], c: l[2], y: Y(l[0]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < lab.length; i++) lab[i].y = Math.max(lab[i].y, lab[i - 1].y + 19);
   for (let i = lab.length - 1, m = H - B - 8; i >= 0; i--) { lab[i].y = Math.min(lab[i].y, m); m = lab[i].y - 19; }
   for (let p = Math.ceil(lo / step) * step; p < hi; p += step) {
-    cx.strokeStyle = '#d5d9e5'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, Y(p)); cx.lineTo(W - R, Y(p)); cx.stroke();
-    if (lab.every(l => Math.abs(l.y - Y(p)) > 17)) { cx.fillStyle = '#4e5878'; cx.textAlign = 'left'; cx.fillText(p.toLocaleString('en-US', { maximumFractionDigits: step < 1 ? 2 : 0 }), W - R + 8, Y(p)); }
+    cx.strokeStyle = '#222631'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(0, Y(p)); cx.lineTo(W - R, Y(p)); cx.stroke();
+    if (lab.every(l => Math.abs(l.y - Y(p)) > 17)) { cx.fillStyle = '#b2b5be'; cx.textAlign = 'left'; cx.fillText(p.toLocaleString('en-US', { maximumFractionDigits: step < 1 ? 2 : 0 }), W - R + 8, Y(p)); }
   }
-  cx.textAlign = 'center'; cx.fillStyle = '#4e5878';
+  cx.textAlign = 'center'; cx.fillStyle = '#b2b5be';
   const every = Math.ceil(100 / sx);
-  for (let i = Math.max(0, Math.ceil(view.a)); i <= Math.min(view.b, end); i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40)
+  for (let i = Math.max(0, Math.ceil(view.a)); i <= Math.min(view.b, end); i++) if (i % every === 0 && X(i) > 40 && X(i) < W - R - 40) {
+    cx.strokeStyle = '#222631'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(X(i), 0); cx.lineTo(X(i), H - B); cx.stroke();
     cx.fillText(tf === '1d' || tf === '1w' ? new Date(C[i].t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : when(C[i].t, tf), X(i), H - 11);
+  }
+  cx.strokeStyle = '#363a45'; cx.beginPath(); cx.moveTo(W - R + .5, 0); cx.lineTo(W - R + .5, H - B + .5); cx.moveTo(0, H - B + .5); cx.lineTo(W, H - B + .5); cx.stroke();
   cx.save(); cx.beginPath(); cx.rect(0, mid || view.y ? T - 4 : 0, W - R, H - B - (mid || view.y ? T - 4 : 0)); cx.clip();
-  if (o) { cx.fillStyle = o.held ? '#69738f26' : '#ffd45e4d'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? (o.held ? o.end : Math.max(o.end, C.length - 1))) - X(o.start) + sx, H - T - B); }
+  if (o) { cx.fillStyle = o.held ? '#ffffff0d' : '#5b8cff1c'; cx.fillRect(X(o.start) - sx / 2, T, X(o.breakIdx ?? (o.held ? o.end : Math.max(o.end, C.length - 1))) - X(o.start) + sx, H - T - B); }
   const bw = Math.max(1, Math.min(40, sx * .66)), VC = [];         // VC = แท่ง 1H ที่เข้ากฎวอลุ่ม (ทั้งสองแท่งของคู่)
   if (tf === '1h') { const n = C.at(-1).t + 36e5 > (RP ? RP.T : Date.now()) ? C.length - 1 : C.length; GoldEngine.volume(C.slice(0, n)).forEach((d, i) => { if (d) VC[i - 1] = VC[i] = d; }); }
   for (let i = Math.max(0, Math.floor(view.a)); i <= Math.min(view.b, end); i++) {
     const c = C[i], x = X(i), up = c.c >= c.o, t = Y(Math.max(c.o, c.c)), b = Math.max(t + 1, Y(Math.min(c.o, c.c)));
-    cx.strokeStyle = cx.fillStyle = VC[i] ? (VC[i] > 0 ? '#08714c' : '#c81e35') : '#69738f'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, Y(c.h)); cx.lineTo(x, Y(c.l)); cx.stroke();
-    if (up && bw >= 3) { cx.fillStyle = '#eceef4'; cx.fillRect(x - bw / 2, t, bw, b - t); cx.strokeRect(x - bw / 2 + .5, t + .5, bw - 1, Math.max(0, b - t - 1)); } else cx.fillRect(x - bw / 2, t, bw, b - t);
+    cx.strokeStyle = cx.fillStyle = VC[i] ? up ? '#7df5e1' : '#ffaaa3' : up ? '#26a69a' : '#ef5350'; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(x, Y(c.h)); cx.lineTo(x, Y(c.l)); cx.stroke();
+    cx.fillRect(x - bw / 2, t, bw, b - t);
   }
   if ($('cno').checked) {                                       // Center Line ขั้นบันได แดง = แท่งอยู่ใต้เส้น เขียว = อยู่เหนือเส้น
     const V = centerNow(), a = Math.max(0, Math.floor(view.a) - 1), z = Math.min(C.length - 1, Math.ceil(view.b)), side = i => (C[i].h + C[i].l) / 2 >= V[i];
     const run = f => { for (let i = a; i <= z; i++) { if (V[i] == null) continue; const x = X(i) - sx / 2, y = Y(V[i]), p = i ? V[i - 1] : null; cx.beginPath(); if (p != null && p !== V[i]) { cx.moveTo(x, Y(p)); cx.lineTo(x, y); } else cx.moveTo(x, y); cx.lineTo(x + sx, y); f(i); cx.stroke(); } };
-    cx.lineCap = 'round'; run(() => { cx.strokeStyle = '#eceef4'; cx.lineWidth = 5; }); run(i => { cx.strokeStyle = side(i) ? '#08914f' : '#f0321e'; cx.lineWidth = 2.5; }); cx.lineCap = 'butt';
+    cx.lineCap = 'round'; run(() => { cx.strokeStyle = '#131722'; cx.lineWidth = 3; }); run(i => { cx.strokeStyle = side(i) ? '#7fd8b8' : '#ff9a8f'; cx.lineWidth = 1.5; }); cx.lineCap = 'butt';
   }
   if (ST.length) {                                              // SuperTrend เส้นหนา ขาดช่วงตอนเปลี่ยนสี
     const a = Math.max(0, Math.floor(view.a) - 1), z = Math.min(C.length - 1, Math.ceil(view.b));
     const run = f => { for (let i = a; i <= z; i++) { const s = ST[i], p = ST[i - 1]; if (!s) continue; const x = X(i) - sx / 2, y = Y(s.v); cx.beginPath(); if (p?.dir === s.dir) { cx.moveTo(x, Y(p.v)); cx.lineTo(x, y); } else cx.moveTo(x, y); cx.lineTo(x + sx, y); f(s); cx.stroke(); } };
-    cx.lineCap = 'round'; run(() => { cx.strokeStyle = '#eceef4'; cx.lineWidth = 6.5; }); run(s => { cx.strokeStyle = s.dir > 0 ? '#0a7a5c' : '#b3123c'; cx.lineWidth = 4; }); cx.lineCap = 'butt';
+    cx.lineCap = 'round'; run(() => { cx.strokeStyle = '#131722'; cx.lineWidth = 4.5; }); run(s => { cx.strokeStyle = s.dir > 0 ? '#1fd6a3' : '#ff3b4e'; cx.lineWidth = 3; }); cx.lineCap = 'butt';
   }
   const M = data[tf].ms;
   if (M && $('mso').checked) {                                  // สวิง HH/HL/LH/LL และเส้น BOS/CHoCH
     cx.textAlign = 'center'; const box = (o?.names || []).flatMap((t, j) => t ? [[X(o.pts[j].i), Y(o.pts[j].p), 28, 24]] : []); for (const b of BK) box.push([W - R - 34, Y(b.level) + (b.dir > 0 ? -16 : 16), 30, 26]);
     const tag = (t, x, y, col, f) => {                            // ป้ายที่ชนกับป้ายก่อนหน้าไม่ต้องเขียน
-      cx.font = f + font; const w = cx.measureText(t).width / 2 + 2; if (box.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3])) return; box.push([x, y, w, 14]); cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); };
+      cx.font = f + font; const w = cx.measureText(t).width / 2 + 2; if (box.some(b => Math.abs(b[0] - x) < b[2] + w && Math.abs(b[1] - y) < b[3])) return; box.push([x, y, w, 14]); cx.lineWidth = 3; cx.strokeStyle = '#131722'; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); };
     const seg = (a, b, p, col, dash) => { cx.beginPath(); cx.moveTo(X(a), Y(p)); cx.lineTo(b, Y(p)); cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash(dash); cx.stroke(); cx.setLineDash([]); };
-    for (const [s, dir] of [[M.hi, 1], [M.lo, -1]]) if (s) { const col = dir > 0 ? '#08714c' : '#c81e35'; seg(s.i, W - R, s.p, col, [2, 4]); if (Y(s.p) > T && Y(s.p) < H - B) tag(M.trend === -dir ? 'CHoCH?' : 'BOS?', W - R - 28, Y(s.p) + (dir > 0 ? -9 : 10), col, '12px '); }
-    for (const e of [...M.events].reverse()) if (e.i >= view.a && e.from <= view.b) { const col = e.dir > 0 ? '#08714c' : '#c81e35'; seg(e.from, X(e.i), e.level, col, []); const x = (Math.max(0, X(e.from)) + X(e.i)) / 2; tag(e.type, Math.max(24, x), Y(e.level) + (e.dir > 0 ? -9 : 10), col, '700 12px '); }
-    for (const s of [...M.swings].reverse()) if (s.label && s.i >= view.a && s.i <= view.b) tag(s.label, X(s.i), Y(s.p) + (s.t > 0 ? -10 : 11), '#4e5878', '12px ');
+    for (const [s, dir] of [[M.hi, 1], [M.lo, -1]]) if (s) { const col = dir > 0 ? '#22b8a0' : '#f7525f'; seg(s.i, W - R, s.p, col, [2, 4]); if (Y(s.p) > T && Y(s.p) < H - B) tag(M.trend === -dir ? 'CHoCH?' : 'BOS?', W - R - 28, Y(s.p) + (dir > 0 ? -9 : 10), col, '12px '); }
+    for (const e of [...M.events].reverse()) if (e.i >= view.a && e.from <= view.b) { const col = e.dir > 0 ? '#22b8a0' : '#f7525f'; seg(e.from, X(e.i), e.level, col, []); const x = (Math.max(0, X(e.from)) + X(e.i)) / 2; tag(e.type, Math.max(24, x), Y(e.level) + (e.dir > 0 ? -9 : 10), col, '700 12px '); }
+    for (const s of [...M.swings].reverse()) if (s.label && s.i >= view.a && s.i <= view.b) tag(s.label, X(s.i), Y(s.p) + (s.t > 0 ? -10 : 11), '#b2b5be', '12px ');
   }
   const Q = $('lqo').checked && data[tf].lq;
   if (Q) {                                                      // LQ: เส้นจุดม่วงจากยอด/ก้นที่ยังไม่ถูกแตะ × = แท่งที่กวาดแล้วปิดกลับ
-    const N = lqNear(Q, C.at(-1).c), col = '#7a2fa0', put1 = (t, x, y) => { cx.font = '700 11px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); };
+    const N = lqNear(Q, C.at(-1).c), col = '#c98bff', put1 = (t, x, y) => { cx.font = '700 11px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#131722'; cx.strokeText(t, x, y); cx.fillStyle = col; cx.fillText(t, x, y); };
     cx.textAlign = 'right'; for (const q of [...N.hi.slice(0, 1), ...N.lo.slice(0, 1)]) { const y = Y(q.p); if (y < T || y > H - B) continue; cx.strokeStyle = col; cx.lineWidth = q.n > 1 ? 2.5 : 1.5; cx.setLineDash([1.5, 4]); cx.beginPath(); cx.moveTo(X(q.i), y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]); put1(q.n > 1 ? `LQ ×${q.n}` : 'LQ', W - R - 62, y + (q.dir > 0 ? -8 : 9)); }
     cx.textAlign = 'center'; for (const s of Q.sweeps.slice(-1)) { if (s.i < view.a || s.i > view.b) continue; const x = X(s.i), y = Y(s.level); cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 5, y - 5); cx.lineTo(x + 5, y + 5); cx.moveTo(x + 5, y - 5); cx.lineTo(x - 5, y + 5); cx.stroke(); put1('กวาด', Math.max(18, Math.min(W - R - 18, x)), s.dir < 0 ? Y(C[s.i].h) - 10 : Y(C[s.i].l) + 12); }
   }
   const path = (p, col, w, dash = []) => { if (!p || p.length < 2) return; cx.beginPath(); p.forEach((q, j) => cx[j ? 'lineTo' : 'moveTo'](X(q.i), Y(q.p))); cx.strokeStyle = col; cx.lineWidth = w; cx.setLineDash(dash); cx.lineJoin = 'round'; cx.stroke(); cx.setLineDash([]); };
   if (o) {
-    const P = [...o.pts]; if (o.projected) { const d = P.pop(); path([P.at(-1), d], '#0b1a45', 2, [5, 5]); }
+    const P = [...o.pts]; if (o.projected) { const d = P.pop(); path([P.at(-1), d], '#d1d4dc', 2, [5, 5]); }
     if (o.breakIdx != null && o.id !== 'abcd') P.push({ i: o.breakIdx, p: C[o.breakIdx].c });
-    if (o.status === 'partial') path([P.at(-2), P.pop()], '#0b1a45', 2.5, [5, 5]);      // ขาสุดท้ายยังไม่จบ เป็นเส้นประ
-    path(o.curve || P, '#0b1a45', 2.5);
+    if (o.status === 'partial') path([P.at(-2), P.pop()], '#d1d4dc', 2.5, [5, 5]);      // ขาสุดท้ายยังไม่จบ เป็นเส้นประ
+    path(o.curve || P, '#d1d4dc', 2.5);
     // ต่อเส้นกรอบเลยแท่งล่าสุดไปอีก AHEAD แท่ง ถ้าสองเส้นบีบเข้าหากันให้หยุดที่จุดตัด
     const run = l => { const [p, q] = l.slice(-2), m = (q.p - p.p) / (q.i - p.i || 1); return { q, m, at: i => q.p + m * (i - q.i) }; }, go = l => l?.length > 1 && !o.held;
     let stop = C.length - 1 + AHEAD; if (go(o.res) && go(o.sup)) { const u = run(o.res), d = run(o.sup), s = Math.max(u.q.i, d.q.i), gap = u.at(s) - d.at(s); if (gap > 0 && d.m > u.m) stop = Math.min(stop, s + gap / (d.m - u.m)); }
     const ext = l => { if (!go(l)) return l; const r = run(l); return stop > r.q.i ? [...l.slice(0, -1), ...(l.length > 2 ? [r.q] : []), { i: stop, p: r.at(stop) }] : l; };
-    path(ext(o.res), '#c81e35', 2.5, [8, 5]); path(ext(o.sup), '#1f4fd8', 2.5);
+    path(ext(o.res), '#f7525f', 2.5, [8, 5]); path(ext(o.sup), '#5b8cff', 2.5);
     cx.textAlign = 'center'; cx.font = '700 14px ' + font;
-    (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#eceef4'; cx.strokeText(t, x, y); cx.fillStyle = '#0b1a45'; cx.fillText(t, x, y); });
-    if (o.breakIdx != null && o.id !== 'abcd' && !wait) { const q = LN && o.ok ? o.pass : o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#08714c' : '#c81e35'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill();
-      const lv = brk(o, o.dir, o.level), t = LN ? o.ok ? `เบรก${kindOf(o, lv)} ${fmt(lv)}` : `ทะลุเส้นรูป ${fmt(o.level)}` : `เบรก ${fmt(lv)}`, tx = Math.max(68, Math.min(W - R - 68, x)), ty = y + d * 21; cx.font = '700 12px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; cx.strokeText(t, tx, ty); cx.fillText(t, tx, ty); }
+    (o.names || []).forEach((t, j) => { if (!t) return; const p = o.pts[j], top = p.t === 1 || (j > 0 ? p.p > o.pts[j - 1].p : p.p > o.pts[1].p), x = Math.max(24, Math.min(W - R - 24, X(p.i))), y = Y(p.p) + (top ? -14 : 16); cx.lineWidth = 4; cx.strokeStyle = '#131722'; cx.strokeText(t, x, y); cx.fillStyle = '#d1d4dc'; cx.fillText(t, x, y); });
+    if (o.breakIdx != null && o.id !== 'abcd' && !wait) { const q = LN && o.ok ? o.pass : o.breakIdx, x = X(q), y = o.dir > 0 ? Y(C[q].h) - 6 : Y(C[q].l) + 6, d = o.dir > 0 ? -1 : 1; cx.fillStyle = o.dir > 0 ? '#22b8a0' : '#f7525f'; cx.beginPath(); cx.moveTo(x - 7, y); cx.lineTo(x + 7, y); cx.lineTo(x, y + d * 12); cx.fill();
+      const lv = brk(o, o.dir, o.level), t = LN ? o.ok ? `เบรก${kindOf(o, lv)} ${fmt(lv)}` : `ทะลุเส้นรูป ${fmt(o.level)}` : `เบรก ${fmt(lv)}`, tx = Math.max(68, Math.min(W - R - 68, x)), ty = y + d * 21; cx.font = '700 12px ' + font; cx.lineWidth = 3; cx.strokeStyle = '#131722'; cx.strokeText(t, tx, ty); cx.fillText(t, tx, ty); }
   }
   const SF = BK.length && !LN && !o.jump ? chanceOf(o, tf) : null;
   if (SF && Y(SF.safe) > T + 8 && Y(SF.safe) < H - B - 8) {      // จุดปลอดภัย: เลยเส้นเบรกไปครึ่ง ATR
-    const y = Y(SF.safe), col = SF.dir > 0 ? '#08714c' : '#c81e35', t = `ปลอดภัย ${fmt(SF.safe)}`; cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash([3, 4]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]);
-    cx.font = '700 12px ' + font; cx.textAlign = 'left'; const x = SG ? 112 : 6, w = cx.measureText(t).width + 10; cx.fillStyle = '#eceef4'; cx.fillRect(x, y - 9, w, 18); cx.fillStyle = col; cx.fillText(t, x + 5, y);
+    const y = Y(SF.safe), col = SF.dir > 0 ? '#22b8a0' : '#f7525f', t = `ปลอดภัย ${fmt(SF.safe)}`; cx.strokeStyle = col; cx.lineWidth = 1.5; cx.setLineDash([3, 4]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]);
+    cx.font = '700 12px ' + font; cx.textAlign = 'left'; const x = SG ? 112 : 6, w = cx.measureText(t).width + 10; cx.fillStyle = '#131722'; cx.fillRect(x, y - 9, w, 18); cx.fillStyle = col; cx.fillText(t, x + 5, y);
   }
   for (const l of lab) { cx.strokeStyle = l.c; cx.lineWidth = 1; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(X(Math.min(C.length - 1, view.b)), Y(l.v)); cx.lineTo(W - R, Y(l.v)); cx.stroke(); cx.setLineDash([]); }
   if (SG) for (const v of GoldEngine.minors(SG.base, SG.step, SG.sup.at(-1), SG.res.at(-1))) {   // แนวรอง เส้นบาง เขียนราคาเฉพาะช่องที่ราคาอยู่
-    const y = Y(v), col = v > C.at(-1).c ? '#c81e35' : '#1f4fd8', box = v > SG.sup[0] && v < SG.res[0]; if (y < T - 4 || y > H - B) continue;
+    const y = Y(v), col = v > C.at(-1).c ? '#f7525f' : '#5b8cff', box = v > SG.sup[0] && v < SG.res[0]; if (y < T - 4 || y > H - B) continue;
     cx.strokeStyle = col; cx.lineWidth = 1; cx.globalAlpha = .6; cx.setLineDash([6, 5]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke(); cx.setLineDash([]); cx.globalAlpha = 1;
     const gapPx = Math.abs(Y(SG.sup[0]) - Y(SG.res[0])) / GoldEngine.SUB; if (!box || gapPx < 14) continue;
-    const t = fmt(v); cx.font = '500 11px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 8; cx.fillStyle = '#eceef4'; cx.fillRect(6, y - 7, w, 14); cx.fillStyle = col; cx.fillText(t, 10, y);
+    const t = fmt(v); cx.font = '500 11px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 8; cx.fillStyle = '#131722'; cx.fillRect(6, y - 7, w, 14); cx.fillStyle = col; cx.fillText(t, 10, y);
   }
-  if (SG) for (const [a, name, col] of [[SG.res, 'ต้าน', '#c81e35'], [SG.sup, 'รับ', '#1f4fd8']]) a.forEach((v, j) => {
+  if (SG) for (const [a, name, col] of [[SG.res, 'ต้าน', '#c92f3e'], [SG.sup, 'รับ', '#2962ff']]) a.forEach((v, j) => {
     const y = Y(v); if (y < T - 4 || y > H - B) return;
     cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W - R, y); cx.stroke();
     const t = `${name} ${j + 1}  ${fmt(v)}`; cx.font = '500 12px ' + font; cx.textAlign = 'left'; const w = cx.measureText(t).width + 12, ty = Math.max(T + 5, Math.min(H - B - 9, y));
     cx.fillStyle = col; cx.fillRect(4, ty - 9, w, 18); cx.fillStyle = '#fff'; cx.fillText(t, 10, ty);
   });
   for (const b of BK) {                                         // สามเหลี่ยมโปร่ง = จุดเบรกที่รออยู่ (ทึบ = เบรกแล้ว)
-    const y = Y(b.level), x = W - R - 34, d = b.dir > 0 ? -1 : 1, col = b.dir > 0 ? '#08714c' : '#c81e35'; if (y < T || y > H - B) continue;
+    const y = Y(b.level), x = W - R - 34, d = b.dir > 0 ? -1 : 1, col = b.dir > 0 ? '#22b8a0' : '#f7525f'; if (y < T || y > H - B) continue;
     cx.strokeStyle = col; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(C.length - 1), y); cx.lineTo(W - R, y); cx.stroke();
-    cx.fillStyle = '#eceef4'; cx.beginPath(); cx.moveTo(x - 9, y + d * 4); cx.lineTo(x + 9, y + d * 4); cx.lineTo(x, y + d * 19); cx.closePath(); cx.fill(); cx.stroke();
-    cx.font = '700 12px ' + font; cx.textAlign = 'center'; const k = LN ? kindOf(o, b.level) : '', t = (wait ? 'รอปิด' + (b.dir > 0 ? 'เหนือ' : 'ต่ำกว่า') : b.dir > 0 ? 'เบรกขึ้น' : 'เบรกลง') + (k && (wait ? k : ' ' + k)), ty = y + d * 28; cx.lineWidth = 3; cx.strokeStyle = '#eceef4'; const tx = Math.min(x, W - R - 4 - cx.measureText(t).width / 2); cx.strokeText(t, tx, ty); cx.fillStyle = col; cx.fillText(t, tx, ty);
+    cx.fillStyle = '#131722'; cx.beginPath(); cx.moveTo(x - 9, y + d * 4); cx.lineTo(x + 9, y + d * 4); cx.lineTo(x, y + d * 19); cx.closePath(); cx.fill(); cx.stroke();
+    cx.font = '700 12px ' + font; cx.textAlign = 'center'; const k = LN ? kindOf(o, b.level) : '', t = (wait ? 'รอปิด' + (b.dir > 0 ? 'เหนือ' : 'ต่ำกว่า') : b.dir > 0 ? 'เบรกขึ้น' : 'เบรกลง') + (k && (wait ? k : ' ' + k)), ty = y + d * 28; cx.lineWidth = 3; cx.strokeStyle = '#131722'; const tx = Math.min(x, W - R - 4 - cx.measureText(t).width / 2); cx.strokeText(t, tx, ty); cx.fillStyle = col; cx.fillText(t, tx, ty);
   }
-  if (hover != null && C[hover]) { cx.strokeStyle = '#0b1a45'; cx.lineWidth = 1; cx.beginPath(); cx.setLineDash([4, 4]); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); if (hy != null) { cx.moveTo(0, hy); cx.lineTo(W - R, hy); } cx.stroke(); cx.setLineDash([]); }
+  if (hover != null && C[hover]) { cx.strokeStyle = '#d1d4dc'; cx.lineWidth = 1; cx.beginPath(); cx.setLineDash([4, 4]); cx.moveTo(X(hover), T); cx.lineTo(X(hover), H - B); if (hy != null) { cx.moveTo(0, hy); cx.lineTo(W - R, hy); } cx.stroke(); cx.setLineDash([]); }
   cx.restore(); cx.textAlign = 'left';
   for (const l of lab) {
     cx.fillStyle = l.c; cx.fillRect(W - R, l.y - 9, R, 18); cx.fillStyle = '#fff'; cx.font = '500 12px ' + font;
     if (l.t) { cx.fillText(l.t, W - R + 3, l.y); } cx.textAlign = 'right'; cx.fillText(l.v.toFixed(l.t ? 1 : 2), W - 4, l.y); cx.textAlign = 'left';
   }
   if (hover != null && C[hover]) {                             // ป้ายราคาและเวลาของเส้นกากบาท
-    cx.font = '500 12px ' + font; cx.fillStyle = '#4e5878'; if (hy != null) { cx.fillRect(W - R, hy - 10, R, 20); cx.fillStyle = '#fff'; cx.textAlign = 'right'; cx.fillText((lo + (H - B - hy) / (H - T - B) * (hi - lo)).toFixed(2), W - 4, hy); }
-    const t = when(C[hover].t, tf), w = cx.measureText(t).width + 12, x = Math.max(w / 2, Math.min(W - R - w / 2, X(hover))); cx.fillStyle = '#4e5878'; cx.fillRect(x - w / 2, H - B + 3, w, 20); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(t, x, H - B + 13); cx.textAlign = 'left';
+    cx.font = '500 12px ' + font; cx.fillStyle = '#434651'; if (hy != null) { cx.fillRect(W - R, hy - 10, R, 20); cx.fillStyle = '#fff'; cx.textAlign = 'right'; cx.fillText((lo + (H - B - hy) / (H - T - B) * (hi - lo)).toFixed(2), W - 4, hy); }
+    const t = when(C[hover].t, tf), w = cx.measureText(t).width + 12, x = Math.max(w / 2, Math.min(W - R - w / 2, X(hover))); cx.fillStyle = '#434651'; cx.fillRect(x - w / 2, H - B + 3, w, 20); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(t, x, H - B + 13); cx.textAlign = 'left';
   }
-  const c = C[hover ?? C.length - 1]; $('tip').textContent = c ? `${when(c.t, tf)}  เปิด ${fmt(c.o)}  สูง ${fmt(c.h)}  ต่ำ ${fmt(c.l)}  ปิด ${fmt(c.c)}` : '';
+  const c = C[hover ?? C.length - 1]; $('tip').className = c && c.c < c.o ? 'd' : 'u'; $('tip').textContent = c ? `${when(c.t, tf)}  เปิด ${fmt(c.o)}  สูง ${fmt(c.h)}  ต่ำ ${fmt(c.l)}  ปิด ${fmt(c.c)}` : '';
 }
 /* ---- เลื่อน ซูม ยืดหด แบบ TradingView ----
    view.a ถึง view.b = ช่วงแท่งที่เห็น view.user = ผู้ใช้จัดเอง view.y = [ต่ำ, สูง] เมื่อยืดหดราคาเอง ไม่มี = ปรับตามราคาอัตโนมัติ */

@@ -740,7 +740,7 @@ async function simSync() {
     if (!over(h1, H) || !over(h4, F)) {                            // เครื่องใหม่ หรือไม่ได้เปิดนาน
       simMsg = 'กำลังดึงแท่งที่ขาดมาไล่ต่อ…'; simUI(); const get = src === TD ? histTD : histBN, a = st ? st.last - 2 * DAYMS : SIM.START;
       const [x, y] = await Promise.all([get('1h', st ? a : a - SPAN['1h'] * DAYMS, now), get('4h', st ? a - 2 * DAYMS : a - PAIRSPAN * DAYMS, now)]);
-      const X = x.filter(c => c.t + HOUR <= T1), Y = y.filter(c => c.t + H4 <= T4); h1 = st ? join(h1, X) : X; h4 = st ? join(h4, Y) : Y;
+      const X = x.filter(c => c.t + HOUR <= T1), Y = y.filter(c => c.t + H4 <= T4); if (!st) w6Seed = { id, Y }; h1 = st ? join(h1, X) : X; h4 = st ? join(h4, Y) : Y;
     }
     h1 = join(h1, H); h4 = join(h4, F);
     if (!st) { st = SIM.init(h1, h4); if (!st) throw Error('แท่งย้อนหลังไม่พอ'); }
@@ -784,7 +784,7 @@ async function m5Sync() {
   m5Busy = false; simUI();
 }
 /* สูตร 6: เก็บแท่ง 4H D W ที่ปิดแล้วตั้งแต่ก่อนเริ่ม 300 วัน แล้วคิดใหม่จากแท่งชุดนั้นทุกครั้ง ดึงย้อนหลังครั้งแรกเมื่อเลือกวิธีนี้ หลังจากนั้นต่อจากกราฟที่โหลดอยู่แล้ว */
-const W6 = GoldWay6, W6TF = [['4h', H4], ['1d', DAYMS], ['1w', 7 * DAYMS]]; let six = store.get('gold-w6', {}), w6Busy = false, w6Retry = 0, w6Msg = '', w6Memo = {}; for (const k in six) if (six[k].ver !== W6.VER) delete six[k];
+const W6 = GoldWay6, W6TF = [['4h', H4], ['1d', DAYMS], ['1w', 7 * DAYMS]]; let six = store.get('gold-w6', {}), w6Busy = false, w6Seed = null, w6Retry = 0, w6Msg = '', w6Memo = {}; for (const k in six) if (six[k].ver !== W6.VER) delete six[k];
 const w6Arr = c => [c.t, c.o, c.h, c.l, c.c], w6Bar = a => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4] });
 function w6Now() {
   const s = six[simSrc()]; if (!s) return null; const b = data['4h']?.C.at(-1), L = s['4h'].at(-1)[0], form = !RP && simReal() && b && b.t > L && b.t >= SIM.START && data['4h'].C.at(-2)?.t === L ? b : null, id = `${simSrc()}|${L}|${s['1d'].at(-1)[0]}|${s['1w'].at(-1)[0]}|${form ? [form.t, form.o, form.h, form.l] : ''}`;
@@ -798,11 +798,11 @@ async function w6Sync() {
   w6Busy = true;
   try {
     const old = {}; if (miss.length) { w6Msg = 'กำลังดึงแท่งย้อนหลังของสูตร 6…'; simUI(); }
-    for (const k of miss) { const ms = W6TF.find(x => x[0] === k)[1]; old[k] = (await (src === TD ? histTD : histBN)(k, s ? s[k].at(-1)[0] - 2 * ms : SIM.START - W6.WARM * DAYMS, now)).filter(c => c.t + ms <= now - 15e3).map(w6Arr); }
+    for (const k of miss) { const ms = W6TF.find(x => x[0] === k)[1]; old[k] = !s && k === '4h' && w6Seed?.id === id ? w6Seed.Y.map(w6Arr) : (await (src === TD ? histTD : histBN)(k, s ? s[k].at(-1)[0] - 2 * ms : SIM.START - W6.WARM * DAYMS, now)).filter(c => c.t + ms <= now - 15e3).map(w6Arr); }
     if (usedKey !== key || id !== simSrc()) throw Error('เปลี่ยนแหล่งราคา');
     const join = (a, b) => { const t = a.at(-1)?.[0] ?? 0; return [...a, ...b.filter(c => c[0] > t)]; }, next = { ver: W6.VER }; for (const [k] of W6TF) next[k] = join(join(s?.[k] || [], old[k] || []), shut[k]);
     six[id] = next; store.set('gold-w6', six); w6Msg = '';
-  } catch (e) { console.warn('w6', e.message); w6Msg = 'ดึงแท่งย้อนหลังไม่ได้ จะลองใหม่เองใน 2 นาที'; w6Retry = now + 12e4; }
+  } catch (e) { console.warn('w6', e.message); w6Msg = 'ดึงแท่งย้อนหลังไม่ได้ จะลองใหม่เองใน 1 นาที'; w6Retry = Date.now() + 61e3; setTimeout(w6Sync, 62e3); }
   w6Busy = false; simUI(); draw();
 }
 // จุดเบรกของรูป 4H ที่รออยู่และเข้าไม้ได้ เรียงใกล้เส้นก่อน

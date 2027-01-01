@@ -232,7 +232,7 @@ const slot = (t, c, ms) => Math.floor((t - c.C.at(-1).t) / ms);
 async function tdGet(k, m) {
   const now = Date.now(), c = cache[k], ms = m * 6e4, age = c ? now - c.at : Infinity;
   const fresh = c && c.C.at(-1).t + ms > now;                     // มีราคาสดแล้ว ดึงแท่งซ้ำแค่ไว้ตรวจทาน
-  const ttl = k !== '1h' || isShut(now) ? 36e5 : c && c.at < WS.gap ? 2e4 : WS.on && fresh ? 9e5 : useM5() ? 295e3 : 175e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);      // สูตร 5 ต้องดึง M5 ทุก 5 นาที จึงดึง 1H ห่างขึ้นให้โควตาพอ
+  const ttl = k !== '1h' || isShut(now) ? 36e5 : c && c.at < WS.gap ? 2e4 : WS.on && fresh ? 9e5 : 295e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);      // สูตร 5 ต้องดึง M5 ทุก 5 นาที จึงดึง 1H ห่างขึ้นให้โควตาพอ
   const n = c ? slot(c.at, c, ms) : 0, miss = n > 0 && k !== '1w' && !isShut(now) && age > 9e3 && c.at - c.C.at(-1).t - n * ms < 2e4;      // ดึงทันทีที่แท่งเปลี่ยนแต่แหล่งราคายังไม่ส่งแท่งใหม่ ลองอีกที
   if (age < ttl && !newBar && !miss) return c.C;
   if (hold && now < hold.until) { if (hold.code !== 401 && age < 18e5) return c.C; throw Object.assign(Error('hold'), { code: hold.code }); }
@@ -509,7 +509,7 @@ function render() {
     put($('near').lastElementChild, N.map(({ k, n, o }) => `<li><button data-tf="${k}" data-id="${o.id}"><b>${BY[o.id][1]} กรอบ ${n}</b><span>${nearText(o)}</span></button></li>`).join(''));
     const shut = !RP && isShut(Date.now());
     const dirs = new Set(live(tf).filter(o => o.status === 'confirmed').map(o => o.dir));
-    $('warn').textContent = [shut && (tf === '1h' || tf === '4h') && (src === TD ? 'ตลาดทองปิดช่วงสุดสัปดาห์ ราคาที่เห็นเป็นราคาปิดล่าสุด' : 'ตอนนี้ตลาดทองหลักปิดช่วงสุดสัปดาห์ ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง'), dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
+    $('warn').textContent = [shut && (tf === '1h' || tf === '4h') && (src === TD ? 'ตลาดทองปิด (สุดสัปดาห์หรือวันหยุด) ราคาที่เห็นเป็นราคาปิดล่าสุด' : 'ตอนนี้ตลาดทองหลักปิด (สุดสัปดาห์หรือวันหยุด) ราคาขยับน้อย สัญญาณกรอบสั้นจึงเชื่อถือได้น้อยลง'), dirs.size > 1 && 'กรอบนี้มีสัญญาณขึ้นและลงสวนทางกัน ดูเวลาที่เบรกของแต่ละรูปก่อน'].filter(Boolean).join(' · ');
     $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
   }
   put($('tabs'), TF.map(([k, n]) => `<button data-tf="${k}" aria-pressed="${k === tf}">${n}<small>${data[k] ? (live(k).length ? 'พบ ' + live(k).length : data[k].part.length ? 'ยังไม่ครบ ' + data[k].part.length : data[k].view.length ? 'ค้างล่าสุด' : 'ไม่พบ') : '–'}</small></button>`).join(''));
@@ -712,9 +712,10 @@ const SIM = GoldSim, H4 = 4 * HOUR, SWAY = [
   ['pair', 'จับคู่ แพทเทิร์น 1H + รีเทส 4H', 'รวมไม้สองวิธีในพอร์ตเดียว: แพทเทิร์น 1H เข้าได้ 2 ครั้งต่อรูป เฉพาะตอนโครงสร้างวันตรงกับ 4H และแท่ง 4H รอรีเทสแนว คิดล็อตจาก SL ให้ทุกไม้'],
   ['m5', 'M5 ไล่กรอบ Center (ทดลอง)', 'แท่งเปิดและปิดเหนือ Center และเป็นแท่งเขียว Buy อยู่ใต้และเป็นแท่งแดง Sell SL ที่แนวเส้นที่ 2 จาก Center กำไรถึง 850 จุดย้าย SL มากันทุน โดน SL หรือ Center M5 สลับสีถี่ใช้ M15 ปิดกำไรได้ค่อยกลับ M5 ไม้ค้างครบ 3 ชม. เปิดไม้ที่ 2 จาก M15 ได้ ราวสัปดาห์ละ 46 ไม้'],
   ['mix', 'สูตร 5 (M5) + 1H แพทเทิร์น', 'เปิดสองวิธีคู่กันในพอร์ตเดียว ต่างคนต่างหาไม้ด้วยกติกาเดิม ไม้ละ 0.01 ล็อตเท่ากัน ถือพร้อมกันได้ไม่เกิน 5 ไม้ ย้อนหลังสองวิธีนี้ไม่ค่อยแพ้พร้อมกัน'],
+  ['trio', 'สูตร 5 + 1H + สูตร 6', 'เปิดสามวิธีพร้อมกันในพอร์ตเดียว ต่างคนต่างหาไม้ด้วยกติกาเดิม ไม้ละ 0.01 ล็อตเท่ากัน สูตร 5 กับ 1H ออกไม้บ่อย เก็บกำไรระหว่างรอไม้ใหญ่ของสูตร 6'],
   ['w6', 'สูตร 6 SuperTrend ถือยาว (ทดลอง)', 'SuperTrend ของ W, D และ 4H สีเดียวกันครบจึงเข้า เขียว Buy แดง Sell เพิ่มได้ 1 ไม้ตอนเริ่มคลื่น 3 ปิดเมื่อจบคลื่น 5 ย่อเกิน Fibo 50% หรือ 4H เปลี่ยนสี ราวเดือนละ 1 ไม้ ถือเป็นสัปดาห์ SL กว้างได้ถึง 3% ของราคา']];
 // ผลย้อนหลังจากโค้ดชุดเดียวกัน [ไม้/สัปดาห์, ชนะ %, กำไร R, ติดลบสะสมสูงสุด R] ช่วง มี.ค. ถึง ธ.ค. 69 และ มิ.ย. 67 ถึง ก.พ. 69 (แนว 3691.76 ห่าง 62.015)
-const BT = { h4: [[.6, 92, 8.5, 1], [.6, 86, 24.1, 3]], h1: [[1.8, 71, 20.6, 5.9], [1.9, 73, 65.7, 10.7]], line: [[6.1, 82, 43.2, 18], [4.4, 84, 111.3, 12.6]], pair: [[8.9, 75, 124.3, 16.1], [7.3, 75, 287.7, 30.1]], m5: [[46, 83, 50, 10.3], null], mix: [[48, 83, 57.4, 11.5], null], w6: [[.14, 50, 5.5, 2], [.32, 55, 37.7, 2]] };
+const BT = { h4: [[.6, 92, 8.5, 1], [.6, 86, 24.1, 3]], h1: [[1.8, 71, 20.6, 5.9], [1.9, 73, 65.7, 10.7]], line: [[6.1, 82, 43.2, 18], [4.4, 84, 111.3, 12.6]], pair: [[8.9, 75, 124.3, 16.1], [7.3, 75, 287.7, 30.1]], m5: [[46, 84, 68.9, 10.3], null], mix: [[47, 84, 76.5, 11.5], null], trio: [[48, 84, 82.1, 11.5], null], w6: [[.14, 50, 5.5, 2], [.32, 55, 37.7, 2]] };
 // กำไรค่ากลางของไม้หลักที่ชนะ (จุด หักสเปรดแล้ว) มี.ค. ถึง ธ.ค. 69 ไว้เทียบกับ TP ซึ่งไกลกว่าที่ราคามักไปถึงมาก
 const MID = { h4: 4400, h1: 4200 };
 const simName = t => t.id === 'w6' ? t.wave ? 'ไม้เพิ่มคลื่น 3' : 'SuperTrend 3 กรอบ' : t.id === 'm5' ? `Center ${tfUp(t.tf)}` : t.id === 'line' ? `รีเทส${t.main ? 'แนวหลัก' : 'แนวรอง'} ${fmt(t.v)}` : BY[t.id][1];
@@ -755,9 +756,10 @@ async function simSync() {
   simBusy = false; simUI();
 }
 // วิธีคู่: ไม้ของ M5 และแพทเทิร์น 1H รวมกัน
-const withMix = (a, b) => ({ m5: b, mix: { open: [...b.open, ...a.open].sort((x, y) => x.t - y.t), log: [...b.log, ...a.log].sort((x, y) => x.end - y.end), last: b.last } }), useM5 = () => simWay === 'm5' || simWay === 'mix';
+const withMix = (a, b) => ({ m5: b, mix: { open: [...b.open, ...a.open].sort((x, y) => x.t - y.t), log: [...b.log, ...a.log].sort((x, y) => x.end - y.end), last: b.last } });
+const PARTS = { mix: ['m5', 'h1'], trio: ['m5', 'h1', 'w6'] };      // วิธีที่รวมหลายสูตรไว้ในพอร์ตเดียว
 // สภาพตอนนี้ = ผลจากแท่งที่ปิดแล้ว + แท่งที่กำลังวิ่ง (ยังไม่บันทึก)
-const simNow = () => { const v = simLive(); return v && { ...v, pair: SIM.pair(v), ...withMix(v.h1, m5Now()), w6: w6Now() || { open: [], log: [] } }; }, simMoney = (s, px) => SIM.money(s, { cap: purse.cap, pct: purse.pct / 100, size: purse.cent ? 1 : 100 }, px);
+const simNow = () => { const v = simLive(); if (!v) return v; const a = { ...v, pair: SIM.pair(v), ...withMix(v.h1, m5Now()), w6: w6Now() || { open: [], log: [] } }; return { ...a, trio: { ...withMix(a.w6, a.mix).mix } }; }, simMoney = (s, px) => SIM.money(s, { cap: purse.cap, pct: purse.pct / 100, size: purse.cent ? 1 : 100 }, px);
 function simLive() {
   const st = sims[simSrc()]; if (!st) return null; if (!simReal() || RP) return st.v;
   const C = data['1h']?.C, b = C?.at(-1); return b && b.t >= SIM.START && b.t > st.last && C.at(-2)?.t === st.last && b.t + HOUR > Date.now() ? SIM.live(st, b, simLines()) : st.v;
@@ -768,7 +770,7 @@ const m5Now = () => { const st = fives[simSrc()]; if (!st) return { open: [], lo
 async function m5Sync() {
   const now = Date.now(), id = simSrc(), usedKey = key; if (id !== m5Id) { m5Id = id; m5At = 0; m5Msg = ''; }
   const gap = isShut(now) && id === 'XAU' ? HOUR : M5S.M5;
-  if (!useM5() || !simLines() || m5Busy || RP || !src || stale || !simReal() || now < SIM.START || Math.floor((now - 3e3) / gap) === Math.floor((m5At - 3e3) / gap)) return;
+  if (!simLines() || m5Busy || RP || !src || stale || !simReal() || now < SIM.START || Math.floor((now - 3e3) / gap) === Math.floor((m5At - 3e3) / gap)) return;
   m5Busy = true; let st = fives[id];
   try {
     for (let n = 0; n < 2; n++) {                                  // ครั้งละไม่เกิน 5,000 แท่ง รอบละ 2 ครั้ง ที่เหลือทำต่อนาทีหน้า
@@ -792,9 +794,9 @@ function w6Now() {
 }
 async function w6Sync() {
   const now = Date.now(), id = simSrc(), usedKey = key; let s = six[id];
-  if (w6Busy || RP || !src || stale || !simReal() || now < Math.max(SIM.START, w6Retry) || !s && simWay !== 'w6') return;
+  if (w6Busy || RP || !src || stale || !simReal() || now < Math.max(SIM.START, w6Retry)) return;
   const shut = Object.fromEntries(W6TF.map(([k, ms]) => [k, data[k].C.filter(c => c.t + ms <= (src === TD ? cache[k].at : now - 15e3)).map(w6Arr)])), miss = W6TF.filter(([k]) => !shut[k].length || !s && k === '4h' || s && shut[k][0][0] > s[k].at(-1)[0]).map(([k]) => k);
-  if (s && !miss.length && W6TF.every(([k]) => shut[k].at(-1)[0] <= s[k].at(-1)[0]) || miss.length && simWay !== 'w6') return;
+  if (s && !miss.length && W6TF.every(([k]) => shut[k].at(-1)[0] <= s[k].at(-1)[0])) return;
   w6Busy = true;
   try {
     const old = {}; if (miss.length) { w6Msg = 'กำลังดึงแท่งย้อนหลังของสูตร 6…'; simUI(); }
@@ -840,10 +842,10 @@ function simUI() {
   put($('sims'), `เริ่ม ${simFrom(SIM.START)} น. ราคา ${simSrc() === 'XAU' ? 'XAU/USD' : 'PAXG'} หักสเปรดไม้ละ ${SIM.COST * 100} จุดแล้ว เงินดอลลาร์คิดที่ 0.01 ล็อต ไม่ใช่เงินจริง ปิดเว็บไว้ก็ไม่ขาด เปิดเมื่อไรจะไล่ย้อนให้ครบ`);
   const S = Object.fromEntries(SWAY.map(([k]) => [k, SIM.stats(v ? v[k].log : [])]));
   put($('simw'), SWAY.map(([k, n]) => `<button data-sim="${k}" aria-pressed="${k === simWay}"><span>${n}</span><b>${S[k].n ? `${sgn(S[k].r, 1)}R<small>${usd(S[k].pt)}</small>` : '0R'}</b></button>`).join(''));
-  const note = off ? 'พักไว้ เพราะตอนนี้ใช้ราคาจากแหล่งสำรอง' : simWay === 'm5' ? m5Msg : simWay === 'mix' ? m5Msg || simMsg : simWay === 'w6' ? w6Msg || simMsg : simMsg; let out = `<p class="m">${way[2]}</p>${note ? `<p>${note}</p>` : ''}`;
+  const note = off ? 'พักไว้ เพราะตอนนี้ใช้ราคาจากแหล่งสำรอง' : simWay === 'm5' ? m5Msg : PARTS[simWay] ? m5Msg || simMsg : simWay === 'w6' ? w6Msg || simMsg : simMsg; let out = `<p class="m">${way[2]}</p>${note ? `<p>${note}</p>` : ''}`;
   if (!v) out += note ? '' : `<p class="hr">${Date.now() < SIM.START ? `จะเริ่มหาไม้แรกตั้งแต่ ${simFrom(SIM.START)} น.` : 'กำลังเตรียมข้อมูล…'}</p>`;
   else if (simWay === 'm5') out += m5UI(v.m5, px, off, S.m5);
-  else if (simWay === 'mix') out += mixUI(v, st, px, off, S);
+  else if (PARTS[simWay]) out += mixUI(v, st, px, off, S);
   else if (simWay === 'w6') out += w6UI(px, off, S.w6);
   else if (simWay === 'pair') out += pairUI(v.pair, st, px, off, S.pair);
   else {
@@ -878,17 +880,17 @@ function m5UI(s, px, off, n) {
   if (!off) simAlert(s); return out + btUI();
 }
 // กติกาของไม้นั้น: วิธีคู่มีไม้จากสองวิธี
-const wayFor = p => simWay === 'mix' ? p.id === 'm5' ? null : SIM.WAYS.h1 : SIM.WAYS[simWay];
+const wayFor = p => PARTS[simWay] ? p.id === 'm5' || p.id === 'w6' ? null : SIM.WAYS.h1 : SIM.WAYS[simWay];
 // หน้าของวิธีคู่ M5 + แพทเทิร์น 1H
 function mixUI(v, st, px, off, S) {
-  const s = v.mix, n = S.mix, P = s.open, cls = x => x > 0 ? 'u' : x < 0 ? 'd' : '', side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, nm = t => t.id === 'm5' ? `สูตร 5 ${simName(t)}` : `${simName(t)} 1H${t.early ? ' (ก่อนครบ)' : ''}`, f5 = fives[simSrc()];
+  const s = v[simWay], n = S[simWay], six = simWay === 'trio', P = s.open, cls = x => x > 0 ? 'u' : x < 0 ? 'd' : '', side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, nm = t => t.id === 'w6' ? `สูตร 6 ${simName(t)}` : t.id === 'm5' ? `สูตร 5 ${simName(t)}` : `${simName(t)} 1H${t.early ? ' (ก่อนครบ)' : ''}`, f5 = fives[simSrc()];
   let out = simLines() ? '' : '<p class="hr">ยังไม่ได้ตั้งแนวรับแนวต้านในกราฟ 1H/4H สูตร 5 ใช้แนวเป็น SL จึงได้ไม้จากแพทเทิร์น 1H อย่างเดียว</p>';
   const tot = P.reduce((a, p) => { const g = p.dir * (px - p.entry) - SIM.COST; return { r: a.r + g / p.risk, pt: a.pt + g * 100 }; }, { r: 0, pt: 0 });
-  out += `<div class="hr"><h3>ผลรวมสองวิธี ${n.n} ไม้ที่จบแล้ว</h3><dl><div><dt>รวม</dt><dd class="${cls(n.r)}">${n.n ? sgn(n.r, 1) : 0}R</dd></div><div><dt>เป็นเงิน (0.01 ล็อต)</dt><dd class="${cls(n.pt)}">${n.n ? usd(n.pt) : '$0'}</dd></div>${n.n ? `<div><dt>ชนะ / แพ้</dt><dd>${n.win} / ${n.lose} (${pct(n.win / n.n)})</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${n.streak} ไม้</dd></div>` : ''}${P.length && !off ? `<div><dt>ไม้ที่ถืออยู่ตอนนี้</dt><dd class="${cls(tot.pt)}">${usd(tot.pt)}<small>${sgn(tot.r, 2)}R</small></dd></div>` : ''}</dl>
-    <ol>${[['m5', 'สูตร 5 (M5)'], ['h1', 'แพทเทิร์น 1H']].map(([k, t]) => `<li><span>${t}<small>จบแล้ว ${S[k].n} ไม้ ถืออยู่ ${v[k].open.length} ไม้</small></span><span class="${cls(S[k].r)}">${S[k].n ? sgn(S[k].r, 1) : 0}R<small>${S[k].n ? usd(S[k].pt) : '$0'}</small></span></li>`).join('')}</ol>${n.n < 300 ? '<p class="m">ยังไม่ถึง 300 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}</div>`;
-  out += `<div class="hr"><h3>ถืออยู่ ${P.length} ไม้</h3>${P.length ? `<ol>${P.map(p => { const g = p.dir * (px - p.entry) - SIM.COST, r = g / p.risk; return `<li><span>${side(p.dir)} ${nm(p)}<small>${when(p.t, '1h')} น. เข้า ${fmt(p.entry)} SL ${fmt(p.stop)}${p.safe ? ' (กันทุนแล้ว)' : ''}</small><small>${p.id === 'm5' ? f5 ? `ปิดเมื่อมีกำไรและแท่ง M5 ปิด${p.dir > 0 ? 'ใต้' : 'เหนือ'} ${fmt(f5.tf[0].v)}` : '' : `TP ${fmt(p.target)} จุดปิดตอนนี้: ${pastTxt(SIM.WAYS.h1, p, st)}`}</small></span>${off ? '' : `<span class="${cls(r)}">${sgn(r, 2)}R<small>${usd(g * 100)}</small><small>${sgn(g * 100)} จุด</small></span>`}</li>`; }).join('')}</ol>` : '<p class="m">รอสัญญาณจากทั้งสองวิธี กดดูเงื่อนไขละเอียดได้ที่ปุ่มของแต่ละวิธี</p>'}</div>`;
+  out += `<div class="hr"><h3>ผลรวม${six ? 'สาม' : 'สอง'}วิธี ${n.n} ไม้ที่จบแล้ว</h3><dl><div><dt>รวม</dt><dd class="${cls(n.r)}">${n.n ? sgn(n.r, 1) : 0}R</dd></div><div><dt>เป็นเงิน (0.01 ล็อต)</dt><dd class="${cls(n.pt)}">${n.n ? usd(n.pt) : '$0'}</dd></div>${n.n ? `<div><dt>ชนะ / แพ้</dt><dd>${n.win} / ${n.lose} (${pct(n.win / n.n)})</dd></div><div><dt>แพ้ติดกันมากสุด</dt><dd>${n.streak} ไม้</dd></div>` : ''}${P.length && !off ? `<div><dt>ไม้ที่ถืออยู่ตอนนี้</dt><dd class="${cls(tot.pt)}">${usd(tot.pt)}<small>${sgn(tot.r, 2)}R</small></dd></div>` : ''}</dl>
+    <ol>${[['m5', 'สูตร 5 (M5)'], ['h1', 'แพทเทิร์น 1H'], ['w6', 'สูตร 6 ถือยาว']].filter(([k]) => PARTS[simWay].includes(k)).map(([k, t]) => `<li><span>${t}<small>จบแล้ว ${S[k].n} ไม้ ถืออยู่ ${v[k].open.length} ไม้</small></span><span class="${cls(S[k].r)}">${S[k].n ? sgn(S[k].r, 1) : 0}R<small>${S[k].n ? usd(S[k].pt) : '$0'}</small></span></li>`).join('')}</ol>${n.n < 300 ? '<p class="m">ยังไม่ถึง 300 ไม้ ใช้ตัดสินไม่ได้</p>' : ''}</div>`;
+  out += `<div class="hr"><h3>ถืออยู่ ${P.length} ไม้</h3>${P.length ? `<ol>${P.map(p => { const g = p.dir * (px - p.entry) - SIM.COST, r = g / p.risk; return `<li><span>${side(p.dir)} ${nm(p)}<small>${when(p.t, '1h')} น. เข้า ${fmt(p.entry)} SL ${fmt(p.stop)}${p.safe ? ' (กันทุนแล้ว)' : ''}</small><small>${p.id === 'm5' ? f5 ? `ปิดเมื่อมีกำไรและแท่ง M5 ปิด${p.dir > 0 ? 'ใต้' : 'เหนือ'} ${fmt(f5.tf[0].v)}` : '' : p.id === 'w6' ? `ปิดเมื่อ${noTp(p)}` : `TP ${fmt(p.target)} จุดปิดตอนนี้: ${pastTxt(SIM.WAYS.h1, p, st)}`}</small></span>${off ? '' : `<span class="${cls(r)}">${sgn(r, 2)}R<small>${usd(g * 100)}</small><small>${sgn(g * 100)} จุด</small></span>`}</li>`; }).join('')}</ol>` : '<p class="m">รอสัญญาณจากทุกวิธี กดดูเงื่อนไขละเอียดได้ที่ปุ่มของแต่ละวิธี</p>'}</div>`;
   if (n.n) out += `<div class="hr"><h3>ไม้ที่จบแล้ว</h3><ol>${s.log.slice(-30).reverse().map(t => `<li><span>${side(t.dir)} ${nm(t)}<small>${when(t.t, '1h')} ถึง ${when(t.end, '1h')} น.</small><small>${fmt(t.entry)} → ${fmt(t.x)} ${WHY[t.why]}</small></span><span class="${cls(t.r)}">${sgn(t.r, 2)}R<small>${money1(t)}</small><small>${sgn(simPt(t))} จุด</small></span></li>`).join('')}</ol>${s.log.length > 30 ? '<p class="m">แสดง 30 ไม้ล่าสุด</p>' : ''}</div>`;
-  out += rule('สูตร 5 และแพทเทิร์น 1H ทำงานแยกกันด้วยกติกาเดิมทุกข้อ แค่รวมผลไว้หน้าเดียว สูตร 5 ถือได้ไม่เกิน 2 ไม้ แพทเทิร์น 1H ไม่เกิน 3 ไม้ สองวิธีถือสวนทางกันได้ บัญชี MT5 จึงต้องเป็นแบบ Hedging เงินดอลลาร์คิดที่ 0.01 ล็อตเท่ากันทุกไม้ ไม้ที่ SL กว้างจึงเสียเป็นเงินมากกว่า บางช่วง R เป็นบวกแต่เงินติดลบได้ ย้อนหลัง ก.ค. ถึง ธ.ค. 69 ได้ +57R หรือราว $1,720 ติดลบลึกสุดราว $510 นับเฉพาะไม้ที่ปิดแล้ว');
+  out += rule(six ? 'สูตร 5 แพทเทิร์น 1H และสูตร 6 ทำงานแยกกันด้วยกติกาเดิมทุกข้อ แค่รวมผลไว้หน้าเดียว ถือพร้อมกันได้ไม่เกิน 7 ไม้ และถือสวนทางกันได้ บัญชี MT5 จึงต้องเป็นแบบ Hedging เงินดอลลาร์คิดที่ 0.01 ล็อตเท่ากันทุกไม้ ย้อนหลัง 1 ปี (26 ธ.ค. 68 ถึง 25 ธ.ค. 69) ได้ราว $9,800 ลบลึกสุดราว $650 รวมไม้ที่ยังไม่ปิด แต่กติกาปรับมาจากช่วงเดียวกัน ของจริงควรเผื่อลบลึกราว $1,300 กำไร $2,100 มาจากไม้ใหญ่ 2 ไม้ของสูตร 6' : 'สูตร 5 และแพทเทิร์น 1H ทำงานแยกกันด้วยกติกาเดิมทุกข้อ แค่รวมผลไว้หน้าเดียว สูตร 5 ถือได้ไม่เกิน 2 ไม้ แพทเทิร์น 1H ไม่เกิน 3 ไม้ สองวิธีถือสวนทางกันได้ บัญชี MT5 จึงต้องเป็นแบบ Hedging เงินดอลลาร์คิดที่ 0.01 ล็อตเท่ากันทุกไม้ ไม้ที่ SL กว้างจึงเสียเป็นเงินมากกว่า บางช่วง R เป็นบวกแต่เงินติดลบได้ ย้อนหลัง ก.ค. ถึง ธ.ค. 69 ได้ +76R หรือราว $2,390 ลบลึกสุดราว $600 รวมไม้ที่ยังไม่ปิด');
   if (!off) simAlert(s); return out + btUI();
 }
 // หน้าของสูตร 6
@@ -906,7 +908,7 @@ function w6UI(px, off, n) {
   if (!off) simAlert(r); return out + btUI();
 }
 function posUI(v, px, off) {
-  const now = Date.now(), SHOW = 4, all = v ? v[simWay].open : [], A = all.slice(0, SHOW), Z = v ? v[simWay].log.filter(t => !t.add && now - t.end < DAYMS).sort((a, b) => b.end - a.end).slice(0, 3) : [], other = v ? SWAY.filter(([k]) => k !== simWay && k !== 'mix' && !(simWay === 'mix' && (k === 'm5' || k === 'h1')) && v[k].open.length).map(([k, n]) => `${n.replace(/ \(.*/, '')} (${v[k].open.length})`) : [];
+  const now = Date.now(), SHOW = 4, all = v ? v[simWay].open : [], A = all.slice(0, SHOW), Z = v ? v[simWay].log.filter(t => !t.add && now - t.end < DAYMS).sort((a, b) => b.end - a.end).slice(0, 3) : [], other = v ? SWAY.filter(([k]) => k !== simWay && !PARTS[k] && !PARTS[simWay]?.includes(k) && v[k].open.length).map(([k, n]) => `${n.replace(/ \(.*/, '')} (${v[k].open.length})`) : [];
   $('pos').hidden = !A.length && !Z.length && !other.length; if ($('pos').hidden) return;
   const side = d => `<span class="${d > 0 ? 'u' : 'd'}">${d > 0 ? '▲ Buy' : '▼ Sell'}</span>`, pts = x => `${Math.abs(x * 100).toLocaleString('en-US', { maximumFractionDigits: 0 })} จุด`;
   put($('pos'), `<h2>ไม้จำลอง ${A.length ? 'กำลังถือ' : Z.length ? 'เพิ่งปิด' : 'ยังไม่มีไม้'}</h2><p class="m">วิธี: ${SWAY.find(w => w[0] === simWay)[1]}</p>` + A.map(p => { const g = p.dir * (px - p.entry) - SIM.COST, r = g / p.risk * (p.w || 1);
@@ -996,7 +998,7 @@ function draw() {
   const xs = vis.flatMap(c => [c.h, c.l]), top = Math.max(...xs), low = Math.min(...xs), rng = top - low;
   if (o && atEnd && (!o.held || o.result === 'open')) for (const v of [o.level, o.stop, o.target, ...BK.map(b => b.level)]) if (v < Math.max(...xs) + rng * .6 && v > Math.min(...xs) - rng * .6) xs.push(v);
   const ST = $('sto').checked ? superNow() : []; for (const s of ST.slice(Math.max(0, Math.floor(view.a)), Math.floor(view.b) + 1)) if (s && s.v < top + rng * .4 && s.v > low - rng * .4) xs.push(s.v);
-  $('wvl').hidden = !(simWay === 'w6' && tf === '4h' && !RP); const R6 = !$('wvl').hidden && $('wvo').checked ? w6Now() : null, k6 = R6 && w6Dir(R6), q6 = k6 && R6.open.length ? W6.levels(R6) : null;
+  $('wvl').hidden = !((simWay === 'w6' || simWay === 'trio') && tf === '4h' && !RP); const R6 = !$('wvl').hidden && $('wvo').checked ? w6Now() : null, k6 = R6 && w6Dir(R6), q6 = k6 && R6.open.length ? W6.levels(R6) : null;
   if (q6 && atEnd) for (const v of [...R6.open.flatMap(p => [p.entry, p.stop]), q6.fib, q6.wave, q6.add]) if (v != null && v < top + rng * .35 && v > low - rng * .35) xs.push(v);
   let lo = Math.min(...xs), hi = Math.max(...xs); const pad = (hi - lo) * .04 || 1; lo -= pad; hi += pad;
   const room = (hi - lo) / (H - T - B) * 40; for (const b of BK) if (b.level >= lo && b.level <= hi) { if (b.dir < 0) lo = Math.min(lo, b.level - room); else hi = Math.max(hi, b.level + room); }      // เผื่อที่ให้ป้ายจุดเบรก

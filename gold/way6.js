@@ -5,7 +5,7 @@
    คิดใหม่จากแท่งที่เก็บไว้ทุกครั้ง แท่งเก่าไม่เปลี่ยน ผลเก่าจึงไม่เปลี่ยน */
 (function (root) {
   'use strict';
-  const H4 = 144e5, DAY = 864e5, VER = 1, COST = 0.5, CAP = .03, FIB = .5, TOP = .236, SWING = .03, BIG = .05, MIN = .002, PULL = [.382, .786], WARM = 300;
+  const H4 = 144e5, DAY = 864e5, VER = 2, COST = 0.5, CAP = .03, FIB = .5, TOP = .236, SWING = .03, BIG = .05, MIN = .002, PULL = [.382, .786], WARM = 300;
   // ขาของราคา: กลับตัวเกิน th จึงนับเป็นจุดกลับ pv = จุดกลับที่ยืนยันแล้ว k: 1 ยอด -1 ก้น ext = ปลายขาปัจจุบัน
   const zig = th => ({ th, dir: 1, ext: null, t: 0, pv: [], turned: false });
   function zigStep(z, b) {

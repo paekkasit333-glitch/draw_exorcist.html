@@ -6,7 +6,7 @@
    คิดทีละแท่ง M5 สถานะเป็นข้อมูลล้วน เก็บลงเครื่องแล้วเดินต่อได้ผลเท่ากับคิดรวดเดียว */
 (function (root) {
   'use strict';
-  const M5 = 3e5, VER = 6, COST = 0.5, LOOK = 20, MIN = 10, RUN = 8.5, LOCK = 2, HELD = 36, CHOP = 5, FLIPS = 2;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
+  const M5 = 3e5, VER = 7, COST = 0.5, LOOK = 20, MIN = 10, RUN = 8.5, LOCK = 2, HELD = 36, CHOP = 5, FLIPS = 2;        // MIN = SL แคบกว่า 1,000 จุดไม่เข้า
   const TFS = [['m5', M5], ['m15', 3 * M5]], WARM = 17 * 864e5;
   const slot = (t, i) => Math.floor(t / TFS[i][1]) * TFS[i][1];
   const init = () => ({ ver: VER, last: 0, tf: TFS.map(() => ({ cur: null, bars: [], v: null, col: 0, fl: [] })), stage: 0, open: [], log: [] });

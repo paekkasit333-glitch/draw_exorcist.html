@@ -492,9 +492,11 @@
 
   /* ---- ส่วนที่หน้าเว็บกับบอตใช้ร่วมกัน ---- */
   // ตลาดทองปิด ศุกร์ 22:00 ถึง อาทิตย์ 22:00 UTC
-  const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
+  // วันหยุดทั้งวัน 25 ธ.ค. และ 1 ม.ค. ปิดตั้งแต่ 22:00 UTC ของวันก่อน แหล่งราคาเติมแท่งนิ่งมาให้เหมือนสุดสัปดาห์
+  const holiday = t => { const d = new Date(t), m = d.getUTCMonth(), n = d.getUTCDate(); return (m === 11 && n === 25) || (m === 0 && n === 1); };
+  const isShut = t => { const d = new Date(t), h = d.getUTCHours(), w = d.getUTCDay(); return holiday(t + 72e5) || w === 6 || (w === 5 && h >= 22) || (w === 0 && h < 22); };
   // ช่วงปิด Twelve Data เติมแท่งราคานิ่งมาให้ ต้องตัดออกก่อนหาแพทเทิร์น
-  const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 : k === '4h' ? !isShut(t + 144e5 - 1) || (d === 5 && !isShut(t)) : !isShut(t)); };
+  const realBar = (t, k) => { const d = new Date(t).getUTCDay(); return k === '1w' || (k === '1d' ? d !== 0 && d !== 6 && !holiday(t) : k === '4h' ? !isShut(t + 144e5 - 1) || !isShut(t) : !isShut(t)); };
   const HELD = { void: 'ไม่ได้เบรก เสียรูปแล้ว', open: 'เบรกแล้ว ยังไม่ถึงเป้า', stop: 'เบรกแล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const HELD_D = { void: 'ไปไม่ถึงจุด D', open: 'ครบจุด D แล้ว ยังไม่ถึงเป้า', stop: 'ครบจุด D แล้ว โดนจุดหยุด', target: 'ถึงเป้าแล้ว' };
   const points = v => (v * 100).toLocaleString('en-US') + ' จุด';

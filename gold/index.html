@@ -853,7 +853,7 @@ async function w7Sync() {
       x[k] = W7.scan(x[k], C, from, 20); if (x[k].done) break; if (n === 4) { w7Msg = 'กำลังหาแพทเทิร์นย้อนหลังของสูตร 7…'; simUI(); } await new Promise(r => setTimeout(r)); if (usedKey !== key || sevens[id] !== x) throw Error('เปลี่ยนแหล่งราคา');
     }
     if (!w6Busy && !stale && simReal()) x.st = W7.drain(x.st, w7Ctx(), SIM.START, w7Ready); store.set('gold-w7', sevens); w7Msg = '';
-  } catch (e) { console.warn('w7', e.message); w7Msg = 'ดึงแท่งย้อนหลังของสูตร 7 ไม่ได้ จะลองใหม่เองในนาทีหน้า'; w7Retry = Date.now() + 6e4; }
+  } catch (e) { console.warn('w7', e.message); w7Msg = 'ดึงแท่งย้อนหลังของสูตร 7 ไม่ได้ จะลองใหม่เองใน 1 นาที'; w7Retry = Date.now() + 61e3; setTimeout(w7Sync, 62e3); }
   w7Busy = false; simUI();
 }
 function w7Now() {

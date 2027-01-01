@@ -269,13 +269,13 @@ function scan(k, m, C) {
   setLines(k, [...found, ...part], closed); const wk = weekOf(k, closed, [...found, ...part, ...base]); setTimeout(weekFill);
   return { closed, wk, C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, lq: GoldEngine.liquidity(closed, st), part, base, view: [...join(base, part), ...wk], done: closed.at(-1).t + m * 6e4 };
 }
-/* รูปที่เบรกแล้วค้างให้ดูอีก 1 สัปดาห์หลังเบรก ไล่หาจากแท่งที่ปิดแล้วย้อนหลัง จำผลของแต่ละแท่งไว้ใน wkMemo และทำทีละน้อยหลังวาดกราฟเสร็จ หน้าเว็บจะได้ไม่ค้าง */
-const WEEK = 7 * 864e5, wkMemo = {}, uid = o => o.uid || o.id, wkDay = o => new Date(o.when).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }), topId = () => data[tf].view[0] ? uid(data[tf].view[0]) : null, wkTf = k => TF.find(t => t[0] === k)[2] * 6e4; let wkBusy = false;
-const wkBars = (k, C) => { const ms = wkTf(k), a = []; for (let i = C.length - 1; i > 40 && C[i].t + ms > Date.now() - WEEK; i--) a.push(i); return a; }, wkId = (k, c) => [src.name, k, c.t, c.c].join();
+/* รูปที่เบรกแล้วค้างให้ดูอีก 24 แท่งของกรอบนั้นหลังเบรก ไล่หาจากแท่งที่ปิดแล้วย้อนหลัง จำผลของแต่ละแท่งไว้ใน wkMemo และทำทีละน้อยหลังวาดกราฟเสร็จ หน้าเว็บจะได้ไม่ค้าง */
+const KEEP = 24, wkMemo = {}, uid = o => o.uid || o.id, wkDay = o => new Date(o.when).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }), topId = () => data[tf].view[0] ? uid(data[tf].view[0]) : null, wkTf = k => TF.find(t => t[0] === k)[2] * 6e4; let wkBusy = false;
+const wkBars = C => { const a = []; for (let i = C.length - 1; i > 40 && i >= C.length - KEEP; i--) a.push(i); return a; }, wkId = (k, c) => [src.name, k, c.t, c.c].join();
 function weekOf(k, C, shown) {
   const ms = wkTf(k), out = [], same = (o, id, t) => o.id === id && o.breakIdx != null && Math.abs(C[o.breakIdx]?.t - t) <= 12 * ms; if (RP) return out;
-  for (const i of wkBars(k, C)) for (const { o, n } of wkMemo[wkId(k, C[i])] || []) {
-    const cut = n - i, t = C[o.breakIdx - cut]?.t; if (t == null || t + ms <= Date.now() - WEEK || [...shown, ...out].some(x => same(x, o.id, t))) continue;      // รูปเดิมที่เจอซ้ำในแท่งใกล้กัน นับครั้งเดียว
+  for (const i of wkBars(C)) for (const { o, n } of wkMemo[wkId(k, C[i])] || []) {
+    const cut = n - i, t = C[o.breakIdx - cut]?.t; if (t == null || o.breakIdx - cut < C.length - KEEP || [...shown, ...out].some(x => same(x, o.id, t))) continue;      // รูปเดิมที่เจอซ้ำในแท่งใกล้กัน นับครั้งเดียว
     const h = GoldEngine.hold(o, C, cut); if (h) out.push({ ...h, wk: true, uid: o.id + '@' + t });
   }
   return out.sort((a, b) => b.breakIdx - a.breakIdx);
@@ -284,7 +284,7 @@ async function weekFill() {
   if (wkBusy || RP) return; wkBusy = true; let t0 = performance.now(); const did = new Set();
   try {
     for (const [k] of TF) { const C = data[k]?.closed; if (!C) continue;
-      for (const i of wkBars(k, C)) { const id = wkId(k, C[i]); if (wkMemo[id]) continue; const c = C.slice(0, i + 1), J = jumpOf(k), F = GoldEngine.detect(c, J); wkMemo[id] = [...F, ...GoldEngine.early(c, F.map(o => o.id), J)].filter(o => o.breakIdx != null).map(o => ({ o, n: i })); did.add(k);
+      for (const i of wkBars(C)) { const id = wkId(k, C[i]); if (wkMemo[id]) continue; const c = C.slice(0, i + 1), J = jumpOf(k), F = GoldEngine.detect(c, J); wkMemo[id] = [...F, ...GoldEngine.early(c, F.map(o => o.id), J)].filter(o => o.breakIdx != null).map(o => ({ o, n: i })); did.add(k);
         if (performance.now() - t0 > 12) { await new Promise(r => setTimeout(r)); t0 = performance.now(); } } }
     if (!RP) for (const k of did) { const d = data[k]; d.wk = weekOf(k, d.closed, [...d.found, ...d.part, ...d.base]); d.view = [...join(d.base, d.part), ...d.wk]; }
   } catch (e) { console.warn('week', e.message); }
@@ -566,12 +566,12 @@ function side() {
   if (!data[tf]) return;
   const F = data[tf].view, o = F.find(x => uid(x) === sel);
   const pick1 = x => `<button data-id="${uid(x)}" aria-pressed="${uid(x) === sel}">${BY[x.id][1]}${x.wk ? `<small> ${x.dir > 0 ? '▲' : '▼'} ${wkDay(x)}</small>` : ''}</button>`, old = F.filter(x => x.wk), at = $('picks').querySelector('.wk div')?.scrollLeft || 0;
-  put($('picks'), F.filter(x => !x.wk).map(pick1).join('') + (old.length ? `<section class="wk"><p>เบรกแล้วใน 1 สัปดาห์ ${old.length} รูป</p><div>${old.map(pick1).join('')}</div></section>` : '')); if (at && old.length) $('picks').querySelector('.wk div').scrollLeft = at;
+  put($('picks'), F.filter(x => !x.wk).map(pick1).join('') + (old.length ? `<section class="wk"><p>เบรกแล้วใน ${KEEP} แท่งล่าสุด ${old.length} รูป</p><div>${old.map(pick1).join('')}</div></section>` : '')); if (at && old.length) $('picks').querySelector('.wk div').scrollLeft = at;
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
   const C = data[tf].C, part = o.status === 'partial', form = part || o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
   const ch = chanceOf(o, tf);
   const way = held ? '' : part ? `ยังขาด${LACK[o.id] || 'จุดแตะเส้นครั้งสุดท้าย'}` : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? `<p class="mut" style="margin:0 0 4px">${o.wk ? 'รูปที่เบรกแล้ว ค้างไว้ให้ดู 1 สัปดาห์หลังเบรก' : 'รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่'}</p>` : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>${safeWord(o)}${past(ch.dir, o)} <b>${fmt(ch.safe)}</b></p>` : ''}
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? `<p class="mut" style="margin:0 0 4px">${o.wk ? 'รูปที่เบรกแล้ว ค้างไว้ให้ดู ' + KEEP + ' แท่งหลังเบรก' : 'รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่'}</p>` : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>${safeWord(o)}${past(ch.dir, o)} <b>${fmt(ch.safe)}</b></p>` : ''}
   <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : o.lines || o.jump ? 'เส้นของรูป' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : o.lines || o.jump ? 'เส้นรูปที่ทะลุ' : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
   ${form && !held ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>

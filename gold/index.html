@@ -75,6 +75,10 @@ aside p{margin-top:8px}aside .mut{color:var(--pmute);font-size:14px}
 dl{margin-top:12px}dl div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #dde1ec}dd{font-weight:700;text-align:right}
 #picks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 #picks button{min-height:44px;border:1px solid #b4bbce;background:#fff;border-radius:8px;padding:4px 12px;font-size:15px}
+#picks .wk{flex:1 0 100%;min-width:0}
+#picks .wk p{margin:4px 0 6px;font-size:15px}
+#picks .wk div{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+#picks .wk button{flex:none}
 #picks [aria-pressed=true]{background:var(--pink);color:#fff;border-color:var(--pink)}
 section h2.t{font-size:24px;margin:34px 0 2px}
 .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:14px}
@@ -228,8 +232,9 @@ const slot = (t, c, ms) => Math.floor((t - c.C.at(-1).t) / ms);
 async function tdGet(k, m) {
   const now = Date.now(), c = cache[k], ms = m * 6e4, age = c ? now - c.at : Infinity;
   const fresh = c && c.C.at(-1).t + ms > now;                     // มีราคาสดแล้ว ดึงแท่งซ้ำแค่ไว้ตรวจทาน
-  const ttl = k !== '1h' || isShut(now) ? 36e5 : c && c.at < WS.gap ? 2e4 : WS.on && fresh ? 9e5 : 175e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);
-  if (age < ttl && !newBar) return c.C;
+  const ttl = k !== '1h' || isShut(now) ? 36e5 : c && c.at < WS.gap ? 2e4 : WS.on && fresh ? 9e5 : useM5() ? 295e3 : 175e3, newBar = c && !isShut(now) && k !== '1w' && slot(now, c, ms) > slot(c.at, c, ms);      // สูตร 5 ต้องดึง M5 ทุก 5 นาที จึงดึง 1H ห่างขึ้นให้โควตาพอ
+  const n = c ? slot(c.at, c, ms) : 0, miss = n > 0 && k !== '1w' && !isShut(now) && age > 9e3 && c.at - c.C.at(-1).t - n * ms < 2e4;      // ดึงทันทีที่แท่งเปลี่ยนแต่แหล่งราคายังไม่ส่งแท่งใหม่ ลองอีกที
+  if (age < ttl && !newBar && !miss) return c.C;
   if (hold && now < hold.until) { if (hold.code !== 401 && age < 18e5) return c.C; throw Object.assign(Error('hold'), { code: hold.code }); }
   try {
     let j; const ab = new AbortController(), t = setTimeout(() => ab.abort(), 12000);
@@ -261,11 +266,32 @@ function scan(k, m, C) {
   const closed = C.filter(c => c.t + m * 6e4 <= Date.now()), found = GoldEngine.detect(closed, jumpOf(k)); for (const o of found) o.px = GoldEngine.proximity(o, C.at(-1).c);
   const mark = src.name + closed.at(-1).t, prev = data[k], st = GoldEngine.structure(closed), part = partOf(closed, found, k); setPx(part, C.at(-1).c); if (C.at(-1).t + m * 6e4 > Date.now()) strike([...found, ...part], C);
   const base = found.length ? found : prev?.mark === mark && !prev.found.length ? prev.base : [GoldEngine.last(closed, jumpOf(k))].filter(Boolean);
-  setLines(k, [...found, ...part], closed);
-  return { C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, lq: GoldEngine.liquidity(closed, st), part, base, view: join(base, part), done: closed.at(-1).t + m * 6e4 };
+  setLines(k, [...found, ...part], closed); const wk = weekOf(k, closed, [...found, ...part, ...base]); setTimeout(weekFill);
+  return { closed, wk, C, found, mark, dir: st.trend, st, ms: MSTF.includes(k) ? st : null, lq: GoldEngine.liquidity(closed, st), part, base, view: [...join(base, part), ...wk], done: closed.at(-1).t + m * 6e4 };
+}
+/* รูปที่เบรกแล้วค้างให้ดูอีก 1 สัปดาห์หลังเบรก ไล่หาจากแท่งที่ปิดแล้วย้อนหลัง จำผลของแต่ละแท่งไว้ใน wkMemo และทำทีละน้อยหลังวาดกราฟเสร็จ หน้าเว็บจะได้ไม่ค้าง */
+const WEEK = 7 * 864e5, wkMemo = {}, uid = o => o.uid || o.id, wkDay = o => new Date(o.when).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }), topId = () => data[tf].view[0] ? uid(data[tf].view[0]) : null, wkTf = k => TF.find(t => t[0] === k)[2] * 6e4; let wkBusy = false;
+const wkBars = (k, C) => { const ms = wkTf(k), a = []; for (let i = C.length - 1; i > 40 && C[i].t + ms > Date.now() - WEEK; i--) a.push(i); return a; }, wkId = (k, c) => [src.name, k, c.t, c.c].join();
+function weekOf(k, C, shown) {
+  const ms = wkTf(k), out = [], same = (o, id, t) => o.id === id && o.breakIdx != null && Math.abs(C[o.breakIdx]?.t - t) <= 12 * ms; if (RP) return out;
+  for (const i of wkBars(k, C)) for (const { o, n } of wkMemo[wkId(k, C[i])] || []) {
+    const cut = n - i, t = C[o.breakIdx - cut]?.t; if (t == null || t + ms <= Date.now() - WEEK || [...shown, ...out].some(x => same(x, o.id, t))) continue;      // รูปเดิมที่เจอซ้ำในแท่งใกล้กัน นับครั้งเดียว
+    const h = GoldEngine.hold(o, C, cut); if (h) out.push({ ...h, wk: true, uid: o.id + '@' + t });
+  }
+  return out.sort((a, b) => b.breakIdx - a.breakIdx);
+}
+async function weekFill() {
+  if (wkBusy || RP) return; wkBusy = true; let t0 = performance.now(); const did = new Set();
+  try {
+    for (const [k] of TF) { const C = data[k]?.closed; if (!C) continue;
+      for (const i of wkBars(k, C)) { const id = wkId(k, C[i]); if (wkMemo[id]) continue; const c = C.slice(0, i + 1), J = jumpOf(k), F = GoldEngine.detect(c, J); wkMemo[id] = [...F, ...GoldEngine.early(c, F.map(o => o.id), J)].filter(o => o.breakIdx != null).map(o => ({ o, n: i })); did.add(k);
+        if (performance.now() - t0 > 12) { await new Promise(r => setTimeout(r)); t0 = performance.now(); } } }
+    if (!RP) for (const k of did) { const d = data[k]; d.wk = weekOf(k, d.closed, [...d.found, ...d.part, ...d.base]); d.view = [...join(d.base, d.part), ...d.wk]; }
+  } catch (e) { console.warn('week', e.message); }
+  wkBusy = false; if (did.size && !RP && data[tf]) { if (!data[tf].view.some(o => uid(o) === sel)) sel = topId(); render(); }
 }
 // ผูกแนวรับแนวต้านที่ตั้งไว้กับแต่ละรูป ใช้ยืนยันการเบรก ok = มีแท่งปิดผ่านแนวแล้ว
-function setLines(k, L, closed) { const s = SR[LV(k)]; for (const o of L) { o.lines = s && !o.jump ? { base: s.base, step: s.step } : null; o.pass = GoldEngine.passed(o.status === 'done' ? { ...o, status: 'confirmed' } : o, closed); o.ok = o.pass >= 0; } }
+function setLines(k, L, closed) { const s = SR[LV(k)]; for (const o of L) { o.lines = s && !s.auto && !o.jump ? { base: s.base, step: s.step } : null; o.pass = GoldEngine.passed(o.status === 'done' ? { ...o, status: 'confirmed' } : o, closed); o.ok = o.pass >= 0; } }
 // จุดเบรกที่ใช้จริง: ตั้งแนวไว้ = แนวหลักหรือแนวรองที่ใกล้เส้นรูปที่สุด ไม่ได้ตั้ง = เส้นของรูป
 const brk = (o, dir, level) => o.lines || o.jump ? GoldEngine.safeAt(o, dir, level) : level, kindOf = (o, v) => o.lines ? GoldEngine.lineKind(o.lines, v) : '';
 const relines = () => { for (const [k, , m] of TF) if (data[k]) setLines(k, pats(k), RP ? RP.R.at(RP.i).tf[k].closed : data[k].C.filter(c => c.t + m * 6e4 <= Date.now())); if (data[tf]) { render(); simUI(); } };
@@ -281,7 +307,7 @@ const chanceOf = (o, k) => { const c = GoldEngine.chance(o, data['1h'].C.at(-1).
 const pct = p => Math.round(p * 100) + '%', side1 = d => d > 0 ? 'เบรกขึ้น' : 'เบรกลง', past = (d, o) => o?.jump ? d > 0 ? 'ราคาขึ้นเกิน' : 'ราคาลงต่ำกว่า' : d > 0 ? 'ปิดเหนือ' : 'ปิดต่ำกว่า';
 const pats = k => [...data[k].found, ...data[k].part], setPx = (L, p) => { for (const o of L) o.px = GoldEngine.proximity(o, p); };
 const join = (base, part) => base.some(isLive) ? [...base, ...part] : [...part, ...base.filter(o => !part.some(q => q.id === o.id))];
-const pickTf = () => { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = (data[tf].found.find(o => o.px) || data[tf].view[0])?.id ?? null; };
+const pickTf = () => { const pick = f => TF.map(t => t[0]).find(k => data[k].found.some(f)); tf = pick(o => o.px) || pick(o => o.status !== 'done') || tf; sel = data[tf].found.find(o => o.px)?.id ?? topId(); };
 // แสดงข้อมูลที่เก็บไว้ไปพลางระหว่างรอราคาใหม่ ไม่เตือนและไม่เดินผลจำลองจากข้อมูลนี้ แท่งที่ยังไม่จบตอนเก็บและหมดเวลาไปแล้วไม่เอา
 let stale = false;
 function warm() {
@@ -311,7 +337,7 @@ async function load() {
     data[k] = scan(k, m, got[i]);
   });
   if (first) pickTf();
-  const was1 = sel; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null;
+  const was1 = sel; if (!data[tf].view.some(o => uid(o) === sel)) sel = topId();
   $('src').textContent = src.name; loadedAt = Date.now(); stream(); liveUI();
   $('srcnote').textContent = `ราคาที่ใช้คือ ${src.note} หน่วยดอลลาร์ต่อออนซ์ อาจต่างจาก XAUUSD ของโบรกเกอร์และราคาทองไทยเล็กน้อย ${src.ws ? 'ราคาวิ่งสดขณะเปิดหน้าไว้ ถ้าสัญญาณสดหลุดจะ' : 'หน้านี้'}โหลดใหม่เองทุก ${src.every || '1 นาที'}`;
   if (first || was !== src || (was1 !== sel && !view?.user)) fitView();      // ซูมหรือเลื่อนไว้เอง ไม่จัดกราฟใหม่ให้
@@ -344,9 +370,10 @@ function tick(p) {
   if (!data[tf] || RP) return;
   const now = Date.now(), prev = data['1h'].C.at(-1).c;
   if (Math.abs(p / prev - 1) > .1) return;                    // ราคากระโดดผิดปกติ ไม่เอา
+  if (m5Form && m5Form.id === simSrc() && m5Form.b.t + M5S.M5 > now) touch(m5Form.b, p);      // SL ของสูตร 5 เห็นทันทีจากราคาสด
   let rolled = false;
   for (const [k, , m] of TF) { if (newBar(k, m * 6e4, now, p)) { data[k] = scan(k, m, data[k].C); rolled = true; } const l = data[k].C.at(-1); setPx(pats(k), p); if (l.t + m * 6e4 > now) { touch(l, p); strike(pats(k), data[k].C); } }
-  if (rolled) { if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null; render(); alerts(); }      // แท่งเพิ่งปิด วิเคราะห์ใหม่ทันที
+  if (rolled) { if (!data[tf].view.some(o => uid(o) === sel)) sel = topId(); render(); alerts(); }      // แท่งเพิ่งปิด วิเคราะห์ใหม่ทันที
   if (now < nextPaint) { lateP = p; lateT ||= setTimeout(() => { lateT = 0; if (!RP && data[tf]) { nextPaint = Date.now() + 250; paint(lateP); } }, nextPaint - now); return; }      // มาถี่ รวบไว้วาดราคาล่าสุดทีเดียว
   clearTimeout(lateT); lateT = 0; nextPaint = now + 250; paint(p);
 }
@@ -359,7 +386,7 @@ function paint(p) {
   $('price').textContent = '$' + fmt(p); liveUI(); srText();
   simUI(); if (signature() !== sig) { render(); if (!RP) alerts(); return; }      // สถานะเปลี่ยน เช่น เพิ่งใกล้เกิด
   document.querySelectorAll('#near li button').forEach(b => { const o = pats(b.dataset.tf).find(x => x.id === b.dataset.id); if (o?.px) b.lastElementChild.textContent = nearText(o); });
-  const o = data[tf].view.find(x => x.id === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
+  const o = data[tf].view.find(x => uid(x) === sel), g = $('gap'); if (o && g) g.textContent = fmt(Math.abs(o.level - p));
   repaint();
 }
 const nearText = o => `${stName(o)} ${o.px.gap > 0 ? `อีก ${fmt(o.px.gap)} ถึง ${fmt(o.px.level)}` : `ที่ ${fmt(o.px.level)}`}`;
@@ -437,7 +464,7 @@ $('bell').onclick = async () => {
 /* สคริปต์ Google Apps Script ของผู้ใช้ เรียก push.js จากเว็บนี้ สร้างในเครื่อง ไม่ส่งออกไปไหน */
 const pushScript = token => `// แจ้งเตือนทองเบรกเข้า Telegram มีคีย์ของคุณอยู่ข้างใน อย่าส่งให้คนอื่น
 const TOKEN = ${JSON.stringify(token)}, KEY = ${JSON.stringify(key)}, SITE = ${JSON.stringify(location.href.replace(/[^/]*$/, ''))};
-const LINES = ${JSON.stringify(Object.fromEntries(Object.entries(SR).map(([k, s]) => [k, { base: s.base, step: s.step }])))};
+const LINES = ${JSON.stringify(Object.fromEntries(Object.entries(SR).filter(([, s]) => s && !s.auto).map(([k, s]) => [k, { base: s.base, step: s.step }])))};
 const P = PropertiesService.getScriptProperties();
 
 // เลือกฟังก์ชันนี้แล้วกดเรียกใช้
@@ -489,14 +516,16 @@ function render() {
   for (const g of [0, 1]) put($('g' + g), PAT.filter(p => p[2] === g).map(p => {
     const f = TF.flatMap(([k, n]) => (data[k]?.view || []).filter(o => o.id === p[0]).map(o => ({ k, n, o })));
     const lab = p[7] ? p[7].split(' ').map(s => { const [t, x, y] = s.split(','); return `<text x="${x}" y="${y}" font-size="8" font-weight="700" fill="#0b1a45">${t}</text>`; }).join('') : '';
-    return `<article class="card ${f.some(x => isLive(x.o)) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${o.id}">${n}: ${o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
+    return `<article class="card ${f.some(x => isLive(x.o)) ? 'on' : ''}"><h3>${p[1]}</h3><svg viewBox="0 0 100 56" aria-hidden="true">${poly(p[5], '#c81e35', 1.4, 'stroke-dasharray="3 3"')}${poly(p[6], '#1f4fd8', 1.4)}${poly(p[4], '#0b1a45', 2.4)}${lab}</svg><div>${f.map(({ k, n, o }) => `<button class="${o.held ? 'done' : o.status}" data-tf="${k}" data-id="${uid(o)}">${n}: ${o.wk ? `เบรก ${wkDay(o)} ` : o.held ? 'ล่าสุด ' : ''}${stName(o)}</button>`).join('') || (data[tf] ? 'ยังไม่พบ' : 'รอข้อมูล')}</div></article>`;
   }).join(''));
   if (data[tf]) $('pgn').textContent = `พบ ${PAT.filter(p => TF.some(([k]) => (data[k]?.view || []).some(o => o.id === p[0] && isLive(o)))).length} แบบ`;
   msUI(); srUI(); if (data['1h']) volUI(); nowUI(); if (data[tf]) sig = signature();
   side(); draw();
 }
 /* ---- แนวรับแนวต้านที่กำหนดเอง 1H กับ 4H ใช้ชุดเดียวกัน (เก็บที่ 4h) ---- */
-const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR = store.get('gold-sr', {}); let srFor = '';
+const SRTF = ['1h', '4h', '1d', '1w'], LV = k => k === '1h' ? '4h' : k, SR0 = { '4h': { base: 3691.76, step: 62.015 }, '1d': { base: 3509.26, step: 345.38, center: false }, '1w': { base: 3426.73, step: 1270.93, center: false } };
+// แนวเริ่มต้น 4H = ชุดที่ใช้อยู่ วันและสัปดาห์ = ก้นถึงยอดของคลื่นล่าสุด (1 ม.ค. 70) แนวรองจึงเป็น 25 50 75% ของคลื่น auto = แสดงอย่างเดียว ไม่เปลี่ยนจุดเบรก null = ผู้ใช้ลบแล้ว
+const SR = { ...Object.fromEntries(Object.entries(SR0).map(([k, s]) => [k, { ...s, def: true, auto: k !== '4h' }])), ...store.get('gold-sr', {}) }, srSave = () => store.set('gold-sr', Object.fromEntries(Object.entries(SR).filter(([, s]) => !s?.def))); let srFor = '';
 
 const srNow = () => { const s = SRTF.includes(tf) && SR[LV(tf)]; return s && data[tf] ? { ...GoldEngine.grid(s.base, s.step, shown().at(-1).c), ...s } : null; };
 function srText() {
@@ -505,7 +534,7 @@ function srText() {
 const srFill = s => { $('srb').value = s ? s.base : ''; $('srt').value = s ? +(s.base + s.step).toFixed(4) : ''; };      // เก็บเป็นแนวรับกับระยะห่าง แนวต้าน = รับ + ระยะห่าง
 function srUI() {
   $('srd').hidden = !SRTF.includes(tf) || !data[tf]; const s = SR[LV(tf)], w = LV(tf) === '4h' ? '1H/4H' : tf === '1d' ? 'วัน' : 'สัปดาห์'; srBtn();
-  $('srs').textContent = s ? `แนว ${w}: ต้าน ${fmt(s.base + s.step)} รับ ${fmt(s.base)}` : `ยังไม่ได้ตั้งแนวรับแนวต้าน ${w}`;
+  $('srs').textContent = s ? `แนว ${w}${s.def ? ' (ค่าเริ่มต้น)' : ''}: ต้าน ${fmt(s.base + s.step)} รับ ${fmt(s.base)}` : `ยังไม่ได้ตั้งแนวรับแนวต้าน ${w}`;
   $('srx').hidden = $('srcl').hidden = !s; if (s) $('src3').checked = s.center !== false;
   if (srFor !== tf) {                                            // เติมช่องเฉพาะตอนเปลี่ยนกรอบ ไม่ทับที่กำลังพิมพ์
     srFor = tf; $('srh').textContent = `แนวรับแนวต้านของฉัน กรอบ ${LV(tf) === '4h' ? '1 และ 4 ชั่วโมง (ใช้ชุดเดียวกัน)' : TF.find(t => t[0] === tf)[1]}`; srFill(s);
@@ -519,10 +548,10 @@ $('sr').onsubmit = e => {
   e.preventDefault(); const num = id => +$(id).value.replace(/[,\s]/g, ''), x = num('srt'), y = num('srb'), p = data['1h'].C.at(-1).c, base = Math.min(x, y), step = +Math.abs(x - y).toFixed(4);      // กรอกสลับช่องก็ได้
   if (!(x > 0 && y > 0)) { $('srm').textContent = 'กรอกแนวต้านและแนวรับเป็นตัวเลขทั้งสองช่อง เช่น 3650 และ 3600'; return; }
   if (!(step >= .1 && step < p)) { $('srm').textContent = step < .1 ? 'แนวต้านกับแนวรับต้องห่างกันอย่างน้อย 0.1' : 'แนวต้านกับแนวรับห่างกันเกินไป ตรวจตัวเลขอีกครั้ง'; return; }
-  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; store.set('gold-sr', SR); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); relines();
+  SR[LV(tf)] = { base, step, center: SR[LV(tf)]?.center }; srSave(); srFill(SR[LV(tf)]); document.activeElement?.blur(); if (view.b < shown().length - 1) fitView(); $('srd').open = false; srUI(); relines();
 };
-$('srx').onclick = () => { delete SR[LV(tf)]; store.set('gold-sr', SR); srFor = ''; srUI(); relines(); };
-$('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; store.set('gold-sr', SR); draw(); };
+$('srx').onclick = () => { SR[LV(tf)] = null; srSave(); srFor = ''; srUI(); relines(); };
+$('src3').onchange = () => { SR[LV(tf)].center = $('src3').checked; delete SR[LV(tf)].def; srSave(); draw(); };
 /* ---- โครงสร้างตลาด ---- */
 const msUI = () => { $('msl').hidden = !MSTF.includes(tf) || !data[tf]?.ms; };
 $('lqo').checked = store.get('gold-lq', true); $('lqo').onchange = () => { store.set('gold-lq', $('lqo').checked); lqUI(); draw(); };
@@ -535,13 +564,14 @@ const LACK = { dt: 'ยอดที่สอง', db: 'ก้นที่สอ�
 const breakText = (o, a, z, now) => { const B = GoldEngine.breaks(o); return B.length ? a + B.map(b => `<b class="${b.dir > 0 ? 'u' : 'd'}">${b.dir > 0 ? '▲ เบรกขึ้น' : '▼ เบรกลง'} ${past(b.dir, o)} ${fmt(brk(o, b.dir, b.level))}</b>${o.jump ? ` (เส้นรูป ${fmt(b.level)} ${b.dir > 0 ? '+' : '−'} ${GoldEngine.points(o.jump)})` : o.lines ? ` ${kindOf(o, brk(o, b.dir, b.level))} (เส้นรูป ${fmt(b.level)})` : ''}${now ? ` ห่าง ${fmt(Math.abs(brk(o, b.dir, b.level) - now))}` : ''}`).join('<br>') + z : ''; };
 function side() {
   if (!data[tf]) return;
-  const F = data[tf].view, o = F.find(x => x.id === sel);
-  put($('picks'), F.map(x => `<button data-id="${x.id}" aria-pressed="${x.id === sel}">${BY[x.id][1]}</button>`).join(''));
+  const F = data[tf].view, o = F.find(x => uid(x) === sel);
+  const pick1 = x => `<button data-id="${uid(x)}" aria-pressed="${uid(x) === sel}">${BY[x.id][1]}${x.wk ? `<small> ${x.dir > 0 ? '▲' : '▼'} ${wkDay(x)}</small>` : ''}</button>`, old = F.filter(x => x.wk), at = $('picks').querySelector('.wk div')?.scrollLeft || 0;
+  put($('picks'), F.filter(x => !x.wk).map(pick1).join('') + (old.length ? `<section class="wk"><p>เบรกแล้วใน 1 สัปดาห์ ${old.length} รูป</p><div>${old.map(pick1).join('')}</div></section>` : '')); if (at && old.length) $('picks').querySelector('.wk div').scrollLeft = at;
   if (!o) { $('info').innerHTML = `<h2>ยังไม่พบแพทเทิร์นในกรอบ ${TF.find(t => t[0] === tf)[1]}</h2><p class="mut">ลองดูกรอบเวลาอื่น หรือรอแท่งถัดไปปิด</p>`; return; }
   const C = data[tf].C, part = o.status === 'partial', form = part || o.status === 'forming', held = o.held, ab = o.id === 'abcd', now = C.at(-1).c, up = o.dir > 0;
   const ch = chanceOf(o, tf);
   const way = held ? '' : part ? `ยังขาด${LACK[o.id] || 'จุดแตะเส้นครั้งสุดท้าย'}` : o.both ? 'ยังไปได้ทั้งสองทาง' : up ? 'มีโอกาสขึ้น' : 'มีโอกาสลง', gap = Math.abs(o.level - now);
-  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? '<p class="mut" style="margin:0 0 4px">รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่</p>' : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>${safeWord(o)}${past(ch.dir, o)} <b>${fmt(ch.safe)}</b></p>` : ''}
+  $('info').innerHTML = `<h2>${BY[o.id][1]}</h2>${held ? `<p class="mut" style="margin:0 0 4px">${o.wk ? 'รูปที่เบรกแล้ว ค้างไว้ให้ดู 1 สัปดาห์หลังเบรก' : 'รูปล่าสุดของกรอบนี้ ค้างไว้จนกว่าจะเจออันใหม่'}</p>` : ''}<span class="st ${held ? 'done' : o.px ? 'near' : o.status} ${up ? '' : 'dn'}">${stName(o)}</span> <b>${way}</b><p>${BY[o.id][3]}</p>${breakText(o, '<p class="bk">', '</p>', now)}${ch ? `<p class="bk">โอกาส${side1(ch.dir)} ${pct(ch.p)}<br>${safeWord(o)}${past(ch.dir, o)} <b>${fmt(ch.safe)}</b></p>` : ''}
   <dl><div><dt>${ab ? 'จุด D' + (form ? ' (คาดการณ์)' : '') : form ? `${held ? 'เส้นที่ไม่ได้ทะลุ' : o.lines || o.jump ? 'เส้นของรูป' : 'เส้นที่ต้องปิดทะลุ'}${o.both ? (up ? ' (ด้านบน)' : ' (ด้านล่าง)') : ''}` : o.lines || o.jump ? 'เส้นรูปที่ทะลุ' : 'ราคาที่เบรก'}</dt><dd>${fmt(o.level)}</dd></div>
   ${form && !held ? `<div><dt>ห่างจากราคาตอนนี้</dt><dd id="gap">${fmt(gap)}</dd></div>` : ''}
   <div><dt>เป้าหมายตามรูป</dt><dd>${fmt(o.target)}</dd></div><div><dt>จุดหยุดขาดทุน</dt><dd>${fmt(o.stop)}</dd></div>
@@ -551,7 +581,7 @@ function side() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-tf],button[data-id]'); if (!b || !Object.keys(data).length) return;
   if (b.dataset.tf) tf = b.dataset.tf;
-  sel = b.dataset.id || (data[tf].view[0]?.id ?? null);
+  sel = b.dataset.id || topId();
   const card = b.closest('.card,#near,#now'), box = b.closest('.tabs,#picks,#fpk,.card')?.id; hover = null; const y0 = $('tabs').getBoundingClientRect().top; fitView(); render();
   if (box === 'tabs') scrollBy({ top: $('tabs').getBoundingClientRect().top - y0, behavior: 'instant' });      // ส่วนเหนือกราฟสูงไม่เท่ากันในแต่ละกรอบ ให้ปุ่มอยู่ใต้นิ้วที่เดิม
   if (card) document.querySelector('.main').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
@@ -594,7 +624,7 @@ async function startReplay(T) {
     const R = pack.R; let i = R.start; while (i < R.end && R.at(i + 1).T <= T) i++;
     $('sim').hidden = $('pos').hidden = true; if (!RP) drop(); RP = { R, name: useTD ? 'XAU/USD' : 'PAXG', first: i, i, seen: {}, snap: [], log: [], timer: 0, ver: {} };
     data = {}; sel = null; $('err').hidden = true; show(i); fresh(RP.seen, R.at(i).T); RP.snap[i] = { ...RP.seen };
-    sel = data[tf].view[0]?.id ?? null; fitView(); render(); liveUI(); logUI();
+    sel = topId(); fitView(); render(); liveUI(); logUI();
     $('rpf').hidden = true; $('rpe').hidden = false; $('log').hidden = false; say('กดเล่น แล้วดูการเตือนที่เกิดขึ้น');
   } catch (e) { say(/HTTP|fetch|abort/i.test(e.message) ? 'โหลดข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' : e.message); }
   rpBusy = false;
@@ -632,13 +662,13 @@ function forward(n) {
     logUI(); if (bell) beep(); say('เตือน: ' + ev.map(e => e.text).join(' / '));
     if ($('rph').checked) { halt(); focusOn(ev[0]); return; }
   }
-  if (!data[tf].view.some(o => o.id === sel)) { sel = data[tf].view[0]?.id ?? null; if (!view.user && view.b >= data[tf].C.length - 1) fitView(); }
+  if (!data[tf].view.some(o => uid(o) === sel)) { sel = topId(); if (!view.user && view.b >= data[tf].C.length - 1) fitView(); }
   render(); $('price').textContent = '$' + fmt(data['1h'].C.at(-1).c);
 }
-function focusOn(e) { tf = e.k; sel = data[tf].view.some(o => o.id === e.id) ? e.id : data[tf].view[0]?.id ?? null; hover = null; fitView(); render(); }
+function focusOn(e) { tf = e.k; sel = data[tf].view.some(o => o.id === e.id) ? e.id : topId(); hover = null; fitView(); render(); }
 function seek(i) {
   halt(); i = Math.max(RP.first, i); RP.ver = {}; RP.log = RP.log.filter(e => e.i <= i); show(i);
-  RP.seen = { ...RP.snap[i] }; if (!data[tf].view.some(o => o.id === sel)) sel = data[tf].view[0]?.id ?? null; render(); logUI();
+  RP.seen = { ...RP.snap[i] }; if (!data[tf].view.some(o => uid(o) === sel)) sel = topId(); render(); logUI();
 }
 function halt() { if (RP) { clearTimeout(RP.timer); RP.timer = 0; } $('rpp').textContent = 'เล่น'; }
 function play() {
@@ -737,8 +767,8 @@ const M5S = GoldM5; let fives = store.get('gold-m5', {}), m5Busy = false, m5At =
 const m5Now = () => { const st = fives[simSrc()]; if (!st) return { open: [], log: [] }; return m5Form && !RP && simReal() && m5Form.id === simSrc() && m5Form.b.t > st.last && m5Form.b.t >= SIM.START ? M5S.step(st, m5Form.b, simLines()) : st; };
 async function m5Sync() {
   const now = Date.now(), id = simSrc(), usedKey = key; if (id !== m5Id) { m5Id = id; m5At = 0; m5Msg = ''; }
-  const gap = isShut(now) && id === 'XAU' ? HOUR : WS.on || id !== 'XAU' ? M5S.M5 : 2 * M5S.M5;      // ไม่มีราคาสดกราฟ 1H ใช้โควตาเยอะกว่า จึงดึง M5 ห่างขึ้น
-  if (!useM5() || !simLines() || m5Busy || RP || !src || stale || !simReal() || now < SIM.START || Math.floor((now - 5e3) / gap) === Math.floor((m5At - 5e3) / gap)) return;
+  const gap = isShut(now) && id === 'XAU' ? HOUR : M5S.M5;
+  if (!useM5() || !simLines() || m5Busy || RP || !src || stale || !simReal() || now < SIM.START || Math.floor((now - 3e3) / gap) === Math.floor((m5At - 3e3) / gap)) return;
   m5Busy = true; let st = fives[id];
   try {
     for (let n = 0; n < 2; n++) {                                  // ครั้งละไม่เกิน 5,000 แท่ง รอบละ 2 ครั้ง ที่เหลือทำต่อนาทีหน้า
@@ -747,9 +777,9 @@ async function m5Sync() {
       let s = st || M5S.init(), i = 0; m5Form = null;
       for (const c of C) { if (c.t + M5S.M5 > now - 2e3) { m5Form = { id, b: c }; break; } if (c.t <= s.last) continue; s = M5S.step(s, c, simLines(), c.t >= SIM.START); if (++i % 800 === 0) await new Promise(r => setTimeout(r)); }
       if (s.last) { st = fives[id] = s; store.set('gold-m5', fives); }
-      if (b >= now) { m5At = now; break; } if (!i) throw Error('ไม่มีแท่ง M5');
+      if (b >= now) { const late = gap === M5S.M5 && now % gap < 12e3 && !(m5Form && m5Form.b.t + gap > now); m5At = late ? now - 15e3 : now; break; }      // แหล่งราคายังไม่ส่งแท่งใหม่ ดึงซ้ำอีกครั้งในไม่กี่วินาที if (!i) throw Error('ไม่มีแท่ง M5');
     }
-    m5Msg = m5At === now ? '' : 'กำลังไล่แท่ง M5 ย้อนหลัง เหลืออีกจะทำต่อในนาทีหน้า';
+    m5Msg = m5At >= now - 15e3 ? '' : 'กำลังไล่แท่ง M5 ย้อนหลัง เหลืออีกจะทำต่อในนาทีหน้า';
   } catch (e) { console.warn('m5', e.message); m5Msg = 'ดึงแท่ง M5 ไม่ได้ จะลองใหม่เองในรอบหน้า'; m5At = now; }
   m5Busy = false; simUI();
 }
@@ -757,7 +787,7 @@ async function m5Sync() {
 const W6 = GoldWay6, W6TF = [['4h', H4], ['1d', DAYMS], ['1w', 7 * DAYMS]]; let six = store.get('gold-w6', {}), w6Busy = false, w6Retry = 0, w6Msg = '', w6Memo = {}; for (const k in six) if (six[k].ver !== W6.VER) delete six[k];
 const w6Arr = c => [c.t, c.o, c.h, c.l, c.c], w6Bar = a => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4] });
 function w6Now() {
-  const s = six[simSrc()]; if (!s) return null; const b = data['4h']?.C.at(-1), L = s['4h'].at(-1)[0], form = !RP && simReal() && b && b.t > L && b.t >= SIM.START && data['4h'].C.at(-2)?.t === L ? b : null, id = `${simSrc()}|${L}|${s['1d'].at(-1)[0]}|${s['1w'].at(-1)[0]}|${form ? w6Arr(form) : ''}`;
+  const s = six[simSrc()]; if (!s) return null; const b = data['4h']?.C.at(-1), L = s['4h'].at(-1)[0], form = !RP && simReal() && b && b.t > L && b.t >= SIM.START && data['4h'].C.at(-2)?.t === L ? b : null, id = `${simSrc()}|${L}|${s['1d'].at(-1)[0]}|${s['1w'].at(-1)[0]}|${form ? [form.t, form.o, form.h, form.l] : ''}`;
   if (w6Memo.id !== id) w6Memo = { id, v: W6.run(...W6TF.map(([k]) => s[k].map(w6Bar)), SIM.START, form) }; return w6Memo.v;
 }
 async function w6Sync() {
@@ -925,7 +955,7 @@ function volUI() {
 // แถบเลือกแพทเทิร์นใต้ปุ่มกรอบเวลา ใช้ตอนดูกราฟเต็มจอ
 function fpUI() {
   put($('fpk'), data[tf].view.map(o => { const c = GoldEngine.breaks(o).length ? chanceOf(o, tf) : null;
-    return `<button data-id="${o.id}" aria-pressed="${o.id === sel}">${BY[o.id][1]}<small>${c ? `<span class="${c.dir > 0 ? 'u' : 'd'}">${c.dir > 0 ? '▲' : '▼'} ${fmt(brk(o, c.dir, c.level))}</span> โอกาส ${pct(c.p)}` : (o.held ? 'ล่าสุด ' : '') + stName(o)}</small></button>`; }).join('') || '<p>ไม่พบแพทเทิร์นในกรอบนี้</p>');
+    return `<button data-id="${uid(o)}" aria-pressed="${uid(o) === sel}">${BY[o.id][1]}<small>${c ? `<span class="${c.dir > 0 ? 'u' : 'd'}">${c.dir > 0 ? '▲' : '▼'} ${fmt(brk(o, c.dir, c.level))}</span> โอกาส ${pct(c.p)}` : (o.wk ? `เบรก ${wkDay(o)} ` : o.held ? 'ล่าสุด ' : '') + stName(o)}</small></button>`; }).join('') || '<p>ไม่พบแพทเทิร์นในกรอบนี้</p>');
 }
 function nowUI() {
   $('now').hidden = !data[tf]; if (!data[tf]) return; fpUI();
@@ -942,12 +972,12 @@ function nowUI() {
     const pat = !o ? '<span class="m">ไม่พบแพทเทิร์น</span>' : !live ? `<span class="m">รูปล่าสุด ${BY[o.id][1]} ${stName(o)}</span>`
       : `<b class="${firm ? ud(d) : ''}">${BY[o.id][1]}</b> ${stName(o)}${GoldEngine.breaks(o).length ? '' : ` ${o.px || o.status !== 'forming' ? 'ที่' : 'จุด D แถว'} ${fmt(o.px ? o.px.level : o.level)}`}${firm ? ` ฝั่ง${d > 0 ? 'ขึ้น' : 'ลง'}${m.trend ? d === m.trend ? ' ตามโครงสร้าง' : ' สวนโครงสร้าง' : ''}` : ''}${F.length > 1 ? ` <span class="m">และอีก ${F.length - 1} รูป</span>` : ''}${breakText(o, '<br>', '')}`;
     const e = m.events.at(-1), nr = GoldEngine.msAlerts(m, price).filter(a => a.stage === 'near')[0];
-    return `<button data-tf="${k}" aria-pressed="${k === tf}"${o ? ` data-id="${o.id}"` : ''}><b>${n}</b><span>${pat}</span><span>โครงสร้าง <b class="${ud(m.trend)}">${trend(m.trend)}</b>${e ? ` ${e.i >= m.n - 3 ? 'เพิ่งเกิด' : 'ล่าสุด'} ${GoldEngine.msName(e.type, e.dir)} ที่ ${fmt(e.level)} เมื่อ ${when(e.tm, k)}` : ''}${nr ? `<br><b>${nr.st}</b> ที่ ${fmt(nr.level)}` : ''}</span></button>`;
+    return `<button data-tf="${k}" aria-pressed="${k === tf}"${o ? ` data-id="${uid(o)}"` : ''}><b>${n}</b><span>${pat}</span><span>โครงสร้าง <b class="${ud(m.trend)}">${trend(m.trend)}</b>${e ? ` ${e.i >= m.n - 3 ? 'เพิ่งเกิด' : 'ล่าสุด'} ${GoldEngine.msName(e.type, e.dir)} ที่ ${fmt(e.level)} เมื่อ ${when(e.tm, k)}` : ''}${nr ? `<br><b>${nr.st}</b> ที่ ${fmt(nr.level)}` : ''}</span></button>`;
   }).join(''));
 }
 function repaint() { if (!data[tf]) return; volUI(); nowUI(); if (seenCv) draw(); }
 function fitView() {
-  const n = shown().length, o = data[tf].view.find(x => x.id === sel), max = cv.clientWidth < 520 ? 80 : 130;
+  const n = shown().length, o = data[tf].view.find(x => uid(x) === sel), max = cv.clientWidth < 520 ? 80 : 130;
   let a = n - max; if (o) a = Math.min(n - 50, o.start - Math.max(10, Math.round((n - o.start) * .25)));
   view = { a: Math.max(0, a), b: n - 1, last: n - 1 }; document.querySelector('.plot').classList.remove('free');
 }
@@ -958,7 +988,7 @@ function draw() {
   volUI(); lqUI(); const C = shown(), end = C.length - 1;
   if (end !== view.last) { if (view.b >= view.last) { const d = end - view.last; view.a = view.user ? view.a + d : Math.max(0, view.a + d); view.b = view.user ? view.b + d : end; } if (!view.user) view.b = Math.min(view.b, end); view.last = end; }
   $('upd').textContent = RP ? '' : WS.on ? 'กราฟวิ่งตามราคาสด' : paused() ? 'ตลาดปิด กราฟหยุดที่ราคาปิดล่าสุด' : `กราฟอัปเดตทุก${src?.every ? ' ' + src.every : 'นาที'} เพราะยังไม่ได้รับราคาสด`;
-  const o = data[tf].view.find(x => x.id === sel), R = 72, B = 26, T = 40;
+  const o = data[tf].view.find(x => uid(x) === sel), R = 72, B = 26, T = 40;
   const LN = o && !o.held && o.lines, wait = LN && o.status === 'confirmed' && !o.ok && o.id !== 'abcd';      // wait = ทะลุเส้นรูปแล้ว รอปิดผ่านแนว
   const BK = !o ? [] : (wait ? [{ dir: o.dir, level: o.level }] : GoldEngine.breaks(o)).map(b => ({ dir: b.dir, level: brk(o, b.dir, b.level) }));      // จุดเบรกที่รออยู่ อยู่บนแนวหลักหรือแนวรองถ้าตั้งแนวไว้
   const far = o ? Math.max(o.end, view.b) : view.b, atEnd = view.b >= C.length - 1, vb = view.user ? view.b : atEnd ? far + Math.max(3, (view.b - view.a) * (BK.length ? 78 / Math.max(120, W - R - 78) : .05), o && !o.held && (o.res || o.sup) ? AHEAD + 1 - (far - C.length + 1) : 0) : view.b;
@@ -1145,6 +1175,8 @@ let navT = 0; addEventListener('scroll', () => { if (!navT) navT = requestAnimat
 const folds = store.get('gold-fold', {}); for (const id of ['nwd', 'pgd', 'lg', 'hlp']) { $(id).open = !!folds[id]; $(id).addEventListener('toggle', () => { folds[id] = $(id).open; store.set('gold-fold', folds); }); }
 render(); warm(); load();
 setInterval(() => { if (!document.hidden || bell) load(); }, 60000);
+// แท่งจบทุก 5 นาที: ดึงแท่งใหม่ที่วินาทีที่ 4 และย้ำที่ 15 ไม้จำลองจึงขึ้นเกือบทันที ไม่ต้องรอรอบนาที
+(function beat() { const s = Date.now() % 3e5, w = s < 4e3 ? 4e3 - s : s < 15e3 ? 15e3 - s : 304e3 - s; setTimeout(() => { if (!document.hidden || bell) load(); beat(); }, w); })();
 // กลับมาที่หน้าเว็บหรือเน็ตกลับมา: สายราคาสดเดิมมักตายไปแล้ว ต่อใหม่ทันที
 function wake() {
   if (document.hidden) return;

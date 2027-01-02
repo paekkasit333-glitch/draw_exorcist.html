@@ -2,10 +2,10 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>SP Signal สัญญาณทองสด</title>
+<title>XauRadar สัญญาณทองสด</title>
 <meta name="description" content="จับแพทเทิร์นทอง 18 แบบ สด 4 กรอบเวลา บอกจุดเบรก เป้า และจุดหยุด พร้อมพอร์ตจำลองให้ดูผลจริงก่อนเชื่อ">
-<meta property="og:type" content="website"><meta property="og:site_name" content="SP Signal"><meta property="og:locale" content="th_TH">
-<meta property="og:title" content="SP Signal สัญญาณทองสด"><meta property="og:description" content="จับแพทเทิร์นทอง 18 แบบ สด 4 กรอบเวลา บอกจุดเบรก เป้า และจุดหยุด พร้อมพอร์ตจำลองให้ดูผลจริงก่อนเชื่อ">
+<meta property="og:type" content="website"><meta property="og:site_name" content="XauRadar"><meta property="og:locale" content="th_TH">
+<meta property="og:title" content="XauRadar สัญญาณทองสด"><meta property="og:description" content="จับแพทเทิร์นทอง 18 แบบ สด 4 กรอบเวลา บอกจุดเบรก เป้า และจุดหยุด พร้อมพอร์ตจำลองให้ดูผลจริงก่อนเชื่อ">
 <meta property="og:url" content="https://paekkasit333-glitch.github.io/draw_exorcist.html/gold/"><meta property="og:image" content="https://paekkasit333-glitch.github.io/draw_exorcist.html/gold/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="กราฟทองพร้อมเส้นแพทเทิร์นและจุดเบรก"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0e15"><link rel="icon" href="icon.png" type="image/png"><link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="app.webmanifest">
 <meta name="claude:search" content="Thai gold chart pattern scanner. Loads live gold candles on four timeframes (1 hour to 1 week) and checks for 18 reversal and continuation patterns such as double top, head and shoulders, wedges, triangles, flags and ABCD, drawing each one found on the chart with break level, target and stop, and alerting when a breakout is near. Near-black page with slate panels and a gold accent.">
@@ -125,7 +125,7 @@ section h2.t{font-size:24px;margin:34px 0 2px}
 </head>
 <body>
 <div class="wrap">
-<p id="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f5c451"/><g stroke="#1d1603" stroke-width="1.6" stroke-linecap="round"><path d="M9 14v13M16 9v15M23 4v14"/></g><g fill="#1d1603"><rect x="6.8" y="17" width="4.4" height="7" rx="1"/><rect x="13.8" y="12" width="4.4" height="8" rx="1"/><rect x="20.8" y="7" width="4.4" height="8" rx="1"/></g></svg><b>SP Signal</b><span>สัญญาณทองสด</span></p>
+<p id="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#f5c451"/><g fill="none" stroke="#1d1603" stroke-width="2" stroke-linecap="round"><path d="M6.5 16A9.5 9.5 0 0 1 16 6.5M25.5 16A9.5 9.5 0 0 1 16 25.5"/><path d="M16 8.5v15"/></g><rect x="12.8" y="11.5" width="6.4" height="9" rx="1.4" fill="#1d1603"/><circle cx="23.5" cy="8.5" r="2.2" fill="#1d1603"/></svg><b>XauRadar</b><span>สัญญาณทองสด</span></p>
 <header>
   <div><h1 id="head" aria-live="polite">กำลังโหลดกราฟทอง…</h1><p class="sub" id="subhead">ตรวจ 18 แพทเทิร์นใน 4 กรอบเวลา</p></div>
   <div><div id="pxr"><div id="price">–</div><span id="chg"></span></div><p class="sub"><span id="src"></span> <span id="live"></span></p></div>
@@ -470,7 +470,7 @@ function notify(text) {
   $('toast').firstElementChild.textContent = text; $('toast').hidden = false; beep(); navigator.vibrate?.([200, 100, 200]);
   if (window.Notification?.permission !== 'granted') return;
   const opt = { body: text, tag: 'gold', renotify: true, vibrate: [200, 100, 200] };      // Chrome บน Android ต้องแจ้งผ่าน service worker
-  if (swr) swr.showNotification('SP Signal', opt).catch(() => {}); else try { new Notification('SP Signal', opt); } catch {}
+  if (swr) swr.showNotification('XauRadar', opt).catch(() => {}); else try { new Notification('XauRadar', opt); } catch {}
 }
 $('toast').lastElementChild.onclick = () => { $('toast').hidden = true; };
 $('bell').onclick = async () => {
